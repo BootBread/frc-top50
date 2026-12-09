@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cycles · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+</head>
+<body>
+<main>
+<h2>Game breakdown</h2>
+<p>The breakdown from Brian Culvert's strategic design talk, filled in automatically: every robot action, every scoring cycle, and each cycle assessed with time. The times come from the sim runs, not from old match video.</p>
+<div class="controls">
+  <span><label for="arch">Robot</label><select id="arch"></select></span>
+  <span><label for="tier">Tier for detail</label><select id="tier"></select></span>
+</div>
+<div class="story" id="story"></div>
+
+<h3 class="slide">Breakdown – Identifying All Robot Actions</h3>
+<p class="slide-sub">A robot Action is anything that a robot can do within the Rules.</p>
+<div class="two">
+  <div><div class="sheet-title">Robot Action List</div><div class="scroll"><table class="sheet" id="actions"></table></div></div>
+  <div class="best-results"><b>For best results…</b><ul><li>Robots are black boxes: what goes in, what comes out</li><li>Get detailed</li><li>Keep adding</li></ul></div>
+</div>
+
+<h3 class="slide">Breakdown – Identifying All Scoring Cycles</h3>
+<p class="slide-sub">A robot Scoring Cycle is any series of Actions that results in a change of match points.</p>
+<div class="sheet-title">Scoring Cycle List <small>(points / cycle)</small></div>
+<div class="scroll"><table class="sheet" id="cyclelist"></table></div>
+<div id="count" style="margin-top:18px"></div>
+
+<h3 class="slide">Breakdown – Assessing Scoring Cycles with Time</h3>
+<p class="slide-sub">Cycle Time is the sum time of each component Action within the Cycle.</p>
+<div class="two">
+  <div>
+    <div class="sheet-title">Assessing Cycle Time <small>(points / second)</small></div>
+    <div class="scroll"><table class="sheet" id="pps"></table></div>
+    <p class="hint">Rows are grouped by game period; auto and endgame actions happen once a match. Darker Pts/sec = better within its period and tier; the outlined cell is each tier's best repeatable cycle. Click any row to see where its seconds go.</p>
+  </div>
+  <div>
+    <div class="sheet-title">Sim Reference Material</div>
+    <table class="sheet" id="ref"></table>
+    <p class="hint">Instead of historical reference, every time here is pulled from the sim runs. <a href="timing.html">All timings</a></p>
+  </div>
+</div>
+
+<h3 class="slide">Breakdown – Points / Sec by Scoring Type</h3>
+<p class="slide-sub">The same evaluation for every way to score: what each one is worth at a ladder of cycle times. Highlighted rows are each tier's measured time.</p>
+<div class="sheets narrow" id="ladders"></div>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams } from './lib/ui.js';
+import { ppsSheet, ladderRows, actionCount } from './lib/sheets.js';
+import { listCycles, archById, actionCost, actionById } from './shared/model.js';
+masthead('cycles.html'); footer();
+const { game, lib, data } = await loadAll();
+const tiers = game.tiers.map((t) => t.id);
+const A = actionById(game);
+$('#arch').innerHTML = `<option value="">Any robot (every action)</option>` + game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+$('#tier').innerHTML = game.tiers.map((t) => `<option value="${t.id}">${t.label} (${t.desc})</option>`).join('');
+$('#arch').value = param('arch', ''); $('#tier').value = param('tier', game.tiers[0].id); if (!$('#tier').value) $('#tier').value = game.tiers[0].id;
+
+function render() {
+  const archId = $('#arch').value || null, tier = $('#tier').value;
+  setParams({ arch: $('#arch').value, tier });
+  const can = archId ? new Set(archById(game, archId).can) : null;
+  const ok = (a) => !can || can.has(a.id);
+  const strike = (a, text) => ok(a) ? esc(text) : `<s class="sub">${esc(text)}</s>`;
+
+  // ---- robot action list, one column per group
+  const groups = [...new Set(game.actions.map((a) => a.group))];
+  const cols = groups.map((g) => game.actions.filter((a) => a.group === g));
+  const depth = Math.max(...cols.map((c) => c.length));
+  let h = `<tr>${groups.map((g) => `<th style="min-width:13em">${esc(g)}</th>`).join('')}</tr>`;
+  for (let i = 0; i < depth; i++) h += `<tr>${cols.map((c) => `<td>${c[i] ? strike(c[i], c[i].label) : ''}</td>`).join('')}</tr>`;
+  $('#actions').innerHTML = h;
+
+  // ---- scoring cycle list: starting location -> drive -> ending position -> drive
+  const pickups = game.actions.filter((a) => a.type === 'pickup');
+  const scores = game.actions.filter((a) => a.type === 'score');
+  const n = Math.max(pickups.length, scores.length);
+  let c = `<tr><th></th><th>Cone Starting Location</th><th></th><th></th><th>Cone Ending Position</th><th></th></tr>`;
+  for (let i = 0; i < n; i++) {
+    const p = pickups[i], s = scores[i];
+    c += `<tr>
+      <td class="n">${p ? (p.capacity ?? '∞') : ''}</td><td>${p ? strike(p, game.zones[p.zone].label) : ''}</td>
+      ${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive to Scoring Location -&gt;</td>` : ''}
+      <td class="n">${s ? `${s.points.teleop}${s.link ? '+' : ''}` : ''}</td><td>${s ? strike(s, s.requiresFull ? 'Supercharge (after the grid is full)' : `${s.node === 'low' ? 'Hybrid' : s.node[0].toUpperCase() + s.node.slice(1)} node (${s.capacity})`) : ''}</td>
+      ${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive to Pickup Location -&gt;</td>` : ''}</tr>`;
+  }
+  $('#cyclelist').innerHTML = c + `<tr><td colspan="6" class="sub">Left numbers: cones available there (∞ = the human player keeps feeding). Right numbers: teleop points per cone (auto: 6 / 4 / 3; supercharging is teleop only). + = hybrid cones also make links: every 3 side by side adds 5. Crossed out = this robot can't.</td></tr>`;
+
+  // ---- action count
+  const reach = scores.filter((a) => ok(a) && a.capacity);
+  const nodes = reach.reduce((s, a) => s + a.capacity, 0);
+  const hybrid = reach.some((a) => a.node === 'low') ? A.score_low.capacity : 0;
+  const maxLinks = Math.floor(hybrid / game.links.size);
+  const reachHigh = ok(A.score_high) ? A.score_high.capacity : 0;
+  const cones = (n) => [`${n} – cycles total`, `${n * 4} – actions total`, `${n} – pick up a cone`, `${n} – place a cone`];
+  $('#count').innerHTML = `<div class="sheets narrow">` + [
+    actionCount('Action Count: fill the high row', reachHigh ? cones(reachHigh) : ['This robot can not reach the high row']),
+    actionCount('Action Count: fill every cone node it can reach', cones(nodes)),
+    actionCount('Action Count: sustainability RP (5 links)', [`${5 * game.links.size} – hybrid cones needed`, `${maxLinks} – most links with cones only`, `<b>${maxLinks >= 5 ? 'Reachable' : 'Not reachable with cones only'}</b>`]),
+    actionCount('Action Count: activation RP (26 charge pts)', [`${(ok(A.balance_auto) ? 12 : 0) + (ok(A.balance_end) ? 10 : 0)} – most one robot can add (12 auto + 10 endgame)`, `2 – actions (dock + engage, twice)`, `<b>Takes partners</b>: e.g. auto engage + 2 endgame engages = 32`]),
+  ].join('') + `</div>`;
+
+  // ---- points per second, all tiers
+  const by = Object.fromEntries(tiers.map((t) => [t, Object.fromEntries(listCycles(game, lib, t, archId).map((x) => [x.id, x]))]));
+  // rows grouped by game period, best first within each period
+  const PERIODS = [['auto', 'Auto'], ['teleop', 'Teleop'], ['endgame', 'Endgame']];
+  const top = tiers[0];
+  const periods = PERIODS.map(([ph, name]) => [ph, name, Object.values(by[top]).filter((x) => x.phase === ph).sort((p, q) => q.pps - p.pps)]).filter(([, , g]) => g.length);
+  const rows = Object.values(by[top]).sort((p, q) => q.pps - p.pps);
+  // repeatable = an endless pickup (not the 4 staged cones) into a node you can use from the start (not supercharge)
+  const rep = (x) => x.kind === 'cycle' && !x.pickup.capacity && !x.score.requiresFull;
+  const bestPps = Object.fromEntries(tiers.map((t) => [t, Math.max(...Object.values(by[t]).filter(rep).map((x) => x.pps))]));
+  // conditional formatting: pts/sec shaded within its period and tier column; points as a data bar
+  const range = {};
+  for (const [ph, , g] of periods) for (const t of tiers) { const v = g.map((x) => by[t][x.id].pps); range[ph + t] = [Math.min(...v), Math.max(...v)]; }
+  const maxPts = Math.max(...Object.values(by[top]).map((x) => x.points));
+  const shade = (v, [lo, hi]) => { const k = hi > lo ? (v - lo) / (hi - lo) : 1; return `background:color-mix(in srgb, var(--accent) ${Math.round(6 + 44 * k)}%, transparent)`; };
+  const bar = (v) => `background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) ${Math.round(100 * v / maxPts)}%, transparent 0)`;
+  const head = `<tr><th rowspan="2" colspan="2">Points / Sec Evaluations</th><th rowspan="2" class="v">Points</th>${tiers.map((t) => `<th colspan="2" class="c" style="text-align:center">${t}</th>`).join('')}</tr><tr>${tiers.map(() => `<th class="v">Time</th><th class="v">Pts/sec</th>`).join('')}</tr>`;
+  $('#pps').innerHTML = head + periods.map(([ph, name, g]) => g.map((x, i) => `<tr class="click ${ph === 'auto' ? 'auto' : ph === 'endgame' ? 'grey' : ''}" data-id="${x.id}" data-ph="${ph}">` +
+    (i === 0 ? `<th rowspan="${g.length}" class="period" data-ph="${ph}" style="writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-weight:600;letter-spacing:.06em;padding:6px 4px;white-space:nowrap">${name}</th>` : '') +
+    `<td>${esc(x.label)}</td><td class="n" title="${esc(x.pointsNote)}" style="${bar(x.points)}">${f1(x.points)}</td>` +
+    tiers.map((t) => { const c = by[t][x.id], best = c.pps === bestPps[t] && rep(x);
+      return `<td class="n sub-n">${f1(c.time)}</td><td class="n" style="${shade(c.pps, range[ph + t])}${best ? ';box-shadow:inset 0 0 0 2px var(--accent);font-weight:700' : ''}">${f2(c.pps)}</td>`; }).join('') + `</tr>`).join('')).join('');
+  $('#pps').onclick = (e) => {
+    const tr = e.target.closest('tr.click'); if (!tr) return;
+    const next = tr.nextElementSibling;
+    const cell = $('#pps').querySelector(`th.period[data-ph="${tr.dataset.ph}"]`);
+    if (next?.classList.contains('detail')) { next.remove(); cell.rowSpan--; return; }
+    cell.rowSpan++;
+    const x = by[tier][tr.dataset.id];
+    const parts = x.steps.map((st) => `<tr><td>${esc(st.label)}</td><td class="n">${st.part === 'travel' ? `${f2(st.travel)} s` : `${f2(st.align * st.pDone / st.p)} s`}</td><td class="sub">${st.part === 'travel' ? (st.travelScope === 'runs' ? `${st.travelN} sim trips` : 'estimated') : `${f2(st.align)} s a try, ${pct(st.p)} success, up to 3 tries · ${st.alignN} sim attempts`}</td></tr>`).join('');
+    tr.insertAdjacentHTML('afterend', `<tr class="detail" data-ph="${tr.dataset.ph}"><td colspan="${2 + tiers.length * 2}"><table class="sheet"><caption>${esc(x.label)} at ${tier} level</caption>${parts}<tr class="total"><td>Cycle time</td><td class="n">${f1(x.time)} s</td><td></td></tr></table><span class="hint">A missed cone gets up to 3 tries, then is dropped; pts/s counts the chance it lands. Points: ${esc(x.pointsNote)}.</span></td></tr>`);
+  };
+
+  // ---- sim reference material
+  const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d' && !r.practice && (!archId || r.archetype === archId) && r.tier === tier).length;
+  const al = (tc) => actionCost(lib, { zone: 'grid', timeClass: tc, type: 'score' }, 'grid', tier, archId);
+  const tr = (a, b) => actionCost(lib, { zone: b, timeClass: 'park', type: 'endgame' }, a, tier, archId).travel;
+  $('#ref').innerHTML = [
+    [`Sim runs (${tier}${archId ? ', this robot' : ''})`, sims, 'runs'],
+    ['Place cone high', f2(al('place_high').align), 'sec'],
+    ['High cone success', pct(al('place_high').p), ''],
+    ['Place cone mid', f2(al('place_mid').align), 'sec'],
+    ['Place cone hybrid', f2(al('place_low').align), 'sec'],
+    ['Shelf intake', f2(al('intake_shelf').align), 'sec'],
+    ['Grid ↔ double substation', f2(tr('grid', 'dbl_sub')), 'sec'],
+    ['Grid ↔ staged cones', f2(tr('grid', 'staged')), 'sec'],
+    ['Dock and engage', f2(al('balance').align), 'sec'],
+    ['Engage success', pct(al('balance').p), ''],
+  ].map(([k, v, u]) => `<tr><td>${k}</td><td class="n">${v}</td><td>${u}</td></tr>`).join('');
+
+  // ---- the same points/sec sheet for each scoring type
+  const fastest = (scoreId, t) => Math.min(...Object.values(by[t]).filter((x) => x.kind === 'cycle' && x.score.id === scoreId).map((x) => x.time));
+  const meas = (fn) => Object.fromEntries(tiers.map((t) => [t, fn(t)]).filter(([, v]) => Number.isFinite(v)));
+  const L = game.links;
+  // chance the fastest measured cycle into this node lands (pickup and place), so measured rows match the main table
+  const landed = (scoreId, t) => { const c = Object.values(by[t]).filter((x) => x.kind === 'cycle' && x.score.id === scoreId).sort((a, b) => a.time - b.time)[0]; return c ? c.steps[1].pDone * c.steps[3].pDone : NaN; };
+  const sheetsOut = [];
+  const coneTimes = [8, 10, 12, 14, 16, 18, 20];
+  for (const [id, name] of [['score_high', 'Scoring cone high'], ['score_mid', 'Scoring cone mid'], ['score_low', 'Scoring cone hybrid'], ['score_super', 'Supercharging a cone']]) {
+    if (!ok(A[id])) continue;
+    const pts = A[id].points.teleop + (A[id].link ? (L.points / L.size) * (L.credit ?? 1) : 0);
+    sheetsOut.push(ppsSheet(`${name.replace('Scoring ', '')} <span class="sub">(${A[id].points.teleop}${A[id].link ? ` + ${L.points}/${L.size} link × ${Math.round((L.credit ?? 1) * 100)}%` : ''} pts, teleop)</span>`, ladderRows(name, +pts.toFixed(2), coneTimes, meas((t) => fastest(id, t)), meas((t) => landed(id, t)))));
+  }
+  for (const [id, name, times] of [['balance_auto', 'Engaging in auto', [2, 3, 5, 8, 10]], ['balance_end', 'Engaging at the end', [2, 3, 5, 8, 10]], ['mobility', 'Leaving the community', [1, 2, 3, 5]]]) {
+    if (!ok(A[id])) continue;
+    const pts = typeof A[id].points === 'number' ? A[id].points : A[id].points.ok;
+    sheetsOut.push(ppsSheet(`${name.replace(/ing /, 'e ').replace('Engage in', 'Engage in')} <span class="sub">(${pts} pts, once)</span>`, ladderRows(name, pts, times, meas((t) => by[t][id]?.time)).map((r) => ({ ...r, grey: !r.mark }))));
+  }
+  $('#ladders').innerHTML = sheetsOut.map((x) => `<div>${x}</div>`).join('');
+
+  const reps = rows.filter(rep);
+  const b7 = Object.values(by['mean']).filter(rep).sort((p, q) => q.pps - p.pps)[0];
+  $('#story').innerHTML = reps.length ? `<ul>
+    <li>Best repeatable cycle at +2σ: <span class="ans">${esc(reps[0].label)}, ${f2(reps[0].pps)} pts/s</span>. At the mean: ${esc(b7.label)}, ${f2(b7.pps)} pts/s.</li>
+    ${by[top].balance_auto || by[top].balance_end ? `<li>The charge station beats every cone cycle per second: ${[by[top].balance_auto && `${f2(by[top].balance_auto.pps)} pts/s in auto`, by[top].balance_end && `${f2(by[top].balance_end.pps)} in the endgame`].filter(Boolean).join(', ')}.</li>` : '<li>This robot can not use the charge station, the best points per second in the game.</li>'}
+    <li>Cones only caps links at ${maxLinks}, so the sustainability ranking point needs cubes.</li></ul>` : '<p class="hint">This robot has no repeatable cycles.</p>';
+}
+$('#arch').onchange = render; $('#tier').onchange = render;
+render();
+</script>
+</body>
+</html>

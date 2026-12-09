@@ -1,0 +1,305 @@
+// Bearing: cycles, points per second, and the greedy match planner.
+//
+// Culvert's method as code:
+//   robot actions -> scoring cycles -> points per second -> match plan.
+// Times come from the timing library (stats.js), never from guesses.
+
+import { alignFor, travelFor } from './stats.js';
+
+export const actionById = (game) => Object.fromEntries(game.actions.map((a) => [a.id, a]));
+export const archById = (game, id) => game.archetypes.find((a) => a.id === id);
+
+export const TRIES = 3;
+// expected link points per hybrid cone, discounted for crowded hybrid rows (game.links.credit)
+export const linkValue = (game) => (game.links ? (game.links.points / game.links.size) * (game.links.credit ?? 1) : 0);
+const ONE_TRY = new Set(['auto', 'endgame']); // balance: one attempt, the result sets the points
+
+// Expected cost of one action from a zone: travel + align/execute, with failed
+// attempts retried (align / p) except for one-shot actions.
+export function actionCost(lib, action, from, tier, arch) {
+  const tr = travelFor(lib, from, action.zone, tier);
+  const al = alignFor(lib, action.timeClass, tier, arch);
+  const align = al ? al.mean : 0;
+  const p = al?.success ?? 1;
+  const retry = !ONE_TRY.has(action.type) && p > 0;
+  // up to TRIES attempts, then the cone is dropped: same rule as the Monte Carlo
+  const pDone = retry ? 1 - (1 - p) ** TRIES : 1;
+  return {
+    travel: tr.median, travelN: tr.n, travelScope: tr.scope,
+    align, alignN: al?.n ?? 0, alignScope: al?.scope ?? 'none', p, pDone,
+    time: tr.median + (retry ? align * pDone / p : align),
+  };
+}
+
+const inAuto = (game, t) => t < game.match.auto;
+
+// Points for an action that finishes at time t, given how many nodes of its
+// row are already filled.
+export function actionPoints(game, action, t, filled = 0, p = 1) {
+  const pts = action.points;
+  if (typeof pts === 'number') return pts;
+  if (action.type === 'score') {
+    let v = inAuto(game, t) ? pts.auto : pts.teleop;
+    const L = game.links;
+    if (action.link && L && action.node === L.node && (filled + 1) % L.size === 0) v += L.points;
+    return v;
+  }
+  return p * pts.ok + (1 - p) * pts.fail; // balance / park: expected points
+}
+
+// ---------- cycles ----------
+// Every pickup -> score loop (back to the pickup), plus single-instance actions.
+export function listCycles(game, lib, tier, archId = null) {
+  const A = game.actions;
+  const can = archId ? new Set(archById(game, archId).can) : null;
+  const ok = (a) => !can || can.has(a.id);
+  const out = [];
+  const pickups = A.filter((a) => a.type === 'pickup' && ok(a));
+  const scores = A.filter((a) => a.type === 'score' && ok(a));
+  const L = game.links;
+  for (const p of pickups) {
+    for (const s of scores) {
+      if (p.capacity && s.requiresFull) continue; // the staged cones are gone long before the grid is full
+      const toPick = actionCost(lib, p, s.zone, tier, archId);
+      const toScore = actionCost(lib, s, p.zone, tier, archId);
+      const time = toPick.time + toScore.time;
+      const linkShare = s.link && L ? linkValue(game) : 0;
+      const points = s.points.teleop + linkShare;
+      const cap = Math.min(p.capacity ?? Infinity, s.capacity ?? Infinity);
+      out.push({
+        id: `${p.id}>${s.id}`, kind: 'cycle', phase: 'teleop', pickup: p, score: s,
+        label: s.requiresFull ? `${shortZone(game, p.zone)} → supercharge` : `${shortZone(game, p.zone)} → cone ${s.node}`,
+        steps: [
+          { label: `Drive to ${game.zones[p.zone].label.toLowerCase()}`, ...toPick, part: 'travel' },
+          { label: p.label, ...toPick, part: 'align' },
+          { label: 'Drive to the grid', ...toScore, part: 'travel' },
+          { label: s.label, ...toScore, part: 'align' },
+        ],
+        actionCount: 4, time, points, pointsNote: linkShare ? `${s.points.teleop} + ${L.points}/${L.size} link × ${Math.round((L.credit ?? 1) * 100)}% (crowded row)` : `${s.points.teleop}`,
+        pps: points * toPick.pDone * toScore.pDone / time, repeat: Number.isFinite(cap) ? 'finite' : 'infinite', capacity: cap,
+        autoPoints: s.points.auto,
+      });
+    }
+  }
+  for (const a of A.filter((x) => (x.type === 'auto' || x.type === 'endgame') && ok(x))) {
+    const from = a.type === 'endgame' ? 'grid' : 'start';
+    const c = actionCost(lib, a, from, tier, archId);
+    const points = actionPoints(game, a, a.type === 'auto' ? 0 : 140, 0, c.p);
+    out.push({
+      id: a.id, kind: 'single', phase: a.type === 'auto' ? 'auto' : 'endgame', action: a, label: a.label,
+      steps: [
+        { label: `Drive to ${game.zones[a.zone].label.toLowerCase()}`, ...c, part: 'travel' },
+        { label: a.label, ...c, part: 'align' },
+      ],
+      actionCount: 2, time: c.time, points, pointsNote: typeof a.points === 'number' ? `${a.points}` : `${a.points.ok} × ${pct(c.p)} + ${a.points.fail} × ${pct(1 - c.p)}`,
+      pps: points / c.time, repeat: 'once', capacity: 1,
+    });
+  }
+  return out.sort((x, y) => y.pps - x.pps);
+}
+
+const pct = (p) => `${Math.round(p * 100)}%`;
+export const shortZone = (game, z) => ({ staged: 'Staged', lz_floor: 'Floor', dbl_sub: 'Shelf', sgl_sub: 'Chute', grid: 'Grid', charge: 'Charge station', start: 'Start' }[z] || game.zones[z].label);
+
+// ---------- the planner ----------
+// Greedy: at every decision run the option with the most points per second
+// that still has room, keeping enough time for the endgame.
+// opts.random: an rng() for Monte Carlo (sampled times and real failures);
+// without it the plan uses expected times and expected points.
+const AUTO_CHOICE = new WeakMap();
+// tiny local mulberry32 so model.js needs no import for the auto probe
+function seeded(a) { return { next() { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; } }; }
+
+export function planMatch(game, lib, archId, tier, opts = {}) {
+  const R = opts.random || null;
+  // competency multiplier on every time (1 = as measured). In Monte Carlo each
+  // match borrows one real run's form and idle share, so spread is realistic.
+  let speed = opts.speed ?? 1;
+  let idle = opts.idle ?? lib.idle?.[tier] ?? 0;
+  if (R && lib.runStats?.[tier]?.length && opts.borrowRun !== false) {
+    const list = lib.runStats[tier], one = list[Math.floor(R.next() * list.length)];
+    speed *= one.form; idle = one.idle;
+  }
+  const arch = archById(game, archId);
+  const can = new Set(arch.can);
+  for (const x of opts.without || []) can.delete(x); // opts.without: action ids this robot gives up
+  // auto engage or cones in auto? Plan both (expected values) once and keep the better.
+  // Strategy choice: the greedy planner is short-sighted, so it also tries skipping the
+  // mid row, the hybrid row and the auto engage (each subset), and keeps whichever
+  // scores most on 24 sampled matches. A robot with more abilities can then never
+  // score less. Cached per library + robot + settings.
+  if (!opts._probe && !opts.fixedStrategy) {
+    const optional = ['score_mid', 'score_low', 'balance_auto'].filter((x) => can.has(x) && !(x === 'balance_auto' && opts.forceAutoBalance));
+    if (optional.length) {
+      // one strategy per robot + tier (+ overall pace): small mechanism tweaks don't re-pick it, so their gains aren't strategy noise
+      const key = JSON.stringify([archId, [...can].sort().join(','), tier, Math.round((opts.speed ?? 1) * 10) / 10, opts.scale?.drive ? Math.round(opts.scale.drive * 10) / 10 : 1, opts.without || [], opts.capacity || {}, opts.forceAutoBalance || false]);
+      let cache = AUTO_CHOICE.get(lib); if (!cache) AUTO_CHOICE.set(lib, (cache = new Map()));
+      if (!cache.has(key)) {
+        const subsets = [[]];
+        for (const x of optional) for (const s of [...subsets]) subsets.push([...s, x]);
+        // judged with the same crowded-row link credit the cycle ranking uses
+        const linkLoss = game.links ? game.links.points * (1 - (game.links.credit ?? 1)) : 0;
+        const score = (w) => { let s = 0; for (let i = 0; i < 40; i++) { const r = planMatch(game, lib, archId, tier, { ...opts, scale: opts.scale?.drive ? { drive: opts.scale.drive } : undefined, success: undefined, random: seeded(900 + i), _probe: true, without: [...(opts.without || []), ...w] }); s += r.total - r.links * linkLoss; } return s / 40; };
+        let best = [], bestS = score([]);
+        for (const w of subsets.slice(1)) { const v = score(w); if (v > bestS + 0.05) { best = w; bestS = v; } }
+        cache.set(key, best);
+      }
+      for (const x of cache.get(key)) can.delete(x);
+    }
+  }
+  const A = actionById(game);
+  const END = game.match.length, AUTO = game.match.auto;
+  const has = (id) => can.has(id) && A[id];
+  const left = {};
+  for (const a of game.actions) if (a.capacity) left[a.id] = a.capacity;
+  // opts.capacity: an alliance share of a shared piece pool, e.g. { pickup_staged: 2 }
+  for (const [id, n] of Object.entries(opts.capacity || {})) left[id] = n;
+  const filled = { high: 0, mid: 0, low: 0, super: 0 };
+  let t = 0, pos = 'start', holding = true, mobility = false, autoBalanced = false, total = 0, links = 0;
+  const steps = [];
+
+  // opts.scale: per-mechanism multipliers, { drive: travel, <timeClass>: align }
+  const sc = opts.scale || {};
+  const kT = sc.drive ?? 1, kA = (tc) => sc[tc] ?? 1;
+  const cost = (a, from) => {
+    const c = actionCost(lib, a, from, tier, archId);
+    const travel = c.travel * speed * kT, align = c.align * speed * kA(a.timeClass);
+    // opts.success: { <timeClass>: p } overrides the measured success rate
+    const p = opts.success?.[a.timeClass] ?? c.p;
+    const retry = !ONE_TRY.has(a.type) && p > 0, pDone = retry ? 1 - (1 - p) ** TRIES : 1;
+    return { ...c, travel, align, p, pDone, time: travel + (retry ? align * pDone / p : align) };
+  };
+  const endAction = has('balance_end') ? A.balance_end : has('park') ? A.park : null;
+  const community = game.community?.maxX ?? 16;
+  const outside = (z) => game.zones[z].x > community;
+
+  // sample one attempt's times when running Monte Carlo
+  const sampleAlign = (a) => {
+    const al = alignFor(lib, a.timeClass, tier, archId);
+    if (!al || !al.samples.length) return 0;
+    return al.samples[Math.floor(R.next() * al.samples.length)] * speed * kA(a.timeClass);
+  };
+  const sampleTravel = (from, to) => {
+    const tr = travelFor(lib, from, to, tier);
+    if (tr.samples?.length) return tr.samples[Math.floor(R.next() * tr.samples.length)] * speed * kT;
+    return tr.median * speed * kT;
+  };
+
+  // run one action for real (plan mode: expected; MC mode: sampled). Returns {dt, ok, p}
+  const run = (a, from) => {
+    const c = cost(a, from);
+    if (!R) return { dt: c.time, ok: true, p: c.p, pDone: c.pDone, travel: c.travel };
+    let dt = sampleTravel(from, a.zone);
+    const tries = ONE_TRY.has(a.type) ? 1 : TRIES;
+    for (let i = 0; i < tries; i++) {
+      dt += sampleAlign(a);
+      if (R.next() < c.p) return { dt, ok: true, p: 1 };
+    }
+    return { dt, ok: false, p: 0 };
+  };
+
+  const scoreOptions = (from, tStart) => {
+    const out = [];
+    // supercharge only once every row is full (rule: the whole grid)
+    const gridFull = ['score_high', 'score_mid', 'score_low'].every((id) => A[id] && left[id] <= 0);
+    for (const id of ['score_high', 'score_mid', 'score_low', 'score_super']) {
+      if (!has(id) || left[id] <= 0) continue;
+      if (A[id].requiresFull && !gridFull) continue;
+      const a = A[id], c = cost(a, from);
+      // ranking value: expected points, with a hybrid cone carrying its share of a link
+      const base = actionPoints(game, a, tStart + c.time, filled[a.node]);
+      const share = a.link && game.links && !inAuto(game, tStart + c.time) ? a.points.teleop + linkValue(game) : base;
+      out.push({ a, c, pts: share * c.pDone });
+    }
+    return out;
+  };
+
+  while (t < END) {
+    const eNeed = endAction ? cost(endAction, 'grid').time + 3 : 0;
+    const options = [];
+    if (holding) {
+      for (const s of scoreOptions(pos, t)) options.push({ seq: [s.a], time: s.c.time, pts: s.pts, label: `Cone ${s.a.node}` });
+    } else {
+      for (const p of game.actions.filter((x) => x.type === 'pickup' && has(x.id) && (left[x.id] ?? 1) > 0)) {
+        const cp = cost(p, pos);
+        const mob = inAuto(game, t + cp.travel) && !mobility && has('mobility') && outside(p.zone) ? A.mobility.points : 0;
+        for (const s of scoreOptions(p.zone, t + cp.time)) {
+          options.push({ seq: [p, s.a], time: cp.time + s.c.time, pts: s.pts * cp.pDone + mob, label: s.a.requiresFull ? `${shortZone(game, p.zone)} → supercharge` : `${shortZone(game, p.zone)} → cone ${s.a.node}`, mob });
+        }
+      }
+    }
+    if (inAuto(game, t) && has('balance_auto') && !autoBalanced) {
+      const cb = cost(A.balance_auto, pos);
+      const pb = actionPoints(game, A.balance_auto, t + cb.time, 0, cb.p);
+      if (t + cb.time <= AUTO) options.push({ seq: [A.balance_auto], time: cb.time, pts: pb, label: 'Auto balance', endsAuto: true });
+      if (!mobility && has('mobility')) {
+        const cm = cost(A.mobility, pos), cb2 = cost(A.balance_auto, A.mobility.zone);
+        if (t + cm.time + cb2.time <= AUTO) options.push({ seq: [A.mobility, A.balance_auto], time: cm.time + cb2.time, pts: A.mobility.points + pb, label: 'Mobility + auto balance', endsAuto: true });
+      }
+    }
+    // keep room to balance in auto: a cone that would leave too little time is dropped
+    if (inAuto(game, t) && has('balance_auto') && !autoBalanced && options.some((o) => o.endsAuto)) {
+      for (let i = options.length - 1; i >= 0; i--) {
+        const o = options[i];
+        if (o.endsAuto) continue;
+        const reserve = cost(A.balance_auto, o.seq.at(-1).zone).time;
+        if (t + o.time + reserve > AUTO) options.splice(i, 1);
+      }
+    }
+    // balancing ends the robot's auto, so it costs all the auto time that is left
+    for (const o of options) o.cost = o.endsAuto ? Math.max(o.time, AUTO - t) : o.time;
+    // teleop cycles also carry the robot's non-cycling time (defense duty, waiting)
+    const slack = t >= AUTO && idle > 0 ? 1 / (1 - idle) : 1;
+    for (const o of options) if (!o.endsAuto) { o.cost *= slack; o.time *= slack; }
+    const fits = options.filter((o) => o.endsAuto || t + o.time + eNeed <= END);
+    const best = fits.sort((x, y) => y.pts / y.cost - x.pts / x.cost)[0];
+    if (!best || best.pts <= 0) break;
+
+    // execute
+    const t0 = t;
+    let pts = 0, ok = true, here = pos, pickDone = 1;
+    const slackNow = t >= AUTO && idle > 0 && !best.endsAuto ? 1 / (1 - idle) : 1;
+    for (const a of best.seq) {
+      const r = run(a, here);
+      t += r.dt * slackNow; here = a.zone;
+      if (!r.ok) { ok = false; break; }
+      if (R && t > END) { ok = false; break; } // past the buzzer: it doesn't count
+      if (a.type === 'score') {
+        const p = actionPoints(game, a, t, filled[a.node]) * (R ? 1 : r.pDone * pickDone); // expected: chance the pickup and place both land
+        if (a.link && game.links && (filled[a.node] + 1) % game.links.size === 0) links++;
+        filled[a.node]++; if (left[a.id] !== undefined) left[a.id]--; pts += p; holding = false;
+      } else if (a.type === 'pickup') {
+        holding = true; if (left[a.id] !== undefined) left[a.id]--; if (!R) pickDone = r.pDone;
+        if (best.mob && !mobility) { pts += best.mob; mobility = true; }
+      } else if (a.id === 'mobility') { pts += a.points; mobility = true; }
+      else if (a.id === 'balance_auto') { pts += R ? (r.ok ? a.points.ok : a.points.fail) : actionPoints(game, a, t, 0, r.p); autoBalanced = true; }
+    }
+    if (!ok && best.seq.at(-1).type === 'score') holding = false; // dropped the cone
+    pos = here;
+    if (best.endsAuto) { t = Math.max(t, AUTO); pos = 'charge'; }
+    total += pts;
+    steps.push({ t0, tLeft: END - t0, dt: t - t0, label: best.label + (ok ? '' : ' (missed)'), pts, total, seq: best.seq.map((a) => a.id), phase: t0 < AUTO ? 'auto' : 'teleop' });
+    if (best.endsAuto) holding = false;
+  }
+
+  // endgame
+  if (endAction) {
+    const c = cost(endAction, pos);
+    if (t + c.time <= END) {
+      const t0 = t;
+      let pts;
+      if (R) { const r = run(endAction, pos); t += r.dt; pts = r.ok && t <= END ? endAction.points.ok : endAction.points.fail; }
+      else { t += c.time; pts = actionPoints(game, endAction, t, 0, c.p); }
+      total += pts;
+      steps.push({ t0, tLeft: END - t0, dt: t - t0, label: endAction.id === 'park' ? 'Park' : 'Endgame balance', pts, total, seq: [endAction.id], phase: 'endgame' });
+    }
+  }
+  return { steps, total, end: t, left: END - t, filled, links, mobility, arch, tier, idle, speed };
+}
+
+// Monte Carlo: n sampled matches -> score list
+export function monteCarlo(game, lib, archId, tier, rngFactory, n = 300) {
+  const scores = [];
+  for (let i = 0; i < n; i++) scores.push(planMatch(game, lib, archId, tier, { random: rngFactory(i + 1) }).total);
+  return scores.sort((a, b) => a - b);
+}

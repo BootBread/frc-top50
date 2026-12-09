@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analysis · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+<style>
+  .hist { margin: 0 0 6px; }
+  .hist .sheet-title { font-size: 15px; margin: 6px 0 0; }
+  .hist .sub { color: var(--muted); font-size: 12.5px; }
+  .alliance { display: grid; grid-template-columns: auto auto auto; gap: 6px 12px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .alliance .who { color: var(--muted); font-size: 13px; }
+  table.sheet td.ok { color: var(--ok); font-weight: 600; }
+  table.sheet td.no { color: var(--bad); font-weight: 600; }
+  table.sheet td.nw { white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<h2>Analysis</h2>
+<p>Four questions the timing library can answer before anything is built: how points change as a robot gets faster, how good a mechanism has to be before it is worth building, how wide a robot's scores spread, and how often an alliance earns the charge station ranking point.</p>
+<div class="controls">
+  <span><label for="tier">Tier</label><select id="tier"></select></span>
+  <span><label for="arch">Robot</label><select id="arch"></select></span>
+</div>
+<div class="story" id="story"></div>
+
+<h3 class="slide">Breakdown – Competency Sweep</h3>
+<p class="slide-sub" id="sweepsub"></p>
+<div id="sweep"></div>
+<p class="hint">x multiplies every measured time at the chosen tier (0.5× = twice as fast, 2× = half as fast). Open rings = the plan fills every high and mid node the robot can reach (the capacity wall; hybrid-only robots: the hybrid row). Hover a point for its cones and average cycle.</p>
+<div class="scroll"><table class="sheet" id="sweeptable"></table></div>
+
+<h3 class="slide" id="abcdtitle">Example: One Robot at Four Competency Levels</h3>
+<p class="slide-sub">The same Cycles/Match sheet, repeated: only the speed changes.</p>
+<div class="sheets" id="abcd"></div>
+
+<h3 class="slide">Breakdown – Break-Even Targets</h3>
+<p class="slide-sub" id="besub"></p>
+<div class="scroll"><table class="sheet" id="be"></table></div>
+<p class="hint">Targets compare points per second the way the Cycles page does: teleop points, a hybrid cone carries a third of a link (5/3 pts), failed places are retried (time ÷ success). These are the prototype targets: a mechanism that cannot reach its number is not worth its build time at this tier.</p>
+
+<h3 class="slide">Breakdown – Score Distribution</h3>
+<p class="slide-sub" id="histsub"></p>
+<div class="sheets narrow" id="hists"></div>
+
+<h3 class="slide">Breakdown – Ranking Point Odds</h3>
+<p class="slide-sub">Activation needs 26 charge station points from the alliance; sustainability needs 5 links.</p>
+<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+  <div>
+    <div class="sheet-title">The alliance</div>
+    <div class="alliance" id="alliance"></div>
+    <div><label class="who" for="dock">A failed engage ends docked</label>
+      <select id="dock"><option value="1">always (game file: 8 auto / 6 endgame)</option><option value="0.25">25% of the time (research notes)</option><option value="0">never</option></select></div>
+  </div>
+  <div class="best-results"><b>How it is counted</b><ul>
+    <li>Auto: only one robot's dock or engage counts (12 engaged, 8 docked), so the robot with the best engage rate goes.</li>
+    <li>Endgame: every robot that can balance tries (10 engaged, 6 docked).</li>
+    <li>Each robot engages on its own with its tier's measured success rate. On the real field one level station engages everyone on it, so this is a simplification.</li>
+    <li>10,000 sampled matches, seeded, so the numbers repeat.</li>
+  </ul></div>
+</div>
+<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+  <div><table class="sheet" id="rpbots"></table><table class="sheet" id="rp"></table></div>
+  <div><table class="sheet" id="rpdist"></table></div>
+</div>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
+import { timelineSheet } from './lib/sheets.js';
+import { planMatch, monteCarlo, archById } from './shared/model.js';
+import { rng } from './shared/rng.js';
+import { sweep, SWEEP, teleCycle, breakEven, histogram, bars, lineChart, archColor, rpOdds, ACTIVATION, q } from './shared/analysis.js';
+masthead('analysis.html'); footer();
+const { game, lib } = await loadAll();
+const tiers = game.tiers;
+const tierOf = (id) => tiers.find((t) => t.id === id);
+const tierTxt = (id) => { const t = tierOf(id); return `${t.label} (${t.desc})`; };
+const tierOpts = tiers.map((t) => `<option value="${esc(t.id)}">${esc(tierTxt(t.id))}</option>`).join('');
+const archOpts = game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+const pick = (el, v, fb) => { el.value = v; if (el.value !== v) el.value = fb; };
+$('#tier').innerHTML = tierOpts; $('#arch').innerHTML = archOpts;
+pick($('#tier'), param('tier', tiers[0].id), tiers[0].id);
+pick($('#arch'), param('arch', game.archetypes[0].id), game.archetypes[0].id);
+
+// alliance: three robots, each archetype:tier in the URL as r1, r2, r3
+const defTier = (i) => tiers[Math.min(tiers.length - 1, i)].id;
+$('#alliance').innerHTML = [1, 2, 3].map((i) => `<span class="who">${i === 1 ? 'Us' : `Partner ${i - 1}`}</span><select id="ra${i}" aria-label="${i === 1 ? 'Our' : `Partner ${i - 1}`} robot">${archOpts}</select><select id="rt${i}" aria-label="${i === 1 ? 'Our' : `Partner ${i - 1}`} tier">${tierOpts}</select>`).join('');
+[1, 2, 3].forEach((i) => {
+  const [a, t] = (param(`r${i}`, '') || '').split(':');
+  pick($(`#ra${i}`), a || game.archetypes[0].id, game.archetypes[0].id);
+  pick($(`#rt${i}`), t || defTier(i === 1 ? 0 : Math.floor(tiers.length / 2)), tiers[0].id);
+});
+pick($('#dock'), param('dock', '0.25'), '0.25');
+
+const mcCache = new Map();
+const mc = (a, t) => { const k = `${a}|${t}`; if (!mcCache.has(k)) mcCache.set(k, monteCarlo(game, lib, a, t, (i) => rng(1000 + i), 300)); return mcCache.get(k); };
+const fx = (m) => `${+m.toFixed(2)}×`;
+
+function render() {
+  const tier = $('#tier').value, archId = $('#arch').value, A = archById(game, archId);
+  setParams({ tier, arch: archId });
+  const ids = game.archetypes.map((a) => a.id);
+
+  // ---- (a) sweep
+  const sw = sweep(game, lib, ids, tier);
+  $('#sweep').innerHTML = lineChart({
+    series: sw.map((s) => ({ name: s.arch.name, color: archColor(game, s.arch.id), pts: s.pts.map((p) => {
+      const plan = planMatch(game, lib, s.arch.id, tier, { speed: p.m });
+      return { x: p.m, y: p.total, ring: p.full, tip: `${s.arch.name} at ${fx(p.m)}: ${f1(p.total)} pts · cones ${p.filled.high}/${p.filled.mid}/${p.filled.low} (H/M/Hy) · avg teleop cycle ${f1(teleCycle(plan))} s${p.full ? ' · at the capacity wall' : ''}` };
+    }) })),
+    xTicks: [0.5, 1, 1.5, 2, 2.5, 3], xFmt: fx, xLabel: `time multiplier on ${tierTxt(tier)} times (slower →)`, yLabel: 'expected match points', label: 'Competency sweep',
+  });
+  $('#sweeptable').innerHTML = `<tr><th>Archetype</th>${SWEEP.map((m) => `<th class="n">${fx(m)}</th>`).join('')}<th>Wall at</th></tr>` +
+    sw.map((s) => `<tr><td class="nw">${esc(s.arch.name)}</td>${s.pts.map((p) => `<td class="n" style="${p.full ? 'background:var(--hl);color:var(--hl-ink)' : ''}">${f1(p.total)}</td>`).join('')}<td class="c">${s.wall == null ? 'never' : s.wall >= 3 ? '≥ 3×' : `≤ ${fx(Math.floor(s.wall * 100) / 100)}`}</td></tr>`).join('') +
+    `<tr><td colspan="${SWEEP.length + 2}" class="sub">Yellow = at the capacity wall. "Wall at" = slowest multiplier that still fills those nodes.</td></tr>`;
+  // where does the high node start to pay? compare the best high-cone robot with the best robot without one
+  const hasHigh = sw.filter((s) => s.arch.can.includes('score_high')), noHigh = sw.filter((s) => !s.arch.can.includes('score_high'));
+  const bestOf = (list, i) => list.reduce((b, s) => (s.pts[i].total > b.pts[i].total ? s : b));
+  let payLine = '';
+  if (hasHigh.length && noHigh.length) {
+    const pays = SWEEP.map((m, i) => bestOf(hasHigh, i).pts[i].total - bestOf(noHigh, i).pts[i].total);
+    const last = pays.reduce((k, d, i) => (d > 0 ? i : k), -1);
+    payLine = last < 0 ? 'A high-cone mechanism never beats the best robot without one at this tier.'
+      : last === SWEEP.length - 1 ? `A high-cone robot beats every robot without one across the whole sweep (by ${f1(pays[SWEEP.indexOf(1)])} pts at 1×).`
+      : `A high-cone mechanism starts to pay at ${fx(SWEEP[last])} the measured times or faster (by ${f1(pays[0])} pts at ${fx(SWEEP[0])}); slower than that a robot without one scores as much.`;
+  }
+  $('#sweepsub').textContent = payLine;
+
+  // ---- A-D sheets
+  const LEVELS = [['A', 0.8], ['B', 1], ['C', 1.5], ['D', 2]]; // same levels as Timeline
+  $('#abcdtitle').textContent = `Example: ${A.name} at Four Competency Levels`;
+  $('#abcd').innerHTML = LEVELS.map(([k, m]) => {
+    const p = planMatch(game, lib, archId, tier, { speed: m });
+    return `<div>${timelineSheet(p, `${k}) ${fx(m)} ${tierOf(tier).label} times <span class="sub">· ${f1(p.total)} pts · avg teleop cycle ${f1(teleCycle(p))} s</span>`, `Cones ${p.filled.high} high, ${p.filled.mid} mid, ${p.filled.low} hybrid. Peach rows are autonomous.`)}</div>`;
+  }).join('');
+
+  // ---- (b) break-even
+  const be = breakEven(game, lib, tier, archId);
+  $('#besub').textContent = `${A.name} at ${tierTxt(tier)}.`;
+  $('#be').innerHTML = `<tr><th>Mechanism</th><th>Must reach</th><th>Measured</th><th>Met?</th><th>Or</th><th>Why</th></tr>` +
+    (be.length ? be.map((r) => `<tr><td class="nw"><b>${esc(r.mech)}</b></td><td class="nw">${esc(r.target)}</td><td class="nw">${f2(r.measured)} ${r.unit}${r.n ? ` <span class="sub">(${r.n})</span>` : ''}</td><td class="c ${r.met ? 'ok' : 'no'}">${r.met ? 'yes' : 'no'}</td><td>${esc(r.alt)}</td><td>${esc(r.why)}</td></tr>`).join('')
+      : `<tr><td colspan="6" class="sub">No targets apply to this robot.</td></tr>`);
+
+  // ---- (c) histograms, same axes for all
+  const sets = game.archetypes.map((a) => ({ a, s: mc(a.id, tier) }));
+  const lo = Math.floor(Math.min(...sets.map((x) => x.s[0])) / 5) * 5, hi = Math.ceil((Math.max(...sets.map((x) => x.s.at(-1))) + 1) / 5) * 5;
+  const binsOf = (s) => { const b = []; for (let x = lo; x < hi; x += 5) b.push({ x0: x, x1: x + 5, n: 0 }); for (const v of s) b[Math.min(b.length - 1, Math.floor((v - lo) / 5))].n++; return b; };
+  const yMax = Math.max(...sets.map((x) => Math.max(...binsOf(x.s).map((b) => b.n))));
+  $('#histsub').textContent = `300 sampled matches per robot at ${tierTxt(tier)}: sampled times, real misses, and each match borrows one real run's form and idle share. Same axes on every chart.`;
+  $('#hists').innerHTML = sets.map(({ a, s }) => `<div class="hist"><div class="sheet-title">${esc(a.name)}</div><div class="sub">median ${q(s, 0.5)} · 10th–90th ${q(s, 0.1)}–${q(s, 0.9)} · ${a.dof} DOF</div>${bars({ bins: binsOf(s), color: archColor(game, a.id), x0: lo, x1: hi, yMax, marks: [{ x: q(s, 0.5), label: 'median' }], label: `${a.name} score histogram` })}</div>`).join('');
+
+  renderRP();
+  const top = [...sets].sort((x, y) => q(y.s, 0.5) - q(x.s, 0.5))[0];
+  const miss = be.filter((r) => !r.met);
+  $('#story').innerHTML = `<ul>
+    <li>${esc(payLine)}</li>
+    <li>${esc(A.name)}: ${be.length ? (miss.length ? `misses ${miss.length} of ${be.length} targets at this tier: <b>${miss.map((r) => esc(r.mech)).join(', ')}</b>.` : `meets all ${be.length} targets at this tier.`) : 'no targets apply.'}</li>
+    <li>Best median at this tier: <span class="ans">${esc(top.a.name)} ${q(top.s, 0.5)} pts</span> (10th–90th ${q(top.s, 0.1)}–${q(top.s, 0.9)}).</li>
+    <li id="rpstory"></li>
+  </ul>`;
+  $('#rpstory').innerHTML = rpLine;
+}
+
+let rpLine = '';
+function renderRP() {
+  const robots = [1, 2, 3].map((i) => ({ arch: $(`#ra${i}`).value, tier: $(`#rt${i}`).value }));
+  const dock = +$('#dock').value;
+  setParams({ r1: `${robots[0].arch}:${robots[0].tier}`, r2: `${robots[1].arch}:${robots[1].tier}`, r3: `${robots[2].arch}:${robots[2].tier}`, dock });
+  const r = rpOdds(game, lib, robots, { dockedShare: dock });
+  $('#rpbots').innerHTML = `<caption>Charge station by robot</caption><tr><th></th><th>Robot</th><th>Tier</th><th>Engage success</th><th>Auto</th><th>Endgame</th></tr>` +
+    r.bots.map((b, i) => `<tr><td>${i ? `Partner ${i}` : 'Us'}</td><td>${esc(b.name)}</td><td class="nw">${esc(tierTxt(b.tier))}</td><td class="c">${b.end || b.auto ? `${pct(b.p)} <span class="sub">(${b.n})</span>` : '–'}</td><td class="c">${r.autoBot === b ? 'engages' : b.auto ? 'mobility' : '–'}</td><td class="c">${b.end ? 'engages' : 'parks'}</td></tr>`).join('');
+  $('#rp').innerHTML = `<caption>Ranking points</caption><tr><th>Ranking point</th><th>Needs</th><th>Odds</th><th>Why</th></tr>
+    <tr class="${r.activation >= 0.5 ? 'mark' : ''}"><td>Activation</td><td class="nw">${ACTIVATION} charge station pts</td><td class="c"><b>${pct(r.activation)}</b></td><td>mean ${f1(r.mean)} pts, best case ${r.maxPts}${r.maxPts < ACTIVATION ? ': out of reach with these robots' : ''}</td></tr>
+    <tr><td>Sustainability</td><td class="nw">${r.linksNeeded} links</td><td class="c"><b>0%</b></td><td>cones only: only the hybrid row links, so ${r.maxLinks} links at most</td></tr>`;
+  const keys = Object.keys(r.counts).map(Number).sort((a, b) => a - b);
+  $('#rpdist').innerHTML = `<caption>Charge station points, ${r.n.toLocaleString()} sampled matches</caption><tr><th class="n">Points</th><th class="n">Matches</th><th class="n">Share</th><th></th></tr>` +
+    keys.map((k) => `<tr class="${k >= ACTIVATION ? 'mark' : ''}"><td class="n">${k}</td><td class="n">${r.counts[k].toLocaleString()}</td><td class="n">${pct(r.counts[k] / r.n)}</td><td>${k >= ACTIVATION ? 'activation' : ''}</td></tr>`).join('');
+  rpLine = `Activation odds for this alliance: <span class="ans">${pct(r.activation)}</span>${dock === 1 ? ' (counting every failed engage as docked, as the game file does)' : ''}. Sustainability is impossible with cones only (${r.maxLinks} links max).`;
+  const li = document.getElementById('rpstory'); if (li) li.innerHTML = rpLine;
+}
+
+$('#tier').onchange = () => busy(render); $('#arch').onchange = () => busy(render);
+[1, 2, 3].forEach((i) => { $(`#ra${i}`).onchange = () => busy(renderRP); $(`#rt${i}`).onchange = () => busy(renderRP); });
+$('#dock').onchange = () => busy(renderRP);
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+</head>
+<body>
+<main>
+<h2>Match timeline</h2>
+<p>What a full match looks like for one robot. At every decision the planner runs the cycle with the most points per second that still has room to score, and leaves for the charge station when the time left drops to what the endgame needs.</p>
+<div class="controls">
+  <span><label for="arch">Robot</label><select id="arch"></select></span>
+  <span><label for="tier">Tier</label><select id="tier"></select></span>
+</div>
+<div class="story" id="story"></div>
+
+<h3 class="slide" id="title">Example: Assessing Peak Performance</h3>
+<div class="two">
+  <div class="scroll"><table class="sheet" id="steps"></table></div>
+  <div>
+    <div class="sheet-title">The grid at the end</div>
+    <div id="grid"></div>
+    <p class="hint">Dashed squares are cube nodes, left empty with cones only.</p>
+  </div>
+</div>
+
+<h3 class="slide">Example: Same Robot, Different Competency</h3>
+<p class="slide-sub" id="compsub"></p>
+<div class="sheets" id="comp"></div>
+
+<h3 class="slide">Every Archetype, Cycles/Match</h3>
+<p class="slide-sub" id="cmpsub"></p>
+<div class="sheets" id="compare"></div>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, esc, f1, param, setParams } from './lib/ui.js';
+import { planMatch, monteCarlo, archById, listCycles } from './shared/model.js';
+import { rng } from './shared/rng.js';
+import { timelineSheet } from './lib/sheets.js';
+masthead('timeline.html'); footer();
+const { game, lib } = await loadAll();
+$('#arch').innerHTML = game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+$('#tier').innerHTML = game.tiers.map((t) => `<option value="${t.id}">${t.label} (${t.desc})</option>`).join('');
+$('#arch').value = param('arch', 'high_balance');
+$('#tier').value = param('tier', game.tiers[0].id); if (!$('#tier').value) $('#tier').value = game.tiers[0].id;
+const LEVEL = Object.fromEntries(game.tiers.map((t) => [t.id, t.level]));
+
+const CONE_COLS = [1, 3, 4, 6, 7, 9];
+function gridHtml(filled) {
+  const row = (name, key, coneOnly) => {
+    let n = filled[key], cells = '';
+    for (let c = 1; c <= 9; c++) {
+      const cone = !coneOnly || CONE_COLS.includes(c);
+      const on = cone && n > 0; if (on) n--;
+      cells += `<div class="node ${cone ? '' : 'cube'} ${on ? 'on' : ''}"></div>`;
+    }
+    return `<div class="rl">${name}</div>${cells}`;
+  };
+  return `<div class="gridpic">${row('High', 'high', true)}${row('Mid', 'mid', true)}${row('Hybrid', 'low', false)}</div>`;
+}
+
+const sheet = timelineSheet;
+
+const mcCache = new Map();
+const mc = (a, t) => { const k = a + t; if (!mcCache.has(k)) mcCache.set(k, monteCarlo(game, lib, a, t, (i) => rng(1000 + i), 300)); return mcCache.get(k); };
+const q = (s, p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+const mcText = (s) => `300 sampled matches: median ${q(s, 0.5)}, 10th–90th percentile ${q(s, 0.1)}–${q(s, 0.9)}`;
+
+function render() {
+  const arch = $('#arch').value, tier = $('#tier').value;
+  setParams({ arch, tier });
+  const A = archById(game, arch);
+  const p = planMatch(game, lib, arch, tier);
+  $('#title').textContent = `Example: ${A.name}, ${LEVEL[tier]} (${tier})`;
+  $('#steps').innerHTML = sheet(p, `${LEVEL[tier]}_${A.name}_Match`).replace(/^<table class="sheet">|<\/table>$/g, '');
+  $('#grid').innerHTML = gridHtml(p.filled);
+  const cones = p.filled.high + p.filled.mid + p.filled.low;
+  const s = mc(arch, tier);
+  $('#story').innerHTML = `<ul>
+  <li>${mcText(s)} pts.</li>
+  <li>The match below is played at average pace, <span class="ans">${f1(p.total)} pts</span> (higher than the median: slow matches lose more than fast ones gain): ${cones} cones (${p.filled.high} high, ${p.filled.mid} mid, ${p.filled.low} hybrid), ${p.links} link${p.links === 1 ? '' : 's'}, ${p.mobility ? 'mobility, ' : ''}${(p.steps.at(-1)?.label ?? 'no endgame').toLowerCase()}.</li>
+  ${p.filled.high >= 6 && p.filled.mid >= 6 ? '<li>It fills every high and mid cone node. Past this speed, more cones only go to the hybrid row: the capacity wall.</li>' : ''}
+  </ul>`;
+
+  // same robot, slower drivers: like a ball-only robot at 15/20/25/30 s cycles
+  const best = listCycles(game, lib, tier, arch).filter((x) => x.kind === 'cycle').sort((x, y) => y.pps - x.pps)[0];
+  const levels = [0.8, 1, 1.5, 2];
+  $('#compsub').textContent = `${A.name} with ${tier} timings scaled. The only thing that changes is how fast every action happens.`;
+  $('#comp').innerHTML = levels.map((m, i) => {
+    const pp = planMatch(game, lib, arch, tier, { speed: m });
+    const cyc = best ? ` · ≈${Math.round(best.time * m)} sec/cycle` : '';
+    return `<div>${sheet(pp, `Competency ${String.fromCharCode(65 + i)} <span class="sub">· ${m}× time${cyc} · ${+pp.total.toFixed(1)} pts</span>`)}</div>`;
+  }).join('');
+
+  const plans = game.archetypes.map((a) => ({ a, pp: planMatch(game, lib, a.id, tier) })).sort((x, y) => y.pp.total - x.pp.total);
+  $('#cmpsub').textContent = `${LEVEL[tier]} (${tier}) timings for every robot, best first. Peach rows are autonomous.`;
+  $('#compare').innerHTML = plans.map(({ a, pp }, i) => `<div>${sheet(pp, `${String.fromCharCode(65 + i)}) ${esc(a.name)} <span class="sub">· ${a.dof} DOF · ${+pp.total.toFixed(1)} pts</span>`, mcText(mc(a.id, tier)))}</div>`).join('');
+}
+$('#arch').onchange = render; $('#tier').onchange = render;
+render();
+</script>
+</body>
+</html>

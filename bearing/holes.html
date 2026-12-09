@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Holes · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+</head>
+<body>
+<main>
+<h2>Game holes</h2>
+<p>A game hole is something whose control decides matches more than its point value suggests. This page plays random 3v3 matches: robots drawn from every archetype, with tiers mixed the way a typical event is. All three plans share one grid, four staged cones and one auto engage. It then asks: <b>when an alliance was ahead on X, how often did it win?</b></p>
+<div class="controls">
+  <span><label for="n">Matches</label><select id="n"><option>500</option><option selected>1000</option><option>3000</option></select></span>
+  <span><label for="def">Defense</label><select id="def"><option value="0">Never</option><option value="0.3" selected>30% of alliances</option><option value="0.6">60% of alliances</option></select></span>
+  <span><label for="seed">Draw</label><select id="seed"><option value="77">A</option><option value="78">B</option><option value="79">C</option></select></span>
+</div>
+<div class="story" id="story"><p class="hint">Playing matches…</p></div>
+
+<h3 class="slide" id="wins">Breakdown – What Wins Matches</h3>
+<p class="slide-sub">For every match with a winner: the alliance ahead on each stat, and how often that alliance won. 50% means the stat tells you nothing.</p>
+<div class="sheet-title">Strategy and alliance signals <small>(not points themselves)</small></div>
+<div class="scroll"><table class="sheet" id="report"></table></div>
+<div class="sheet-title" style="margin-top:18px">Score parts <small>(and alliance strength: these are points or who's on the alliance, so of course they predict wins; compare them with each other)</small></div>
+<div class="scroll"><table class="sheet" id="parts"></table></div>
+<p class="hint">“Differs in” is the share of matches where the two alliances weren't tied on that stat. A stat that wins 85% of the time but rarely differs matters less than one that wins 75% in every match.</p>
+
+<h3 class="slide" id="where">Breakdown – Who Controls Where</h3>
+<p class="slide-sub">The same numbers grouped by place on the field: the strongest signal in each place.</p>
+<div class="sheets narrow" id="places"></div>
+
+<h3 class="slide" id="room">Breakdown – Running Out of Grid</h3>
+<p class="slide-sub">Three robots share one grid. How often an alliance fills each row, and how many cones per match have nowhere to go.</p>
+<div class="sheets narrow">
+  <div><table class="sheet" id="cap"></table></div>
+  <div><div class="sheet-title">Alliance scores</div><div id="hist"></div></div>
+</div>
+
+<p class="hint" style="margin-top:24px"><b>What this sim leaves out:</b> cubes, links outside the hybrid row, collisions, and alliances that plan together. Defense is modelled as the weakest robot giving up teleop scoring to make the other alliance's drives 30% slower. Robots are planned one at a time, then merged onto the shared grid, so a full row pushes a robot's cones down a row instead of changing its plan. Read these as directions, not odds.</p>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, esc, f1, pct, param, setParams, busy } from './lib/ui.js';
+import { simMatches, holeReport, capacityReport, scores, TIER_MIX } from './shared/alliance.js';
+import { histogram, bars } from './shared/analysis.js';
+
+masthead('holes.html');
+const { game, lib } = await loadAll();
+footer();
+for (const k of ['n', 'def', 'seed']) { const v = param(k, ''); if (v && [...$('#' + k).options].some((o) => o.value === v)) $('#' + k).value = v; }
+
+function render() {
+  const n = +$('#n').value, defense = +$('#def').value, seed = +$('#seed').value;
+  setParams({ n, def: defense, seed });
+  const M = simMatches(game, lib, n, { seed, defense });
+  const H = holeReport(M), C = capacityReport(game, M);
+
+  // tier rows say who's on the alliance, not what to do: they sit with the score parts as context
+  const who = (r) => r.f.key === 'best' || r.f.key === 'worst';
+  const sig = H.rows.filter((r) => !r.f.part && !who(r)), parts = H.rows.filter((r) => r.f.part || who(r));
+  const top = sig.filter((r) => r.decides > 0.2).slice(0, 3);
+  const table = (rs, marks) => `<tr><th>Stat</th><th>Where</th><th class="v">Ahead wins</th><th></th><th class="v">Differs in</th><th class="v">Winner avg</th><th class="v">Loser avg</th></tr>` +
+    rs.map((r) => `<tr class="${marks.includes(r) ? 'mark' : ''}"><td>${esc(r.f.label)}${r.f.lowerBetter ? ' <span class="sub">(fewer is better)</span>' : ''}</td><td class="sub">${esc(r.f.group)}</td><td class="n"><b>${Number.isFinite(r.winPct) ? pct(r.winPct) : '–'}</b></td>
+      <td style="min-width:120px"><div style="height:8px;border-radius:4px;background:var(--accent);opacity:.75;width:${Math.max(0, (r.winPct - 0.5) * 200)}%"></div></td>
+      <td class="n">${pct(r.decides)}</td><td class="n">${f1(r.winAvg)}</td><td class="n">${f1(r.loseAvg)}</td></tr>`).join('');
+  $('#report').innerHTML = table(sig, top);
+  $('#parts').innerHTML = table(parts, parts.filter((r) => r.decides > 0.3).slice(0, 2));
+
+  const groups = [...new Set(H.rows.map((r) => r.f.group))];
+  $('#places').innerHTML = groups.map((g) => {
+    const rs = H.rows.filter((r) => r.f.group === g);
+    return `<div><table class="sheet"><caption>${esc(g)}</caption><tr><th>Stat</th><th class="v">Ahead wins</th><th class="v">Differs in</th></tr>${rs.map((r, i) => `<tr class="${i === 0 ? 'mark' : ''}"><td>${esc(r.f.label)}</td><td class="n">${pct(r.winPct)}</td><td class="n">${pct(r.decides)}</td></tr>`).join('')}</table></div>`;
+  }).join('');
+
+  const rowName = { high: 'High row', mid: 'Mid row', low: 'Hybrid row' };
+  $('#cap').innerHTML = `<caption>Per alliance, per match</caption><tr><th>Row</th><th class="v">Nodes</th><th class="v">Avg filled</th><th class="v">Full</th></tr>` +
+    C.filter((c) => c.row !== 'wasted').map((c) => `<tr class="${c.full > 0.4 ? 'mark' : ''}"><td>${rowName[c.row]}</td><td class="n">${c.cap}</td><td class="n">${f1(c.avg)}</td><td class="n">${pct(c.full)}</td></tr>`).join('') +
+    `<tr class="grey"><td>Cones with nowhere to go</td><td></td><td class="n">${f1(C.at(-1).avg)}</td><td class="n">${pct(C.at(-1).full)} <span class="sub">had any</span></td></tr>`;
+  const S = scores(M);
+  const sorted = [...S].sort((a, b) => a - b), q = (p) => sorted[Math.floor(p * (sorted.length - 1))];
+  $('#hist').innerHTML = bars({ bins: histogram(S, 5), color: 'var(--accent)', label: 'alliance score histogram', marks: [{ x: q(0.5), label: 'median' }] }) +
+    `<p class="hint">Median ${q(0.5)} pts, 10th–90th ${q(0.1)}–${q(0.9)}. Tier mix: ${game.tiers.map((t) => `${t.label} ${Math.round((TIER_MIX[t.id] ?? 0) * 100)}%`).join(', ')}.</p>`;
+
+  // defense effect: score of a defended alliance vs not
+  const def = M.flatMap((m) => [[m.r, m.b.defense], [m.b, m.r.defense]]);
+  const avg = (xs) => xs.reduce((s, x) => s + x, 0) / (xs.length || 1);
+  const hit = avg(def.filter(([, d]) => d).map(([a]) => a.score)), free = avg(def.filter(([, d]) => !d).map(([a]) => a.score));
+  const capWall = C.find((c) => c.row === 'high');
+  const r = Object.fromEntries(H.rows.map((x) => [x.f.key, x]));
+  $('#story').innerHTML = `<ul>
+    <li>Strongest signals that aren't points themselves: ${top.map((x) => `<span class="ans">${esc(x.f.label)}</span> (${pct(x.winPct)})`).join(', ')}. Pickup counts follow who's on the alliance (elite robots cycle more), so read them as “busy alliances win”, not “use this station”.</li>
+    <li>The charge station: an auto engage wins ${pct(r.autoEngage.winPct)} of the matches where only one alliance got it, and more endgame engages wins ${pct(r.endEngages.winPct)}. Scouting and practice time there pays.</li>
+    <li>The alliance with the better weakest robot wins ${pct(r.worst.winPct)}: a third robot that can't score drags the whole alliance down.</li>
+    <li>The high row fills in ${pct(capWall.full)} of alliance-matches, so a second high-cone robot often ends up placing mid.</li>
+    ${defense > 0 ? `<li>Defense: alliances being defended averaged ${f1(hit)} pts against ${f1(free)} pts otherwise.</li>` : ''}
+  </ul>`;
+}
+function go() { busy(render, 'Playing matches…'); }
+for (const k of ['n', 'def', 'seed']) $('#' + k).onchange = go;
+go();
+</script>
+</body>
+</html>

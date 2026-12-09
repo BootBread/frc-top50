@@ -1,0 +1,23 @@
+{
+  "source": "https://wcproducts.com/collections/gearboxes and https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/general-info/ratio-options (read 2026-12-08)",
+  "note": "The team only uses WCP drive gearboxes. Swerve speeds are WCP's published spread for a Kraken X60 without FOC. Each ratio set has 3 pinions, shown here as low / mid / high. WCP publishes the spread for the X2 line; X2S and X2St use a smaller molded wheel, so check their exact speeds in WCP's docs. Tank free speed assumes a Kraken X60 (6000 rpm free) on a 4 in wheel.",
+  "motor": { "name": "Kraken X60 (no FOC)", "freeRpm": 6000 },
+  "tankWheelIn": 4,
+  "reference": { "id": "x2", "ratio": "X2 mid", "why": "Assumed drivetrain of the sim robot. Driver skill is what separates the tiers; hardware changes scale from here." },
+  "swerveRatios": [
+    { "id": "X1", "fps": [13, 14.5, 16] },
+    { "id": "X2", "fps": [15, 16.5, 18] },
+    { "id": "X3", "fps": [16, 17.5, 19] },
+    { "id": "X4", "fps": [18, 20, 22] }
+  ],
+  "options": [
+    { "id": "x2", "name": "Swerve X2", "type": "swerve", "price": 274.99, "per": "module", "fit": "Standard (center), tube or corner mount", "url": "https://wcproducts.com/products/swerve-x2" },
+    { "id": "x2c", "name": "Swerve X2c", "type": "swerve", "price": 299.99, "per": "module", "fit": "Compact layout, Kraken X60 or X44", "url": "https://wcproducts.com/products/swerve-x2c" },
+    { "id": "x2i", "name": "Swerve X2i", "type": "swerve", "price": 299.99, "per": "module", "fit": "Inverted layout", "url": "https://wcproducts.com/products/swerve-x2i" },
+    { "id": "x2t", "name": "Swerve X2t", "type": "swerve", "price": 324.99, "per": "module", "fit": "Thin layout", "url": "https://wcproducts.com/products/swerve-x2t" },
+    { "id": "x2s", "name": "Swerve X2S", "type": "swerve", "price": 254.99, "per": "module", "fit": "Small module, corner mount, smaller wheel", "url": "https://wcproducts.com/products/swerve-x2-s", "speedNote": "smaller wheel: check exact speeds" },
+    { "id": "x2st", "name": "Swerve X2St", "type": "swerve", "price": 299.99, "per": "module", "fit": "Small thin module, corner mount", "url": "https://wcproducts.com/products/swerve-x2st", "speedNote": "smaller wheel: check exact speeds" },
+    { "id": "ss", "name": "WCP Single Stage Gearbox", "type": "tank", "price": 34.99, "per": "gearbox", "fit": "Spur, 1:1 to 7.75:1, multi-motor", "ratios": [5.5, 6.5, 7.75], "url": "https://wcproducts.com/products/wcp-single-stage-gearbox" },
+    { "id": "ssf", "name": "WCP SS Flipped Gearbox", "type": "tank", "price": 54.99, "per": "gearbox", "fit": "2-stage single speed, 5:1 to 15.5:1, narrow", "ratios": [5, 6, 7, 8.5, 10, 12, 15.5], "url": "https://wcproducts.com/products/wcp-ss-flipped-gearbox-singlespeed-2-stages" }
+  ]
+}

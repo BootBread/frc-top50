@@ -1,0 +1,159 @@
+{
+  "tiers": {
+    "+2σ": {
+      "speed": 13.5,
+      "accel": 14,
+      "mult": 1,
+      "traffic": 0.6,
+      "idle": 0,
+      "form": 0.15,
+      "endgameAt": 10,
+      "dead": 0.01,
+      "pickups": {
+        "pickup_dbl": 90,
+        "pickup_sgl": 5,
+        "pickup_floor": 5
+      }
+    },
+    "+1σ": {
+      "speed": 11.5,
+      "accel": 11,
+      "mult": 1.8,
+      "traffic": 1.2,
+      "idle": 0.08,
+      "form": 0.2,
+      "endgameAt": 15,
+      "dead": 0.03,
+      "pickups": {
+        "pickup_dbl": 75,
+        "pickup_sgl": 10,
+        "pickup_floor": 15
+      }
+    },
+    "mean": {
+      "speed": 9.5,
+      "accel": 8,
+      "mult": 3.3,
+      "traffic": 2,
+      "idle": 0.2,
+      "form": 0.3,
+      "endgameAt": 22,
+      "dead": 0.07,
+      "pickups": {
+        "pickup_dbl": 70,
+        "pickup_sgl": 15,
+        "pickup_floor": 15
+      }
+    },
+    "-1σ": {
+      "speed": 7.5,
+      "accel": 6,
+      "mult": 5,
+      "traffic": 2.8,
+      "idle": 0.35,
+      "form": 0.4,
+      "endgameAt": 30,
+      "dead": 0.15,
+      "pickups": {
+        "pickup_dbl": 50,
+        "pickup_sgl": 20,
+        "pickup_floor": 30
+      }
+    }
+  },
+  "align": {
+    "drive": 0,
+    "intake_floor": 1,
+    "intake_tipped": 2,
+    "intake_shelf": 1,
+    "intake_chute": 3,
+    "place_high": 1.7,
+    "place_mid": 1,
+    "place_low": 0.6,
+    "balance": 3.5,
+    "park": 0.3
+  },
+  "actionMult": {},
+  "actionSuccess": {
+    "pickup_floor": 0.75,
+    "pickup_sgl": 0.85
+  },
+  "success": {
+    "intake_floor": {
+      "+2σ": 0.98,
+      "+1σ": 0.92,
+      "mean": 0.82,
+      "-1σ": 0.68
+    },
+    "intake_shelf": {
+      "+2σ": 0.98,
+      "+1σ": 0.92,
+      "mean": 0.82,
+      "-1σ": 0.68
+    },
+    "intake_tipped": {
+      "+2σ": 0.98,
+      "+1σ": 0.92,
+      "mean": 0.82,
+      "-1σ": 0.68
+    },
+    "intake_chute": {
+      "+2σ": 0.98,
+      "+1σ": 0.92,
+      "mean": 0.82,
+      "-1σ": 0.68
+    },
+    "place_high": {
+      "+2σ": 0.95,
+      "+1σ": 0.85,
+      "mean": 0.6,
+      "-1σ": 0.32
+    },
+    "place_mid": {
+      "+2σ": 0.97,
+      "+1σ": 0.9,
+      "mean": 0.78,
+      "-1σ": 0.58
+    },
+    "place_low": {
+      "+2σ": 0.995,
+      "+1σ": 0.98,
+      "mean": 0.95,
+      "-1σ": 0.88
+    },
+    "balance": {
+      "+2σ": 0.92,
+      "+1σ": 0.78,
+      "mean": 0.52,
+      "-1σ": 0.28
+    }
+  },
+  "autoEngage": {
+    "+2σ": 0.92,
+    "+1σ": 0.8,
+    "mean": 0.55,
+    "-1σ": 0.25
+  },
+  "archMult": {
+    "mid_balance": {
+      "place_mid": 0.85
+    },
+    "floor_low": {
+      "intake_floor": 0.75,
+      "place_low": 0.8
+    },
+    "high_shelf": {
+      "intake_shelf": 0.9
+    }
+  },
+  "sigma": 0.22,
+  "jamRate": 0.02,
+  "jamMult": 4,
+  "practiceMult": 1.6,
+  "defendedRate": 0.12,
+  "defendedMult": 1.35,
+  "video": {
+    "highSuccessMult": 0.88,
+    "timeMult": 1.1
+  }
+}

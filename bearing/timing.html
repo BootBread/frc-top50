@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timing · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+</head>
+<body>
+<main>
+<h2>Timing library</h2>
+<p>How long each action takes and how often it works, built from every logged action. Each row is one attempt with three timestamps: travel is arrive − start, align + execute is end − arrive. Practice runs are left out and jams are held for review.</p>
+<div class="story" id="story"></div>
+
+<h3>Align + execute, by time class</h3>
+<p class="hint">Median seconds per attempt, with the 10th–90th percentile range, success rate and attempt count. Click a row for each archetype's own numbers.</p>
+<div class="scroll"><table class="t" id="align"></table></div>
+
+<h3>Travel between zones</h3>
+<p class="hint">Median driving seconds, undefended. Pairs nobody drove are estimated from each tier's fitted speed.</p>
+<div class="scroll"><table class="t" id="travel"></table></div>
+
+<h3>Data checks</h3>
+<div id="checks"></div>
+
+<h3 id="import">Load your own runs</h3>
+<p>Drop in a <code>runs.jsonl</code> from the sim's logger (or a converted tagging sheet). It stays in this browser only.</p>
+<p><input type="file" id="file" accept=".jsonl,.json,.txt"> <button id="reset">Back to the fake data</button> <span class="hint" id="importmsg"></span></p>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, esc, f2, pct, badgeHtml, RUNS_KEY } from './lib/ui.js';
+import { parseRuns, travelFor } from './shared/stats.js';
+masthead('timing.html'); footer();
+const { game, data, lib } = await loadAll();
+const tiers = game.tiers.map((t) => t.id);
+
+// ----- align table
+const cell = (s) => s ? `${f2(s.median)} s <span class="sub">${f2(s.p10)}–${f2(s.p90)}</span><br>${pct(s.success)} ok ${badgeHtml(s.attempts)}` : '<span class="sub">no runs</span>';
+let html = `<tr><th>Time class</th>${tiers.map((t) => `<th><span class="tierlbl">${t}</span> <span class="sub">${game.tiers.find((x) => x.id === t).desc}</span></th>`).join('')}</tr>`;
+for (const [tc, info] of Object.entries(game.timeClasses)) {
+  if (tc === 'drive') continue;
+  html += `<tr class="click" data-tc="${tc}"><td>${esc(info.label)}</td>${tiers.map((t) => `<td>${cell(lib.align[`${tc}|${t}`])}</td>`).join('')}</tr>`;
+}
+$('#align').innerHTML = html;
+$('#align').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr.click'); if (!tr) return;
+  const next = tr.nextElementSibling;
+  if (next?.classList.contains('detail')) { next.remove(); tr.classList.remove('open'); return; }
+  tr.classList.add('open');
+  const tc = tr.dataset.tc;
+  const rows = game.archetypes.map((a) => `<tr><td>${esc(a.name)}</td>${tiers.map((t) => { const s = lib.align[`${tc}|${t}|${a.id}`]; return `<td>${s ? `${f2(s.median)} s · ${pct(s.success)} · n ${s.attempts}` : '<span class="sub">–</span>'}</td>`; }).join('')}</tr>`).join('');
+  tr.insertAdjacentHTML('afterend', `<tr class="detail"><td colspan="${tiers.length + 1}"><table class="t"><tr><th>Archetype</th>${tiers.map((t) => `<th><span class="tierlbl">${t}</span></th>`).join('')}</tr>${rows}</table><span class="hint">An archetype uses its own row once it has 15 attempts; otherwise the whole tier's.</span></td></tr>`);
+});
+
+// ----- travel table
+const zones = Object.keys(game.zones);
+const pairs = [];
+for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++) pairs.push([zones[i], zones[j]]);
+const used = pairs.filter(([a, b]) => tiers.some((t) => travelFor(lib, a, b, t).scope === 'runs'));
+$('#travel').innerHTML = `<tr><th>From</th><th>To</th>${tiers.map((t) => `<th class="n"><span class="tierlbl">${t}</span></th>`).join('')}</tr>` + used.map(([a, b]) => `<tr><td>${esc(game.zones[a].label)}</td><td>${esc(game.zones[b].label)}</td>${tiers.map((t) => { const s = travelFor(lib, a, b, t); return `<td class="n">${f2(s.median)} s <span class="sub">${s.scope === 'runs' ? 'n ' + s.n : 'est.'}</span></td>`; }).join('')}</tr>`).join('') + `<tr><td colspan="2"><i>Fitted speed (straight-line ft ÷ s)</i></td>${tiers.map((t) => `<td class="n">${lib.speed[t].toFixed(1)} ft/s</td>`).join('')}</tr>`;
+
+// ----- checks
+const c = lib.checks;
+const mm = c.mismatches.map((m) => { const [tc, t] = m.key.split('|'); return `<tr><td>${esc(game.timeClasses[tc].label)}</td><td>${t}</td><td class="n">${f2(m.sim.median)} s · ${pct(m.sim.success)}</td><td class="n">${f2(m.video.median)} s · ${pct(m.video.success)}</td><td class="flag">${Math.abs(m.dt) > 0.25 ? `time ${m.dt > 0 ? '+' : ''}${Math.round(m.dt * 100)}%` : ''} ${Math.abs(m.ds) > 0.05 ? `success ${m.ds > 0 ? '+' : ''}${Math.round(m.ds * 100)} pts` : ''}</td></tr>`; }).join('');
+const out = c.outliers.slice().sort((a, b) => b.time / b.median - a.time / a.median).slice(0, 8).map((o) => { const [tc, t] = o.key.split('|'); return `<tr><td>${esc(o.row.run_id)}</td><td>${esc(game.timeClasses[tc].label)}</td><td>${t}</td><td class="n">${f2(o.time)} s</td><td class="n">${(o.time / o.median).toFixed(1)}× median</td></tr>`; }).join('');
+$('#checks').innerHTML = `
+<table class="t">
+<tr><td>Runs by source</td><td>${Object.entries(c.bySource).map(([k, v]) => `${v} ${k === 'sim3d' ? '3D sim' : k}`).join(', ')}</td></tr>
+<tr><td>Practice runs left out</td><td>${c.practiceRuns} runs (${c.practiceRows} rows): flagged practice in the run log (about 1 in 5 runs in this fake data)</td></tr>
+<tr><td>Held for review</td><td>${c.outliers.length} attempts over 3× their median (jams)</td></tr>
+<tr><td>Defense penalty</td><td>${tiers.map((t) => `${t}: +${f2(c.defensePenalty[t])} s`).join(' · ')} per defended trip</td></tr>
+<tr><td>Parse problems</td><td>${data.errors.length ? data.errors.slice(0, 5).map(esc).join('<br>') : 'none'}</td></tr>
+</table>
+<p><b>Sim vs video spot checks</b> <span class="hint">flagged when time differs by more than 25% or success by more than 5 points</span></p>
+${mm ? `<table class="t"><tr><th>Time class</th><th>Tier</th><th class="n">Sim</th><th class="n">Video</th><th>Flag</th></tr>${mm}</table>` : '<p class="hint">No mismatches.</p>'}
+<p><b>Worst held attempts</b></p>
+<table class="t"><tr><th>Run</th><th>Time class</th><th>Tier</th><th class="n">Time</th><th class="n"></th></tr>${out}</table>`;
+
+const hi = lib.align['place_high|+2σ'], hi702 = lib.align['place_high|mean'], v = lib.video['place_high|+2σ'];
+$('#story').innerHTML = `<ul>
+<li>A high cone takes <span class="ans">${f2(hi.median)} s</span> to line up and place at +2σ and ${f2(hi702.median)} s at the mean, and works ${pct(hi.success)} vs ${pct(hi702.success)} of the time.</li>
+${v ? `<li>Video spot checks say elite high cones work ${pct(v.success)} of the time, against ${pct(hi.success)} in the sim: the cartoon robot never jams.</li>` : ''}
+<li>${c.outliers.length} jammed attempts are held back so they don't skew the medians; the Monte Carlo still samples real spread.</li>
+</ul>`;
+
+// ----- import
+$('#file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const text = await f.text();
+  const d = parseRuns(text);
+  if (!d.actions.length) { $('#importmsg').textContent = `No action rows found. ${d.errors.slice(0, 3).join('; ')}`; return; }
+  try { localStorage.setItem(RUNS_KEY, text); } catch { $('#importmsg').textContent = 'Too big to keep in this browser.'; return; }
+  location.reload();
+});
+$('#reset').addEventListener('click', () => { localStorage.removeItem(RUNS_KEY); location.reload(); });
+</script>
+</body>
+</html>

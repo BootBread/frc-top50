@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+<style>
+  .rep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 28px; align-items: start; }
+  .rep .full { grid-column: 1 / -1; }
+  .rep h4 { font-size: 15px; font-weight: 700; margin: 14px 0 4px; border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
+  .rep table.sheet { width: 100%; font-size: 12.5px; }
+  .rep ul { margin: 4px 0; padding-left: 18px; font-size: 13.5px; }
+  .rep li { margin: 2px 0; }
+  .rep .rule { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+  table.sheet td.ok { color: var(--ok); font-weight: 600; }
+  table.sheet td.no { color: var(--bad); font-weight: 600; }
+  table.sheet td.nw { white-space: nowrap; }
+  .printed { display: none; color: var(--muted); font-size: 12px; }
+  @media (max-width: 860px) { .rep { grid-template-columns: 1fr; } }
+  @media print {
+    @page { size: letter; margin: 0.45in; }
+    body { font-size: 11px; line-height: 1.35; }
+    header.mast, footer, .controls, .noprint { display: none !important; }
+    .fake { margin: 0; padding: 0; font-size: 10px; }
+    main { max-width: none; padding: 0; }
+    h2 { font-size: 18px; margin: 4px 0 2px; }
+    h2 + p { display: none; }
+    .printed { display: block; }
+    .story { padding: 6px 10px; margin: 6px 0; background: none; border: 1px solid var(--line-strong); }
+    .story li { margin: 1px 0; }
+    .rep { gap: 0 18px; }
+    .rep h4 { font-size: 12px; margin: 8px 0 3px; }
+    .rep table.sheet { font-size: 9.5px; margin: 2px 0 4px; }
+    .rep table.sheet th, .rep table.sheet td { padding: 1px 4px; }
+    .rep ul { font-size: 10px; }
+    .rep .rule { font-size: 9px; }
+    .rep table.sheet .sub { font-size: 0.9em; }
+    .ans { padding: 0 3px; }
+    table.sheet tr.auto td, table.sheet tr.mark td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .rep > div { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h2 id="title">Strategy report</h2>
+<p>One page for the kickoff meeting: what to build, how good each mechanism has to be, and what the numbers rest on. Pick the tier the team expects to reach and the robot it is leaning toward, then print.</p>
+<div class="controls">
+  <span><label for="tier">Tier we expect to reach</label><select id="tier"></select></span>
+  <span><label for="arch">Our robot</label><select id="arch"></select></span>
+  <button id="print" type="button">Print</button>
+</div>
+<p class="printed" id="printed"></p>
+<div class="story" id="story"></div>
+
+<div class="rep">
+  <div class="full">
+    <h4>Top 3 strategies at this tier</h4>
+    <table class="sheet" id="top"></table>
+    <p class="rule" id="rule"></p>
+  </div>
+  <div>
+    <h4>Prototype targets (our robot)</h4>
+    <table class="sheet" id="targets"></table>
+    <p class="rule">Points per second, Cycles-page convention: teleop points, hybrid cones carry 5/3 link pts, misses retried.</p>
+  </div>
+  <div>
+    <h4>Ranking point odds</h4>
+    <table class="sheet" id="rp"></table>
+    <p class="rule" id="rprule"></p>
+    <h4>Risks</h4>
+    <ul id="risks"></ul>
+  </div>
+  <div class="full">
+    <h4>Runs used</h4>
+    <table class="sheet" id="runs"></table>
+    <p class="rule" id="runsrule"></p>
+  </div>
+</div>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
+import { planMatch, monteCarlo, archById } from './shared/model.js';
+import { alignFor, badge } from './shared/stats.js';
+import { rng } from './shared/rng.js';
+import { breakEven, rpOdds, riskGrid, runsUsed, LEVELS, ACTIVATION, q } from './shared/analysis.js';
+masthead('report.html'); footer();
+const { game, lib, data } = await loadAll();
+const tiers = game.tiers;
+const tierOf = (id) => tiers.find((t) => t.id === id);
+const tierTxt = (id) => { const t = tierOf(id); return `${t.label} (${t.desc})`; };
+const pick = (el, v, fb) => { el.value = v; if (el.value !== v) el.value = fb; };
+$('#tier').innerHTML = tiers.map((t) => `<option value="${esc(t.id)}">${esc(tierTxt(t.id))}</option>`).join('');
+$('#arch').innerHTML = game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+pick($('#tier'), param('tier', tiers[0].id), tiers[0].id);
+pick($('#arch'), param('arch', game.archetypes[0].id), game.archetypes[0].id);
+$('#print').onclick = () => window.print();
+
+const MC_N = 300, CLOSE = 0.10; // recommend the simplest robot within 10% of the best median
+const mcCache = new Map();
+const mc = (a, t) => { const k = `${a}|${t}`; if (!mcCache.has(k)) mcCache.set(k, monteCarlo(game, lib, a, t, (i) => rng(1000 + i), MC_N)); return mcCache.get(k); };
+const midTier = tiers[Math.floor(tiers.length / 2)].id;
+const summary = (p) => {
+  const end = p.steps.at(-1);
+  const autoSteps = p.steps.filter((s) => s.phase === 'auto').map((s) => s.label.toLowerCase());
+  return `${p.filled.high}/${p.filled.mid}/${p.filled.low}; auto: ${autoSteps.join(', ') || 'nothing'}; ${end?.phase === 'endgame' ? end.label.toLowerCase() : 'no endgame'}`;
+};
+
+function render() {
+  const tier = $('#tier').value, archId = $('#arch').value, A = archById(game, archId);
+  setParams({ tier, arch: archId });
+  $('#title').textContent = `Strategy report: ${tierTxt(tier)}, ${A.name}`;
+  $('#printed').textContent = `${game.name} · printed ${new Date().toLocaleDateString()} · ${location.href}`;
+
+  // ---- top 3
+  const all = game.archetypes.map((a) => { const p = planMatch(game, lib, a.id, tier), s = mc(a.id, tier); return { a, p, s, med: q(s, 0.5), p10: q(s, 0.1), p90: q(s, 0.9) }; })
+    .sort((x, y) => y.med - x.med || y.p.total - x.p.total);
+  const best = all[0];
+  const close = all.filter((r) => r.med >= best.med * (1 - CLOSE));
+  const rec = [...close].sort((x, y) => x.a.dof - y.a.dof || y.med - x.med)[0];
+  const ours = all.find((r) => r.a.id === archId);
+  $('#top').innerHTML = `<tr><th>#</th><th>Archetype</th><th>DOF</th><th class="n">Median</th><th>10th–90th</th><th class="n">Plan <span class="sub">(avg pace)</span></th><th>Plan (cones H/M/Hy; auto; endgame)</th></tr>` +
+    all.slice(0, 3).map((r, i) => `<tr class="${r === rec ? 'mark' : ''}"><td class="c">${i + 1}</td><td class="nw">${esc(r.a.name)}${r === rec ? ' <span class="tag">recommended</span>' : ''}</td><td class="c">${r.a.dof}</td><td class="n"><b>${r.med}</b></td><td class="c">${r.p10}–${r.p90}</td><td class="n sub">${f1(r.p.total)}</td><td>${esc(summary(r.p))}</td></tr>`).join('') +
+    (all.indexOf(ours) > 2 ? `<tr><td class="c">${all.indexOf(ours) + 1}</td><td class="nw">${esc(ours.a.name)} <span class="sub">(ours)</span></td><td class="c">${ours.a.dof}</td><td class="n"><b>${ours.med}</b></td><td class="c">${ours.p10}–${ours.p90}</td><td class="n sub">${f1(ours.p.total)}</td><td>${esc(summary(ours.p))}</td></tr>` : '');
+  $('#rule').textContent = `Ranked by the median of ${MC_N} sampled matches. Recommended = the robot with the fewest degrees of freedom whose median is within ${CLOSE * 100}% of the best (${best.med} pts): fewer mechanisms to build and break for about the same score.`;
+
+  // ---- targets for our robot
+  const be = breakEven(game, lib, tier, archId);
+  $('#targets').innerHTML = `<tr><th>Mechanism</th><th>Must reach</th><th>Measured</th><th>Met?</th></tr>` +
+    (be.length ? be.map((r) => `<tr><td>${esc(r.mech)}</td><td>${esc(r.target)}<br><span class="sub">${esc(r.alt)}</span></td><td class="nw">${f2(r.measured)} ${r.unit}${r.n ? ` <span class="sub">(${r.n})</span>` : ''}</td><td class="c ${r.met ? 'ok' : 'no'}">${r.met ? 'yes' : 'no'}</td></tr>`).join('')
+      : `<tr><td colspan="4" class="sub">No targets apply to this robot.</td></tr>`);
+
+  // ---- ranking points: us + two partners at the middle tier
+  const partner = game.archetypes.find((a) => a.can.includes('balance_end')) || game.archetypes[0];
+  const robots = [{ arch: archId, tier }, { arch: partner.id, tier: midTier }, { arch: partner.id, tier: midTier }];
+  const rp25 = rpOdds(game, lib, robots, { dockedShare: 0.25 }), rp100 = rpOdds(game, lib, robots, { dockedShare: 1 });
+  const solo = rpOdds(game, lib, [{ arch: archId, tier }], { dockedShare: 0.25 });
+  $('#rp').innerHTML = `<tr><th>Ranking point</th><th>Needs</th><th class="n">Odds</th><th>Note</th></tr>
+    <tr class="${rp25.activation >= 0.5 ? 'mark' : ''}"><td>Activation</td><td>${ACTIVATION} charge station pts</td><td class="n"><b>${pct(rp25.activation)}</b></td><td>${pct(rp100.activation)} if every failed engage still docks; mean ${f1(rp25.mean)} pts</td></tr>
+    <tr><td>Sustainability</td><td>${rp25.linksNeeded} links</td><td class="n"><b>0%</b></td><td>cones only: ${rp25.maxLinks} links at most</td></tr>`;
+  const ourBot = rp25.bots[0];
+  $('#rprule').textContent = `Alliance: us + two ${partner.name} partners at ${tierTxt(midTier)}. Our engage success ${ourBot.end || ourBot.auto ? `${pct(ourBot.p)} (${ourBot.n} attempts)` : 'n/a (does not balance)'}; ${rp25.autoBot ? `auto engage by ${rp25.autoBot === ourBot ? 'us' : 'a partner'}` : 'nobody engages in auto'}. A quarter of failed engages end docked (research notes). 10,000 sampled matches. Alone we bring ${f1(solo.mean)} charge station pts on average.`;
+
+  // ---- risks: mechanism grid + data
+  const risk = riskGrid(game, lib, A, tier);
+  const items = risk.filter((r) => r.fail + r.cons >= 3).sort((x, y) => y.fail + y.cons - (x.fail + x.cons))
+    .map((r) => `<li><b>${esc(r.mech)}</b>: ${LEVELS[r.fail].toLowerCase()} risk of failure (${esc(r.failWhy)}), ${LEVELS[r.cons].toLowerCase()} consequence (loses ${Math.round(r.share * 100)}% of expected points).</li>`);
+  const used = new Set(A.can.map((id) => game.actions.find((x) => x.id === id).timeClass));
+  const thin = [...used].map((tc) => ({ tc, al: alignFor(lib, tc, tier, archId) })).filter((x) => x.al && badge(x.al.attempts) === 'guess' && x.tc !== 'drive');
+  if (thin.length) items.push(`<li><b>Thin data</b>: ${thin.map((x) => `${esc(game.timeClasses[x.tc].label.toLowerCase())} (${x.al.attempts} attempts)`).join(', ')} at this tier: under 10 attempts is a guess.</li>`);
+  const mism = lib.checks.mismatches.filter((m) => m.key.endsWith(`|${tier}`) && used.has(m.key.split('|')[0]));
+  for (const m of mism) items.push(`<li><b>Sim vs video</b>: ${esc(game.timeClasses[m.key.split('|')[0]].label.toLowerCase())} success ${pct(m.sim.success)} in the sim vs ${pct(m.video.success)} on video, median ${f2(m.sim.median)} s vs ${f2(m.video.median)} s. The plan uses the sim number.</li>`);
+  const missed = be.filter((r) => !r.met);
+  if (missed.length) items.push(`<li><b>Targets not met at this tier</b>: ${missed.map((r) => esc(r.mech)).join(', ')}.</li>`);
+  $('#risks').innerHTML = items.length ? items.join('') : '<li>Nothing in the top-right of the risk grid and no thin data for this robot at this tier.</li>';
+
+  // ---- runs used
+  const ru = runsUsed(data);
+  $('#runs').innerHTML = `<tr><th>Source</th>${tiers.map((t) => `<th class="n">${esc(t.label)}</th>`).join('')}<th class="n">Total</th></tr>` +
+    [...new Set(ru.map((r) => r.source))].map((src) => {
+      const cell = (t) => ru.find((r) => r.source === src && r.tier === t);
+      const tot = ru.filter((r) => r.source === src);
+      const fmt = (r) => (r ? `${r.runs}${r.practice ? ` <span class="sub">+${r.practice} practice</span>` : ''}<br><span class="sub">${r.actions.toLocaleString()} rows</span>` : '–');
+      return `<tr><td>${esc(src === 'sim3d' ? '3D sim' : src)}</td>${tiers.map((t) => `<td class="n">${fmt(cell(t.id))}</td>`).join('')}<td class="n">${tot.reduce((s, r) => s + r.runs, 0)}<br><span class="sub">${tot.reduce((s, r) => s + r.actions, 0).toLocaleString()} rows</span></td></tr>`;
+    }).join('');
+  $('#runsrule').textContent = `Runs counted (practice runs left out of every number: ${lib.checks.practiceRuns} runs, ${lib.checks.practiceRows.toLocaleString()} rows). ${lib.checks.outliers.length} jammed attempts over 3× the median held back for review. Video runs are spot checks only; plans use sim times.`;
+
+  // ---- story
+  const recWhy = rec === best ? `best median (${rec.med} pts, 10th–90th ${rec.p10}–${rec.p90})` : `${rec.med} pts median vs ${best.med} for ${best.a.name}, with ${best.a.dof - rec.a.dof} fewer DOF`;
+  $('#story').innerHTML = `<ul>
+    <li>Build <span class="ans">${esc(rec.a.name)}</span>: ${esc(recWhy)}. ${esc(rec.a.mechanisms.join(', '))}.</li>
+    <li>${rec.a.id === archId ? 'That is the robot we picked.' : `Our pick, ${esc(A.name)}, is #${all.indexOf(ours) + 1} at ${ours.med} pts median (${ours.med - rec.med >= 0 ? '+' : ''}${ours.med - rec.med} vs the recommendation).`} ${be.length ? `It meets ${be.length - missed.length} of ${be.length} prototype targets.` : ''}</li>
+    <li>Activation ranking point with two ${esc(tierOf(midTier).desc)} partners: <b>${pct(rp25.activation)}</b>. Sustainability: impossible with cones only.</li>
+  </ul>`;
+}
+$('#tier').onchange = () => busy(render); $('#arch').onchange = () => busy(render);
+render();
+</script>
+</body>
+</html>

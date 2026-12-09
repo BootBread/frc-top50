@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEARing</title>
+<meta name="claude:search" content="BEARing is an FRC robotics strategy workbook built from simulated match runs of the 2023 cones-only game. Students compare robot archetypes, cycle points per second, match timelines, mechanism targets and a Wish, Prefer, Demand sheet. It looks like a set of spreadsheet-style strategy slides with light and dark themes.">
+<link rel="stylesheet" href="lib/style.css">
+</head>
+<body>
+<main>
+<h2>Sim day, in one place</h2>
+<p>BEARing turns runs from the 3D sim into the answers a team needs on kickoff weekend: which cycles are worth doing, which robot scores the most, and how fast each mechanism has to be. It follows Brian Culvert's strategic design method, with the sim supplying the cycle times instead of old match video.</p>
+
+<div class="story" id="story"><p class="hint">Working it out…</p></div>
+
+<h3>The sim day steps</h3>
+<table class="t">
+  <tr><th>#</th><th>Step</th><th>Page</th><th>Status</th></tr>
+  <tr><td>1</td><td>Enter the game: zones, pieces, points, capacity, phases</td><td><a href="data/game-2023.json">game file</a></td><td>2023 cones only, loaded (editor in phase 4)</td></tr>
+  <tr><td>2</td><td>List every robot action (the black-box list)</td><td><a href="cycles.html">Cycles</a></td><td id="s-actions">–</td></tr>
+  <tr><td>3</td><td>Grind sim matches; every action logged with timestamps</td><td><a href="timing.html">Timing</a></td><td id="s-runs">–</td></tr>
+  <tr><td>4</td><td>Generate every scoring cycle and rank it by points per second</td><td><a href="cycles.html">Cycles</a></td><td id="s-cycles">–</td></tr>
+  <tr><td>5</td><td>Plan a full match for each archetype at each tier</td><td><a href="timeline.html">Timeline</a></td><td id="s-plans">–</td></tr>
+  <tr><td>6</td><td>Compare archetypes, sweep competency, score spread, ranking points</td><td class="hint">Archetypes, Analysis</td><td>Next phases</td></tr>
+  <tr><td>7</td><td>Print the report for the day-2 meeting</td><td class="hint">Report</td><td>Phase 5</td></tr>
+</table>
+
+<h3>Tiers</h3>
+<p>Every number comes in four tiers, named by how far a driver sits from the typical one: <b>+2σ</b> (elite, Einstein level), <b>+1σ</b> (strong, playoff level), <b>Mean</b> (typical, qualification level) and <b>−1σ</b> (struggling, bottom of quals). A sim run is tagged with the tier its driver was playing at.</p>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, f1 } from './lib/ui.js';
+import { listCycles, planMatch, monteCarlo } from './shared/model.js';
+import { rng } from './shared/rng.js';
+masthead('index.html'); footer();
+const { game, data, lib } = await loadAll();
+const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d');
+$('#s-actions').textContent = `${game.actions.length} actions`;
+$('#s-runs').textContent = `${sims.length} sim runs, ${data.actions.length.toLocaleString()} action rows`;
+const cyc = listCycles(game, lib, '+2σ');
+$('#s-cycles').textContent = `${cyc.length} cycles found`;
+const plans = game.archetypes.flatMap((a) => game.tiers.map((t) => ({ a, t, p: planMatch(game, lib, a.id, t.id), med: monteCarlo(game, lib, a.id, t.id, (i) => rng(1000 + i), 150)[75] })));
+$('#s-plans').textContent = `${plans.length} plans (${game.archetypes.length} archetypes × ${game.tiers.length} tiers)`;
+const best = (tier) => plans.filter((x) => x.t.id === tier).sort((x, y) => y.med - x.med || y.p.total - x.p.total)[0];
+const b254 = best('+2σ'), b702 = best('mean');
+const topCycle = cyc.find((c) => c.kind === 'cycle' && !c.pickup.capacity && !c.score.requiresFull); // repeatable: endless pickup, usable node
+$('#story').innerHTML = `<ul>
+<li>Best robot at +2σ: <span class="ans">${b254.a.name}, median ${Math.round(b254.med)} pts</span>. At the mean: ${b702.a.name}, median ${Math.round(b702.med)} pts <span class="sub">(150 sampled matches each)</span>.</li>
+<li>Best repeatable cycle for an elite robot: <b>${topCycle.label}</b>, ${f1(topCycle.time)} s for ${f1(topCycle.points)} pts (${topCycle.pps.toFixed(2)} pts/s).</li>
+<li>Charge station: engaging in the endgame is worth ${cyc.find((c) => c.id === 'balance_end').pps.toFixed(2)} pts/s at +2σ, more than any cone cycle.</li>
+<li>An elite cone robot fills ${b254.p.filled.high} of 6 high and ${b254.p.filled.mid} of 6 mid nodes: past that, extra speed only buys 2-point hybrid cones (the capacity wall).</li>
+</ul>`;
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Targets · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+</head>
+<body>
+<main>
+<h2>Mechanism targets</h2>
+<p>Pick a robot and a score to aim for. The planner speeds up one mechanism at a time, replays the match 100+ times with the same random draws, and reports how fast (and how reliable) each mechanism needs to be. Use these as the numbers a prototype has to beat.</p>
+<div class="controls">
+  <span><label for="arch">Robot</label><select id="arch"></select></span>
+  <span><label for="tier">Driving like</label><select id="tier"></select></span>
+  <span><label for="goal">Aim for</label><select id="goal"></select></span>
+  <span id="customwrap" hidden><input id="custom" aria-label="Custom goal in points" type="number" min="5" max="150" step="1" style="width:70px"> pts</span>
+</div>
+<div class="story" id="story"><p class="hint">Replaying matches…</p></div>
+
+<h3 class="slide" id="specs-h">Prototype Goals</h3>
+<p class="slide-sub" id="specsub"></p>
+<div class="sheets narrow" id="specs"></div>
+
+<h3 class="slide" id="where-h">Breakdown – Where a Second Is Worth the Most</h3>
+<p class="slide-sub">Each mechanism made 20% faster on its own, everything else as measured. Points are the average over the replayed matches.</p>
+<div class="sheets narrow">
+  <div><div class="sheet-title">Speed <small>(20% faster)</small></div><table class="sheet" id="sens"></table></div>
+  <div><div class="sheet-title">Reliability <small>(+10 points of success)</small></div><table class="sheet" id="rel"></table></div>
+</div>
+
+<h3 class="slide" id="drive-h">Breakdown – Which WCP Drivetrain</h3>
+<p class="slide-sub" id="drivesub"></p>
+<div class="scroll"><table class="sheet" id="drives"></table></div>
+<p class="hint" id="drivehint"></p>
+
+<h3 class="slide" id="reach-h">Breakdown – Hitting the Goal</h3>
+<p class="slide-sub" id="reachsub"></p>
+<div class="sheets narrow">
+  <div><table class="sheet" id="reach"></table><p class="hint">“One alone”: only that mechanism improves. “All together”: every time shrinks by the same share, like a better-drilled team on the same robot.</p></div>
+  <div id="plan"></div>
+</div>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
+import { timelineSheet } from './lib/sheets.js';
+import { sensitivity, reliability, targets, mcMean, mechsFor, measured, successRate } from './shared/targets.js';
+import { loadDrives, configs as driveConfigs, driveScale, reference as driveRef, label as driveLabel, EFF } from './shared/drive.js';
+const cat = await loadDrives();
+
+masthead('targets.html');
+const { game, lib } = await loadAll();
+footer();
+const tiers = game.tiers;
+$('#arch').innerHTML = game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+$('#tier').innerHTML = tiers.map((t) => `<option value="${t.id}">${t.label} (${t.desc})</option>`).join('');
+$('#arch').value = param('arch', game.archetypes[0].id); if (!$('#arch').value) $('#arch').value = game.archetypes[0].id;
+$('#tier').value = param('tier', 'mean'); if (!$('#tier').value) $('#tier').value = tiers[0].id;
+
+const meanCache = new Map();
+const tierMean = (a, t) => { const k = a + t; if (!meanCache.has(k)) meanCache.set(k, mcMean(game, lib, a, t)); return meanCache.get(k); };
+
+function fillGoals() {
+  const arch = $('#arch').value, tier = $('#tier').value, ti = tiers.findIndex((t) => t.id === tier);
+  const opts = [];
+  for (let i = ti - 1; i >= 0; i--) opts.push([`t:${tiers[i].id}`, `${tiers[i].label} level · ${f1(tierMean(arch, tiers[i].id))} pts`]);
+  const now = tierMean(arch, tier);
+  for (const k of [10, 20]) opts.push([`p:${Math.round(now + k)}`, `+${k} pts · ${Math.round(now + k)} pts`]);
+  opts.push(['custom', 'Custom…']);
+  const keep = param('goal', '');
+  $('#goal').innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  if ([...$('#goal').options].some((o) => o.value === keep)) $('#goal').value = keep;
+  else if (keep.startsWith('c:')) { $('#goal').value = 'custom'; $('#custom').value = keep.slice(2); }
+}
+
+function goalPts() {
+  const v = $('#goal').value, arch = $('#arch').value;
+  $('#customwrap').hidden = v !== 'custom';
+  if (v.startsWith('t:')) return tierMean(arch, v.slice(2));
+  if (v.startsWith('p:')) return +v.slice(2);
+  const c = +$('#custom').value;
+  if (c) { const v = Math.min(150, Math.max(5, Math.round(c))); if (v !== c) $('#custom').value = v; return v; }
+  return Math.round(tierMean(arch, $('#tier').value) + 10);
+}
+
+const secs = (x) => (x == null || !Number.isFinite(x) ? '<span class="sub">can’t alone</span>' : `${f2(x)} s`);
+
+const fixedCache = new Map();
+function render() {
+  const arch = $('#arch').value, tier = $('#tier').value;
+  const A = game.archetypes.find((a) => a.id === arch), T = tiers.find((t) => t.id === tier);
+  const goal = goalPts();
+  const gv = $('#goal').value;
+  setParams({ arch, tier, goal: gv === 'custom' ? `c:${Math.round(goal)}` : gv });
+
+  // these don't depend on the goal: compute once per robot and tier
+  const ck = arch + '|' + tier;
+  if (!fixedCache.has(ck)) fixedCache.set(ck, { sens: sensitivity(game, lib, arch, tier), rel: reliability(game, lib, arch, tier), drv: new Map() });
+  const { sens, rel, drv } = fixedCache.get(ck);
+  const R = targets(game, lib, arch, tier, goal);
+  const base = R.base;
+
+  $('#sens').innerHTML = `<tr><th>Mechanism</th><th class="v">Now</th><th class="v">Pts / match</th><th class="v">Pts per sec saved</th></tr>` +
+    sens.map((x, i) => `<tr class="${i === 0 && x.gain > 0.5 ? 'mark' : ''}"><td>${esc(x.mech.label)} <span class="sub">${esc(x.mech.what)}</span></td><td class="n">${f2(x.now)} s</td><td class="n"><b>${x.gain < 0.05 ? '≈0' : `+${f1(x.gain)}`}</b></td><td class="n">${x.gain < 0.05 ? '–' : f1(x.perSec)}</td></tr>`).join('');
+  $('#rel').innerHTML = `<tr><th>Mechanism</th><th class="v">Now</th><th class="v">Raised to</th><th class="v">Pts / match</th></tr>` +
+    rel.map((x, i) => `<tr class="${i === 0 && x.gain > 0.5 ? 'mark' : ''}"><td>${esc(x.mech.label)}</td><td class="n">${pct(x.now)}</td><td class="n">${pct(x.up)}</td><td class="n"><b>${x.gain < 0.05 ? '≈0' : `+${f1(x.gain)}`}</b></td></tr>`).join('');
+
+  $('#reachsub').textContent = `${A.name} at ${T.label} averages ${f1(base)} pts. The goal is ${f1(goal)} pts.`;
+  const byKey = Object.fromEntries(R.together.map((x) => [x.mech.key, x]));
+  $('#reach').innerHTML = `<caption>${esc(A.name)}: ${f1(base)} → ${f1(goal)} pts</caption><tr><th>Mechanism</th><th class="v">Now</th><th class="v">One alone</th><th class="v">All together</th></tr>` +
+    (goal <= base ? `<tr><td colspan="4">Already there: this robot averages ${f1(base)} pts at ${esc(T.label)}.</td></tr>` :
+    R.alone.map((x) => `<tr class="${x.target != null ? 'mark' : ''}"><td>${esc(x.mech.label)}</td><td class="n">${f2(x.now)} s</td><td class="n">${secs(x.target)}</td><td class="n">${secs(byKey[x.mech.key].target)}</td></tr>`).join(''));
+  $('#plan').innerHTML = R.plan && goal > base ? timelineSheet(R.plan, `${esc(A.name)} with every time × ${f2(R.kAll)}`) :
+    goal > base ? `<p class="hint">Even twice as fast everywhere doesn't reach ${f1(goal)} pts: this robot can't score that much with cones only. Try another robot or a lower goal.</p>` : '';
+
+  // prototype goal cards: target = "all together" time, success = measured +10 if it's the top reliability lever
+  const topRel = rel[0]?.mech.key;
+  const cards = mechsFor(game, arch).map((m) => {
+    const now = measured(lib, m, tier, arch), tgt = goal > base ? byKey[m.key].target : now;
+    const p = successRate(lib, m, tier, arch);
+    const pGoal = p == null ? null : m.key === topRel && rel[0].gain > 0.5 ? rel[0].up : p;
+    const lines = [`<b>${tgt == null ? '—' : `≤ ${f2(tgt)}`}</b> ${m.unit}`];
+    if (p != null) lines.push(`<b>≥ ${pct(pGoal)}</b> success`);
+    lines.push(`<span class="sub">now ${f2(now)} s${p != null ? ` at ${pct(p)}` : ''}</span>`);
+    return `<div class="countbox"><div class="sheet-title">${esc(m.label)}</div><div class="sub">${esc(m.what)}</div>${lines.map((l) => `<div>${l}</div>`).join('')}</div>`;
+  });
+  $('#specsub').textContent = goal > base
+    ? R.kAll == null ? `${A.name} can't average ${f1(goal)} pts at ${T.label}, even with every mechanism more than three times faster. Pick a lower goal or another robot.` : `What ${A.name} needs, driven at ${T.label}, to average ${f1(goal)} pts: every mechanism ${Math.round((1 - R.kAll) * 100)}% faster than now${topRel && rel[0].gain > 0.5 ? `, and the ${rel[0].mech.label.toLowerCase()} more reliable` : ''}.`
+    : `${A.name} already averages ${f1(base)} pts at ${T.label}; these are the times to hold.`;
+  $('#specs').innerHTML = cards.join('');
+
+  // WCP drivetrain options for this robot: points per match with each, cheapest that meets the goal
+  const dref = driveRef(cat), driveNow = measured(lib, mechsFor(game, arch)[0], tier, arch);
+  // drivetrain alone: the drive-only multiplier, not the everything-together one
+  const aloneDrive = R.alone.find((x) => x.mech.key === 'drive');
+  const kDrive = goal > base ? (aloneDrive?.target ?? NaN) / driveNow : 1;
+  const opts = driveConfigs(cat).map((c) => { const s = driveScale(game, cat, c); return { c, s, pts: drv.get(c.key) ?? drv.set(c.key, mcMean(game, lib, arch, tier, { scale: { drive: s }, n: 80 })).get(c.key) }; });
+  const bestPts = Math.max(...opts.map((o) => o.pts));
+  const shown = [...opts].sort((a, b) => (Math.round(b.pts * 10) - Math.round(a.pts * 10)) || a.c.cost - b.c.cost);
+  $('#drivesub').textContent = `${A.name} at ${T.label}, average points per match with each WCP drive option. Times scale from the sim robot's drivetrain (${driveLabel(dref)}).`;
+  $('#drives').innerHTML = `<tr><th>Drivetrain</th><th>Ratio</th><th class="v">Free speed</th><th class="v">Drive time</th><th class="v">Pts / match</th><th class="v">Cost</th><th>Fit</th></tr>` +
+    shown.map((o) => `<tr class="${o.c.key === dref.key ? 'grey' : o.pts >= bestPts - 0.3 ? 'mark' : ''}"><td><a href="${o.c.option.url}" target="_blank" rel="noopener">${esc(o.c.option.name)}</a></td><td>${esc(o.c.ratio)}</td><td class="n">${o.c.fps} ft/s</td>
+      <td class="n" style="background:color-mix(in srgb, var(--accent) ${Math.round(Math.max(0, 1.3 - o.s) / 0.4 * 40)}%, transparent)">${o.s < 1 ? '−' : '+'}${Math.abs(Math.round((o.s - 1) * 100))}%</td>
+      <td class="n"><b>${f1(o.pts)}</b></td><td class="n">$${Math.round(o.c.cost)}</td><td class="sub">${esc(o.c.option.fit)}${o.c.option.speedNote ? ` · ${esc(o.c.option.speedNote)}` : ''}</td></tr>`).join('');
+  const meet = Number.isFinite(kDrive) ? opts.filter((o) => o.s <= kDrive).sort((a, b) => a.c.cost - b.c.cost)[0] : null;
+  $('#drivehint').innerHTML = `Grey row: the sim robot's drivetrain. Highlighted: within 0.3 pts of the best. Drive time is a speed-up / cruise / slow-down model over the grid ↔ shelf, grid ↔ staged and grid ↔ charge station trips, at ${Math.round(EFF * 100)}% of free speed; tank adds a turn on every trip. ` +
+    (goal > base ? (meet ? `To hit ${f1(goal)} pts with the drivetrain alone, the cheapest option is <b>${esc(driveLabel(meet.c))}</b>.` : `No WCP drivetrain gets to ${f1(goal)} pts alone; drive gearing tops out around ${Math.round((1 - Math.min(...opts.map((o) => o.s))) * 100)}% faster than the sim robot.`) : '');
+
+  const alone = R.alone.filter((x) => x.target != null && (x.mech.key !== 'drive' || meet)); // drive only if a real WCP option gets there
+  $('#story').innerHTML = `<ul>
+    <li>Biggest lever for speed: <span class="ans">${esc(sens[0].mech.label)}</span>, +${f1(sens[0].gain)} pts a match for 20% faster${sens[1] ? `, then ${esc(sens[1].mech.label.toLowerCase())} (+${f1(sens[1].gain)})` : ''}.</li>
+    ${rel[0] ? `<li>Biggest lever for reliability: <span class="ans">${esc(rel[0].mech.label)}</span>, +${f1(rel[0].gain)} pts going from ${pct(rel[0].now)} to ${pct(rel[0].up)} success.</li>` : ''}
+    ${goal > base ? `<li>To reach ${f1(goal)} pts, ${alone.length ? `only ${alone.map((x) => esc(x.mech.label.toLowerCase())).join(' or ')} can get there alone` : 'no single mechanism gets there alone'}${R.kAll ? `; improving everything takes ${Math.round((1 - R.kAll) * 100)}% off every time` : '; even everything together falls short'}.</li>` : ''}
+  </ul>`;
+}
+
+function go() { busy(render, 'Replaying matches…'); }
+$('#arch').onchange = () => { fillGoals(); go(); };
+$('#tier').onchange = () => { fillGoals(); go(); };
+$('#goal').onchange = go;
+$('#custom').onchange = go;
+fillGoals(); go();
+</script>
+</body>
+</html>

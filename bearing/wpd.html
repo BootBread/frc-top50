@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wish · Prefer · Demand · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+<style>
+  table.wpd { width: 100%; }
+  table.wpd td.lvl { width: 64px; text-align: center; cursor: pointer; user-select: none; font-weight: 600; }
+  table.wpd td.lvl:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+  table.wpd td.lvl.sugg { color: var(--faint); font-weight: 400; }
+  table.wpd td.lvl.on.W { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  table.wpd td.lvl.on.P { background: color-mix(in srgb, var(--accent) 32%, transparent); }
+  table.wpd td.lvl.on.D { background: var(--hl); color: var(--hl-ink); }
+  table.wpd td.note { min-width: 220px; }
+  table.wpd td.note:focus { outline: 2px solid var(--focus, var(--accent)); background: var(--surface); }
+  table.wpd td.note:empty::before { content: attr(data-why); color: var(--faint); }
+  table.wpd td.val { width: 120px; }
+  table.wpd tr.sec th { text-align: left; font-family: var(--serif); font-size: 1.05em; }
+  table.wpd tr.hide { display: none; }
+  table.wpd td.txt { min-width: 260px; }
+  table.wpd td.txt[contenteditable=true]:focus { outline: 2px solid var(--accent); }
+  .tally { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+  .tally b { font-size: 18px; }
+  .wpdbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .wpdbar button { font: inherit; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .wpdbar button:hover { border-color: var(--accent); }
+  body.present main { max-width: none; font-size: 19px; }
+  body.present table.wpd { font-size: 18px; }
+  body.present .story, body.present p.lead { display: none; }
+  @media print { .wpdbar, .controls, header.mast, footer { display: none !important; } table.wpd td.lvl.sugg { color: transparent; } }
+</style>
+</head>
+<body>
+<main>
+<h2>Wish · Prefer · Demand</h2>
+<p class="lead">The kickoff WPD sheet, filled in from the sim. Every row the sim can price shows <b>Value</b>, the points per match the robot gains from having it, and a suggested level in grey. Click a W / P / D cell to decide; click again to clear. Notes are editable, and decisions save in this browser. Share your screen and work through it as a team.</p>
+<div class="controls">
+  <span><label for="arch">Robot design</label><select id="arch"></select></span>
+  <span><label for="tier">Driving like</label><select id="tier"></select></span>
+  <span><label for="show">Show</label><select id="show"><option value="all">Every row</option><option value="open">Undecided only</option><option value="decided">Decided only</option><option value="sim">Sim-priced only</option></select></span>
+</div>
+<div class="story" id="story"><p class="hint">Pricing every row…</p></div>
+<div class="wpdbar">
+  <button id="accept" title="Copy every grey suggestion into the team's column (decided rows are kept)">Accept suggestions</button>
+  <button id="present">Present mode</button>
+  <button id="copy" title="Tab-separated, pastes straight into Google Sheets">Copy for Sheets</button>
+  <button id="export">Export JSON</button>
+  <label class="sub" style="cursor:pointer"><input type="file" id="import" accept=".json" hidden><u>Import JSON</u></label>
+  <button id="addrow">+ Add a row</button>
+  <button id="reset" title="Clear this robot's decisions and notes">Clear</button>
+  <span class="tally" id="tally"></span>
+</div>
+<div class="scroll"><table class="sheet wpd" id="wpd"></table></div>
+<p class="hint" id="rule"></p>
+<p class="hint">Keyboard: Tab into the W / P / D cells, arrow keys to move, <kbd>W</kbd> <kbd>P</kbd> <kbd>D</kbd> to set a row, <kbd>0</kbd> to clear, Enter to toggle.</p>
+
+<h3 class="slide" id="scoring">Scoring Actions</h3>
+<p class="slide-sub">The Value column of last year's sheet: what each action is worth, straight from the game file.</p>
+<div class="sheets narrow"><div><table class="sheet" id="pts"></table></div></div>
+</main>
+<script type="module">
+import { masthead, footer, loadAll, $, esc, f1, param, setParams, busy } from './lib/ui.js';
+import { loadDrives } from './shared/drive.js';
+import { buildRows, scoringTable, SECTIONS, LEVELS, LEVEL_NAME, RULE } from './shared/wpd.js';
+
+masthead('wpd.html');
+const { game, lib } = await loadAll();
+const cat = await loadDrives();
+footer();
+$('#arch').innerHTML = game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+$('#tier').innerHTML = game.tiers.map((t) => `<option value="${t.id}">${t.label} (${t.desc})</option>`).join('');
+$('#arch').value = param('arch', game.archetypes[0].id); if (!$('#arch').value) $('#arch').value = game.archetypes[0].id;
+$('#tier').value = param('tier', 'mean'); if (!$('#tier').value) $('#tier').value = game.tiers[0].id;
+$('#show').value = param('show', 'all') || 'all';
+$('#rule').textContent = `Suggested levels: ${RULE} Construction rows aren't priced by the sim; their suggestions come from last year's sheet and the game manual. Values move about ±1 pt between random seeds: below 1 pt they're greyed and below zero they show as ≈0.`;
+
+// team decisions: { [game|arch]: { rows: { id: {level, note, text, hidden} }, custom: [{id, section, text}] } }
+const KEY = 'bearing.wpd';
+const store = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage blocked */ } };
+const slot = () => `${game.id}|${$('#arch').value}`;
+const mine = () => { const s = store(); return s[slot()] || { rows: {}, custom: [] }; };
+const put = (fn) => { const s = store(); const m = s[slot()] || { rows: {}, custom: [] }; fn(m); s[slot()] = m; save(s); };
+
+let model = null;
+const cache = new Map();
+function priced() {
+  const k = `${$('#arch').value}|${$('#tier').value}`;
+  if (!cache.has(k)) cache.set(k, buildRows(game, lib, cat, $('#arch').value, $('#tier').value));
+  return cache.get(k);
+}
+
+function draw() {
+  const m = mine(), show = $('#show').value;
+  const rows = [...model.rows, ...m.custom.map((c) => ({ ...c, value: null, suggest: null, why: 'added by the team', source: 'team' }))];
+  const maxV = Math.max(1, ...rows.map((r) => r.value || 0));
+  let html = `<tr><th>Requirement</th><th class="v">Value</th>${LEVELS.map((l) => `<th class="c">${LEVEL_NAME[l]}</th>`).join('')}<th>Notes</th></tr>`;
+  for (const sec of SECTIONS) {
+    const rs = rows.filter((r) => r.section === sec);
+    if (!rs.length) continue;
+    html += `<tr class="sec"><th colspan="6">${esc(sec)}</th></tr>`;
+    for (const r of rs) {
+      const d = m.rows[r.id] || {};
+      const lvl = d.level || null;
+      const hidden = (show === 'open' && lvl) || (show === 'decided' && !lvl) || (show === 'sim' && r.source !== 'sim');
+      const v = r.value;
+      html += `<tr data-id="${esc(r.id)}" class="${hidden ? 'hide' : ''}">
+        <td class="txt" ${r.source === 'team' ? 'contenteditable="true"' : ''}>${esc(d.text || r.text)}${r.ladder ? ' <span class="sub">ladder</span>' : ''}</td>
+        <td class="n val" style="${v != null ? `background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent) ${Math.round(100 * v / maxV)}%, transparent 0)` : ''}">${v == null ? '<span class="sub">–</span>' : v < 0.05 ? '≈0' : v < 1 ? `<span class="sub" title="inside the ±1 pt sampling noise">+${f1(v)}</span>` : `+${f1(v)}`}</td>
+        ${LEVELS.map((l) => `<td class="lvl ${l} ${lvl === l ? 'on' : !lvl && (r.suggest === l || r.fixed === l) ? 'sugg' : ''}" data-l="${l}" title="${LEVEL_NAME[l]}" tabindex="0" role="button" aria-pressed="${lvl === l}" aria-label="${LEVEL_NAME[l]}: ${esc(d.text || r.text)}${!lvl && (r.suggest === l || r.fixed === l) ? ' (suggested)' : ''}">${lvl === l ? l : !lvl && (r.suggest === l || r.fixed === l) ? l : ''}</td>`).join('')}
+        <td class="note" contenteditable="true" data-why="${esc(r.why || '')}">${esc(d.note || '')}</td></tr>`;
+    }
+  }
+  $('#wpd').innerHTML = html;
+  const t = { W: 0, P: 0, D: 0 }; let open = 0;
+  for (const r of rows) { const l = m.rows[r.id]?.level; if (l) t[l]++; else open++; }
+  $('#tally').innerHTML = `<span><b>${t.D}</b> Demand</span><span><b>${t.P}</b> Prefer</span><span><b>${t.W}</b> Wish</span><span class="sub"><b>${open}</b> undecided</span>`;
+}
+
+function story() {
+  const A = game.archetypes.find((a) => a.id === $('#arch').value), T = game.tiers.find((t) => t.id === $('#tier').value);
+  const top = model.rows.filter((r) => r.value != null).sort((a, b) => b.value - a.value).slice(0, 3);
+  $('#story').innerHTML = `<ul>
+    <li>${esc(A.name)} at ${esc(T.label)} averages <b>${f1(model.base)} pts</b>. Every value is measured against that.</li>
+    <li>Worth the most: ${top.map((r) => `<span class="ans">${esc(r.text)}</span> (+${f1(r.value)})`).join(', ')}.</li>
+    <li>Ladder rows (“in under X s”, “works Y% of the time”) are the numbers prototypes have to beat: the same ones as <a href="targets.html?arch=${A.id}&tier=${encodeURIComponent(T.id)}">Targets</a>.</li>
+  </ul>`;
+}
+
+function render() {
+  setParams({ arch: $('#arch').value, tier: $('#tier').value, show: $('#show').value });
+  $('#story').innerHTML = '<p class="hint">Pricing every row…</p>';
+  // resolves when pricing is done, so the busy state lasts as long as the work
+  return new Promise((ok) => setTimeout(() => { model = priced(); story(); draw(); ok(); }, 20));
+}
+
+// level clicks, note edits (delegated)
+$('#wpd').addEventListener('click', (e) => {
+  const td = e.target.closest('td.lvl'); if (!td) return;
+  const id = td.parentElement.dataset.id, l = td.dataset.l;
+  setLevel(id, l, true);
+});
+// keyboard: arrows move between level cells, Enter/Space toggles, W/P/D set the row, 0 or Backspace clears it
+function setLevel(id, l, toggle) {
+  put((m) => { const d = (m.rows[id] ||= {}); d.level = toggle && d.level === l ? null : l; });
+  draw();
+  $(`#wpd tr[data-id="${CSS.escape(id)}"] td.lvl[data-l="${l || 'W'}"]`)?.focus();
+}
+$('#wpd').addEventListener('keydown', (e) => {
+  const td = e.target.closest('td.lvl'); if (!td) return;
+  const tr = td.parentElement, id = tr.dataset.id, k = e.key;
+  const rowsVis = [...$('#wpd').querySelectorAll('tr[data-id]:not(.hide)')];
+  const move = (dr, dc) => { const i = rowsVis.indexOf(tr), cells = [...tr.querySelectorAll('td.lvl')], c = cells.indexOf(td);
+    const nr = rowsVis[Math.max(0, Math.min(rowsVis.length - 1, i + dr))]; const nc = nr.querySelectorAll('td.lvl')[Math.max(0, Math.min(2, c + dc))]; nc?.focus(); };
+  if (k === 'ArrowDown') move(1, 0); else if (k === 'ArrowUp') move(-1, 0); else if (k === 'ArrowRight') move(0, 1); else if (k === 'ArrowLeft') move(0, -1);
+  else if (k === 'Enter' || k === ' ') setLevel(id, td.dataset.l, true);
+  else if (/^[wpd]$/i.test(k)) setLevel(id, k.toUpperCase(), false);
+  else if (k === '0' || k === 'Backspace' || k === 'Delete') setLevel(id, null, false);
+  else return;
+  e.preventDefault();
+});
+$('#wpd').addEventListener('focusout', (e) => {
+  const td = e.target.closest('td.note, td.txt[contenteditable=true]'); if (!td) return;
+  const id = td.parentElement.dataset.id, val = td.textContent.trim();
+  put((m) => { const d = (m.rows[id] ||= {}); if (td.classList.contains('note')) d.note = val; else d.text = val; });
+});
+$('#wpd').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && e.target.isContentEditable) { e.preventDefault(); e.target.blur(); } });
+
+$('#accept').onclick = () => { put((m) => { for (const r of model.rows) { const d = (m.rows[r.id] ||= {}); if (!d.level && (r.suggest || r.fixed)) d.level = r.suggest || r.fixed; } }); draw(); };
+$('#reset').onclick = () => { if (!confirm('Clear every decision and note for this robot design?')) return; const s = store(); delete s[slot()]; save(s); draw(); };
+$('#present').onclick = () => { document.body.classList.toggle('present'); $('#present').textContent = document.body.classList.contains('present') ? 'Exit present mode' : 'Present mode'; };
+$('#addrow').onclick = () => {
+  const section = prompt(`Section (${SECTIONS.join(', ')})`, 'Robot Construction'); if (!section) return;
+  const sec = SECTIONS.find((s) => s.toLowerCase() === section.trim().toLowerCase()) || 'Robot Construction';
+  const text = prompt('Requirement', ''); if (!text) return;
+  put((m) => m.custom.push({ id: `t_${Date.now()}`, section: sec, text }));
+  draw();
+};
+$('#copy').onclick = async () => {
+  const m = mine();
+  const rows = [...model.rows, ...m.custom.map((c) => ({ ...c, value: null }))];
+  const lines = [['Section', 'Requirement', 'Value (pts/match)', 'Wish', 'Prefer', 'Demand', 'Notes'].join('\t')];
+  for (const r of rows) { const d = m.rows[r.id] || {}; lines.push([r.section, d.text || r.text, r.value ?? '', d.level === 'W' ? 'X' : '', d.level === 'P' ? 'X' : '', d.level === 'D' ? 'X' : '', d.note || ''].join('\t')); }
+  try { await navigator.clipboard.writeText(lines.join('\n')); $('#copy').textContent = 'Copied ✓'; } catch { $('#copy').textContent = 'Copy blocked'; }
+  setTimeout(() => ($('#copy').textContent = 'Copy for Sheets'), 1500);
+};
+$('#export').onclick = () => {
+  const blob = new Blob([JSON.stringify({ game: game.id, arch: $('#arch').value, tier: $('#tier').value, decisions: mine(), rows: model.rows }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `wpd-${$('#arch').value}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+$('#import').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); if (!j.decisions?.rows) throw new Error('no decisions in this file'); put((m) => { m.rows = j.decisions.rows; m.custom = j.decisions.custom || []; }); draw(); }
+  catch (err) { alert(`Couldn't import: ${err.message}`); }
+  e.target.value = '';
+};
+
+$('#pts').innerHTML = `<tr><th>Scoring action</th><th class="v">Auto</th><th class="v">Teleop</th><th>Note</th></tr>` +
+  scoringTable(game).map((r) => `<tr><td>${esc(r.label)}</td><td class="n">${r.auto ?? ''}</td><td class="n">${r.teleop ?? ''}</td><td class="sub">${esc(r.note || '')}</td></tr>`).join('');
+
+$('#arch').onchange = () => busy(render, 'Pricing every row…'); $('#tier').onchange = () => busy(render, 'Pricing every row…'); $('#show').onchange = () => { setParams({ show: $('#show').value }); draw(); };
+render();
+</script>
+</body>
+</html>
