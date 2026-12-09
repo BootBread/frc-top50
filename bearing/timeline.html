@@ -38,7 +38,7 @@
 import { masthead, footer, loadAll, $, esc, f1, param, setParams } from './lib/ui.js';
 import { planMatch, monteCarlo, archById, listCycles } from './shared/model.js';
 import { rng } from './shared/rng.js';
-import { timelineSheet } from './lib/sheets.js';
+import { timelineSheet, cycleText } from './lib/sheets.js';
 masthead('timeline.html'); footer();
 const { game, lib } = await loadAll();
 $('#arch').innerHTML = game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
@@ -91,12 +91,12 @@ function render() {
   $('#comp').innerHTML = levels.map((m, i) => {
     const pp = planMatch(game, lib, arch, tier, { speed: m });
     const cyc = best ? ` · ≈${Math.round(best.time * m)} sec/cycle` : '';
-    return `<div>${sheet(pp, `Competency ${String.fromCharCode(65 + i)} <span class="sub">· ${m}× time${cyc} · ${+pp.total.toFixed(1)} pts</span>`)}</div>`;
+    return `<div>${sheet(pp, `Competency ${String.fromCharCode(65 + i)} <span class="sub">· ${m}× time${cyc} · ${cycleText(pp)} · ${+pp.total.toFixed(1)} pts</span>`)}</div>`;
   }).join('');
 
   const plans = game.archetypes.map((a) => ({ a, pp: planMatch(game, lib, a.id, tier) })).sort((x, y) => y.pp.total - x.pp.total);
   $('#cmpsub').textContent = `${LEVEL[tier]} (${tier}) timings for every robot, best first. Peach rows are autonomous.`;
-  $('#compare').innerHTML = plans.map(({ a, pp }, i) => `<div>${sheet(pp, `${String.fromCharCode(65 + i)}) ${esc(a.name)} <span class="sub">· ${a.dof} DOF · ${+pp.total.toFixed(1)} pts</span>`, mcText(mc(a.id, tier)))}</div>`).join('');
+  $('#compare').innerHTML = plans.map(({ a, pp }, i) => `<div>${sheet(pp, `${String.fromCharCode(65 + i)}) ${esc(a.name)} <span class="sub">· ${a.dof} DOF · ${cycleText(pp)} · ${+pp.total.toFixed(1)} pts</span>`, mcText(mc(a.id, tier)))}</div>`).join('');
 }
 $('#arch').onchange = render; $('#tier').onchange = render;
 render();
