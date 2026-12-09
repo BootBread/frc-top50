@@ -1,6 +1,6 @@
 // Bearing: cycles, points per second, and the greedy match planner.
 //
-// Culvert's method as code:
+// The strategic design method as code:
 //   robot actions -> scoring cycles -> points per second -> match plan.
 // Times come from the timing library (stats.js), never from guesses.
 

@@ -133,6 +133,24 @@ export function heat(v, lo, hi) {
   return `background: color-mix(in srgb, var(--heat) calc(${(8 + 55 * k).toFixed(0)}% * var(--heat-k, 1)), transparent)`;
 }
 
+// quotes from the team's kickoff handbook, one per page load
+const QUOTES = [
+  ['The strength of the team is each individual member. The strength of each member is the team.', 'Phil Jackson'],
+  ['Setting goals is the first step in turning the invisible into the visible.', 'Tony Robbins'],
+  ['Excellence is not an act, but a habit.', 'Aristotle'],
+  ['If you want to go fast, go alone. If you want to go far, go together.', 'African proverb'],
+  ["You don't have to be great to start, but you have to start to be great.", 'Nick Saban'],
+  ['Success is not final, failure is not fatal: it is the courage to continue that counts.', 'Winston Churchill'],
+  ['It is not the strongest of the species that survive, nor the most intelligent, but the one most responsive to change.', 'Charles Darwin'],
+  ['I never lose. I either win or learn.', 'Nelson Mandela'],
+  ['The best way to have a good idea is to have a lot of ideas.', 'Linus Pauling'],
+  ['A good plan violently executed now is better than a perfect plan next week.', 'George S. Patton'],
+  ["I can accept failure, everyone fails at something. But I can't accept not trying.", 'Michael Jordan'],
+  ["It's hard to beat a person who never gives up.", 'Babe Ruth'],
+  ['We believe in you! Try your best and have fun!', 'Mentors'],
+];
+
 export function footer() {
-  document.body.insertAdjacentHTML('beforeend', `<footer>BEARing · the strategy side of the team's sim · method from Brian Culvert's strategic design talk (rules → robot actions → scoring cycles → points per second → match plan). All numbers come from the runs; the hidden values used to make the fake data are never read by these pages.</footer>`);
+  const [q, who] = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+  document.body.insertAdjacentHTML('beforeend', `<footer class="quote"><q>${esc(q)}</q> <span class="who">— ${esc(who)}</span></footer>`);
 }

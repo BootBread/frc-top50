@@ -106,7 +106,7 @@ function render() {
   const xT = []; for (let d = Math.min(...dofs) - 1; d <= Math.max(...dofs) + 1; d++) xT.push(d);
   $('#dof').innerHTML = scatter({ points: pts, xTicks: xT, x0: xT[0], x1: xT.at(-1), xLabel: 'degrees of freedom', yLabel: 'match points (MC median)', label: 'Points vs degrees of freedom',
     legend: tiers.map((t) => ({ name: tierTxt(t.id), color: tierColor(game, t.id) })) });
-  // Culvert's line: the simplest robot that scores about the same as the best
+  // rule of thumb: the simplest robot that scores about the same as the best
   const simple = [...here].sort((x, y) => x.arch.dof - y.arch.dof || y.median - x.median)[0];
   const maxDof = [...here].sort((x, y) => y.arch.dof - x.arch.dof || y.median - x.median)[0];
   const gap = maxDof.median - simple.median;

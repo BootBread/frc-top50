@@ -42,7 +42,7 @@
   --hl-rule: #e6b92a;
   --heat: #F3CA40; --heat-k: 1; /* heatmap: sun mixed into transparent */
 
-  /* Culvert sheet */
+  /* strategy sheet */
   --sheet-bg: #ffffff;
   --sheet-line: #b8ada1;
   --sheet-sub: #6d5f51;
@@ -189,7 +189,7 @@ table.tl tr.auto td { background: var(--tl-auto); }
 
 footer { max-width: 1080px; margin: 48px auto 0; padding: 16px 24px 32px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--faint); }
 
-/* ---------- Culvert-style sheets: slide headings + spreadsheet tables ---------- */
+/* ---------- strategy sheets: slide headings + spreadsheet tables ---------- */
 h3.slide { font: 500 26px/1.25 var(--serif); letter-spacing: -0.01em; margin: 52px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--copper-rule); }
 .slide-sub { text-align: center; color: var(--muted); margin: 10px 0 14px; font: italic 15.5px/1.5 var(--serif); }
 .sheet-title { font-weight: 700; font-size: 17px; margin: 14px 0 6px; }
@@ -283,3 +283,8 @@ html.big .sub, html.big .hint { font-size: 15px; }
 #bigbtn[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
 /* WPD: level cells are buttons */
 td.lvl:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+/* footer quote from the kickoff handbook */
+footer.quote { font-family: var(--serif); font-style: italic; color: var(--muted); }
+footer.quote q { quotes: '“' '”'; }
+footer.quote .who { font-style: normal; font-family: var(--sans); font-size: .9em; color: var(--faint); white-space: nowrap; }

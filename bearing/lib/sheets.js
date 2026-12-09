@@ -1,4 +1,4 @@
-// Culvert's tables as reusable templates. Each one is meant to be repeated
+// Strategy tables as reusable templates. Each one is meant to be repeated
 // across many aspects of the game: the same points/sec sheet for every
 // scoring type, the same cycles/match sheet for every robot and competency.
 import { esc } from './ui.js';
@@ -13,7 +13,7 @@ export function ppsSheet(title, rows, opts = {}) {
 }
 
 // One scoring type at a ladder of cycle times, with each tier's measured time
-// slotted in where it falls (his "Scoring Disk in 8 sec … 20 sec" sheet).
+// slotted in where it falls (a "scoring in 8 sec … 20 sec" ladder).
 // landed: optional chance per tier that the measured cycle scores, so those rows count misses
 export function ladderRows(name, points, times, measured = {}, landed = {}) {
   const rows = times.map((t) => ({ label: `${name} in ${t} sec`, points, time: t }));
