@@ -1,0 +1,41 @@
+{
+  "team": 9408,
+  "name": "Warren Warbots",
+  "season": 2025,
+  "game": "Reefscape",
+  "asOf": "2026-12-10",
+  "tierNote": "Tiers are percentile bands of 2025 season EPA across 3,690 teams: −1σ ≈ 16th percentile, Mean ≈ 50th, +1σ ≈ 95th, +2σ ≈ top 0.5%. Tier values for each measure are those percentiles of that measure, computed from Statbotics.",
+  "tiers": ["-1σ", "mean", "+1σ", "+2σ"],
+  "tierLabels": { "-1σ": "−1σ", "mean": "Mean", "+1σ": "+1σ", "+2σ": "+2σ" },
+  "epa": { "total": 69.21, "rank": 185, "teams": 3690, "percentile": 95.0, "start": 32.08, "record": "30–14" },
+  "measures": [
+    { "id": "total", "group": "Overall", "label": "Season EPA", "unit": "pts", "better": "high", "value": 69.21, "pct": 95.0, "tiers": { "-1σ": 13.5, "mean": 24.9, "+1σ": 69.2, "+2σ": 92.4 }, "src": "sb", "note": "185th of 3,690 teams." },
+    { "id": "teleop_end", "group": "Overall", "label": "Teleop + endgame points", "unit": "pts", "better": "high", "value": 58.45, "pct": 95.9, "tiers": { "-1σ": 12.5, "mean": 22.8, "+1σ": 56.8, "+2σ": 74.1 }, "src": "sb", "note": "Season EPA minus auto coral points." },
+    { "id": "coral", "group": "Scoring", "label": "Coral per match (L1–L4, auto included)", "unit": "coral", "better": "high", "value": 10.27, "pct": 90.1, "tiers": { "-1σ": 2.0, "mean": 4.35, "+1σ": 12.1, "+2σ": 17.1 }, "src": "sb", "note": "L4 4.6 · L3 3.7 · L2 1.8 · L1 0.3. Rarely used the L1 trough.", "gain": { "per": 4.5, "per_unit": "pts per coral (L4/L3 mix in teleop)" } },
+    { "id": "auto_coral", "group": "Scoring", "label": "Auto coral", "unit": "coral", "better": "high", "value": 1.66, "pct": 91.2, "tiers": { "-1σ": 0.07, "mean": 0.33, "+1σ": 2.09, "+2σ": 3.17 }, "src": "sb", "note": "Estimated as auto coral points ÷ 6.5.", "gain": { "per": 7, "per_unit": "pts per L4 coral in auto" } },
+    { "id": "net_algae", "group": "Scoring", "label": "Net algae per match", "unit": "algae", "better": "high", "value": 2.39, "pct": 96.6, "tiers": { "-1σ": 0.0, "mean": 0.21, "+1σ": 2.05, "+2σ": 4.49 }, "src": "sb", "note": "Net algae points ÷ 4. 9408's strongest skill.", "gain": { "per": 4, "per_unit": "pts per net algae" } },
+    { "id": "barge", "group": "Endgame", "label": "Barge points", "unit": "pts", "better": "high", "value": 8.79, "pct": 92.5, "tiers": { "-1σ": 1.16, "mean": 2.48, "+1σ": 9.58, "+2σ": 11.99 }, "src": "sb", "note": "Deep cage is 12, shallow 6, park 2.", "gain": { "per": 1, "per_unit": "pts" } },
+    { "id": "sec_per_coral", "group": "Pace", "label": "Seconds per teleop coral", "unit": "s", "better": "low", "value": 15.7, "tiers": { "-1σ": 55.8, "mean": 29.5, "+1σ": 12.2, "+2σ": 8.4 }, "src": "sb", "note": "135 s ÷ about 8.6 teleop coral. Algae shots not counted, so the real pace is a little faster." }
+  ],
+  "video": {
+    "note": "Times from two match videos. Scoring moments come from the broadcast score overlay (±0.5 s); which robot scored is read from the video (±1 s). Two matches is a small sample. The tier values for these rows come from the History page's 2025 estimates, and 'time at the reef' here runs from arrival to leaving, a little more than the History page's line-up-and-place time.",
+    "measures": [
+      { "id": "reef_visit", "label": "Time at the reef per L4 score (arrive → leave)", "unit": "s", "better": "low", "value": 3.75, "range": [3, 4], "tiers": { "-1σ": 5.0, "mean": 3.0, "+1σ": 1.7, "+2σ": 1.1 }, "matches": "OC Q1: 3–4 s · CMP Q98: about 4 s", "gain": { "count": 8.6, "what": "teleop coral per match" } },
+      { "id": "station", "label": "Coral station pickup", "unit": "s", "better": "low", "value": 2.5, "range": [2, 3], "tiers": { "-1σ": 3.0, "mean": 1.6, "+1σ": 0.8, "+2σ": 0.5 }, "matches": "CMP Q98: 2–3 s (off camera in OC Q1)", "gain": { "count": 8.6, "what": "teleop coral per match" } },
+      { "id": "cycle", "label": "L4 cycle, reef to reef (early teleop)", "unit": "s", "better": "low", "value": 7, "range": [6, 8], "tiers": { "-1σ": 25, "mean": 16, "+1σ": 9, "+2σ": 6.5 }, "matches": "OC Q1: 6–8 s for the first 35 s of teleop" }
+    ],
+    "matches": [
+      { "match": "Orange County Qual 1", "week": 1, "url": "https://www.youtube.com/watch?v=5_ntwh4xRqU", "alliance_events": 18, "role": "L4 coral cycler", "finding": "About one L4 every 6–8 s early. Alliance scoring dropped after all 12 L4 branches were full." },
+      { "match": "Archimedes Qual 98", "week": 8, "url": "https://www.youtube.com/watch?v=tV4suad2SgY", "alliance_events": 37, "role": "Opening coral, then algae and the blue side of the field", "finding": "2338 did most coral cycling. 9408 carried algae and worked the far side after about 1:50." }
+    ]
+  },
+  "events": [
+    { "event": "Orange County Regional", "week": 1, "rank": "12 of 47", "record": "7–3", "playoffs": "3–3, finalist", "epa": 52.77 },
+    { "event": "Los Angeles Regional", "week": 3, "rank": "1 of 43", "record": "9–1", "playoffs": "5–0, event winner", "epa": 65.82 },
+    { "event": "Archimedes Division", "week": 8, "rank": "37 of 75", "record": "5–5", "playoffs": "1–2", "epa": 69.21 }
+  ],
+  "sources": {
+    "sb": { "title": "Statbotics API: team 9408, 2025, and all 2025 teams", "url": "https://www.statbotics.io/team/9408/2025" },
+    "video": { "title": "Match videos (FIRST broadcast on YouTube)", "url": "https://www.youtube.com/watch?v=tV4suad2SgY" }
+  }
+}
