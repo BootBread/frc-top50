@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+<style>
+  table.sheet.hist { width: 100%; }
+  table.sheet.hist td.note { min-width: 260px; max-width: 420px; font-size: 12.5px; color: var(--muted); }
+  table.sheet.hist td.note a { white-space: nowrap; }
+  table.sheet.hist td.act { min-width: 170px; }
+  table.sheet.hist td.v { white-space: nowrap; text-align: right; }
+  table.sheet.hist td.v b { font-weight: 650; }
+  table.sheet.hist tr.first td { border-top: 1.5px solid var(--copper-rule); }
+  table.sheet.hist code { font-size: 11.5px; }
+  ol.srcs { font-size: 13px; color: var(--muted); padding-left: 26px; }
+  ol.srcs li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+<h2>Historical reference</h2>
+<p>How long real FRC robots take for each kind of action, at four levels of play, across past games. Use it on kickoff weekend to sanity-check the sim's numbers and to set mechanism targets. Every number is tagged <span class="badge solid">M</span> measured or sourced (with a link), or <span class="badge rough">E</span> estimated (the note says how). A range with honest labels beats a precise-looking guess.</p>
+
+<div class="controls">
+  <span><label for="game">Game</label><select id="game"></select></span>
+  <span><label for="tag">Show</label><select id="tag"><option value="">Measured and estimated</option><option value="M">Measured / sourced only</option><option value="E">Estimated only</option></select></span>
+  <span><label><input type="checkbox" id="anyera" checked> Include "any era" rows</label></span>
+</div>
+
+<div class="story" id="story">
+<b>Five benchmarks worth remembering</b>
+<ul>
+<li>A good two-stage or cascade elevator goes from stowed to full height (50-70 in) in about <span class="ans">0.6-0.8 s</span>. The fastest 2025 robots reported 0.4-0.5 s, and a typical one about 1 s. Gear for a theoretical 0.5 s and expect about 1 s in practice.</li>
+<li>A full-field run (~54 ft) takes an elite robot about <span class="ans">5 s</span> and a typical one about 7 s. Drive speed is rarely what separates the tiers.</li>
+<li>Elite climbs are <span class="ans">1.5-3 s</span> of mechanism time (2.5 s traversal in 2022, about 2 s on the chain in 2024, about 1.5 s on the cage in 2025). Typical climbs are 8-12 s, which is why typical robots start the endgame 15-22 s out.</li>
+<li>Auto: the top 1% of robots are credited with about <span class="ans">2-3 pieces</span> in 15 s, strong robots about 2, and the median robot under 1.</li>
+<li>Effective time per scored teleop piece is about <span class="ans">8-16 s</span> at the top and 30-45 s at the median. The gap comes mostly from idle time, defense and misses, not from slower mechanisms.</li>
+</ul>
+</div>
+
+<h3>Levels of play</h3>
+<div class="scroll"><table class="sheet" id="tiers"></table></div>
+<p class="hint" id="tiernote"></p>
+
+<h3 class="slide" id="drive">Drivetrain</h3>
+<p class="slide-sub" data-intro="drive"></p>
+<div class="scroll"><table class="sheet hist" data-cat="drive"></table></div>
+
+<h3 class="slide" id="physics">Drive physics: trip time by free speed</h3>
+<p class="slide-sub">From the site's own trapezoid model in <code>shared/drive.js</code>. The robot speeds up, cruises, then slows down. Effective top speed is 80% of free speed, and acceleration is limited by traction. Tank adds 0.4 s to turn and face the target. No defense, no traffic.</p>
+<div class="scroll"><table class="sheet" id="phys"></table></div>
+<p class="hint">Gearing faster than about 17 ft/s gives up some acceleration in this model, so on half-field and shorter trips the quickest gearing is about 16-18 ft/s, not the fastest one.</p>
+
+<h3 class="slide" id="lift">Elevators and arms</h3>
+<p class="slide-sub" data-intro="lift"></p>
+<div class="scroll"><table class="sheet hist" data-cat="lift"></table></div>
+
+<h3 class="slide" id="intake">Intakes</h3>
+<p class="slide-sub" data-intro="intake"></p>
+<div class="scroll"><table class="sheet hist" data-cat="intake"></table></div>
+
+<h3 class="slide" id="score">Scoring and alignment</h3>
+<p class="slide-sub" data-intro="score"></p>
+<div class="scroll"><table class="sheet hist" data-cat="score"></table></div>
+
+<h3 class="slide" id="endgame">Climb and endgame</h3>
+<p class="slide-sub" data-intro="endgame"></p>
+<div class="scroll"><table class="sheet hist" data-cat="endgame"></table></div>
+
+<h3 class="slide" id="auto">Autonomous</h3>
+<p class="slide-sub" data-intro="auto"></p>
+<div class="scroll"><table class="sheet hist" data-cat="auto"></table></div>
+
+<h3 class="slide" id="cycle">Whole cycle and match output</h3>
+<p class="slide-sub" data-intro="cycle"></p>
+<div class="scroll"><table class="sheet hist" data-cat="cycle"></table></div>
+
+<h3 class="slide" id="sources">Sources</h3>
+<p class="hint">Opened in December 2026. Statbotics tier bands were computed by us from every team's season EPA. Chief Delphi numbers are what teams said about their own robots, paraphrased here.</p>
+<ol class="srcs" id="srclist"></ol>
+</main>
+<script type="module">
+import { masthead, footer, $, esc, param, setParams } from './lib/ui.js';
+import { tripTime } from './shared/drive.js';
+masthead('history.html'); footer();
+const note = document.getElementById('datanote');
+if (note) note.innerHTML = '<b>Real robots</b> historical reference · Statbotics, match13, Chief Delphi and estimates, 2016–2026';
+
+const H = await (await fetch('data/history.json')).json();
+const tiers = H.tiers.map((t) => t.id);
+const srcIds = Object.keys(H.sources);
+const srcNum = (id) => srcIds.indexOf(id) + 1;
+
+// ----- tier legend
+$('#tiers').innerHTML = `<tr><th>Tier</th><th>Level of play</th><th>Season EPA band</th></tr>` +
+  H.tiers.map((t) => `<tr><td><span class="tierlbl"><b>${esc(t.label)}</b></span></td><td>${esc(t.level)}</td><td>${esc(t.band)}</td></tr>`).join('');
+$('#tiernote').textContent = H.tierNote;
+
+// ----- game filter
+const years = (g) => {
+  if (g === 'any') return null;
+  const out = new Set();
+  for (const part of g.split('/')) {
+    const m = part.match(/^(\d{4})(?:[–-](\d{2,4}))?(\+)?$/);
+    if (!m) continue;
+    const a = +m[1], b = m[2] ? +(m[2].length === 2 ? String(a).slice(0, 2) + m[2] : m[2]) : a;
+    for (let y = a; y <= (m[3] ? 2026 : b); y++) out.add(y);
+  }
+  return out;
+};
+const allYears = new Set();
+for (const c of H.categories) for (const a of c.actions) for (const r of a.rows) { const ys = years(r.game); if (ys) ys.forEach((y) => allYears.add(y)); }
+$('#game').innerHTML = `<option value="">All games</option>` + [...allYears].sort((a, b) => b - a).map((y) => `<option value="${y}">${y}</option>`).join('');
+$('#game').value = param('game', '');
+$('#tag').value = param('tag', '');
+$('#anyera').checked = param('any', '1') === '1';
+
+// ----- formatting
+const num = (x, unit) => {
+  if (x == null) return '';
+  if (unit === 'fraction') return `${Math.round(x * 100)}%`;
+  if (Math.abs(x) >= 100) return String(Math.round(x));
+  if (Math.abs(x) >= 10) return x.toFixed(1).replace(/\.0$/, '');
+  return x.toFixed(2).replace(/0$/, '').replace(/\.0$/, '');
+};
+const unitLbl = { s: 's', pieces: 'pieces', 'ft/s': 'ft/s', 'ft/s²': 'ft/s²', ft: 'ft', pts: 'pts', fraction: '' };
+const cell = (v, unit) => {
+  if (!v) return '<td class="v"><span class="sub">–</span></td>';
+  const range = v.min != null && v.max != null ? ` <span class="sub">${num(v.min, unit)}–${num(v.max, unit)}</span>` : '';
+  return `<td class="v"><b>${num(v.typ, unit)}</b>${range}</td>`;
+};
+const badge = (t) => `<span class="badge ${t === 'M' ? 'solid' : 'rough'}" title="${esc(H.tags[t])}">${t}</span>`;
+const srcLinks = (ids) => ids.map((id) => { const s = H.sources[id]; const ext = /^https?:/.test(s.url); return `<a href="${esc(s.url)}"${ext ? ' target="_blank" rel="noopener"' : ''} title="${esc(s.title)}">[${srcNum(id)}]</a>`; }).join(' ');
+
+function keep(r) {
+  const g = $('#game').value, t = $('#tag').value;
+  if (t && r.tag !== t) return false;
+  if (r.game === 'any') return $('#anyera').checked;
+  if (!g) return true;
+  return years(r.game).has(+g);
+}
+
+function render() {
+  for (const c of H.categories) {
+    const intro = document.querySelector(`[data-intro="${c.id}"]`);
+    if (intro) intro.textContent = c.intro;
+    const tbl = document.querySelector(`table[data-cat="${c.id}"]`);
+    if (!tbl) continue;
+    let body = '';
+    for (const a of c.actions) {
+      const rows = a.rows.filter(keep);
+      rows.forEach((r, i) => {
+        const lbl = i === 0
+          ? `<td class="act" rowspan="${rows.length}"><b>${esc(a.label)}</b><br><span class="sub">${unitLbl[a.unit] ? esc(unitLbl[a.unit]) + ', ' : ''}${a.better === 'low' ? 'lower is better' : a.better === 'high' ? 'higher is better' : 'for reference'}${a.simKey ? ` · sim <code>${esc(a.simKey)}</code>` : ''}</span></td>`
+          : '';
+        body += `<tr class="${i === 0 ? 'first' : ''}">${lbl}<td style="white-space:nowrap">${esc(r.game === 'any' ? 'any era' : r.game)}</td>${tiers.map((t) => cell(r.tiers[t], a.unit)).join('')}<td class="c">${badge(r.tag)}</td><td class="note">${esc(r.note)} ${srcLinks(r.src)}</td></tr>`;
+      });
+    }
+    const head = `<tr><th>Action</th><th>Game</th>${H.tiers.map((t) => `<th class="n"><span class="tierlbl">${esc(t.label)}</span><br><span class="sub">${esc(t.short)}</span></th>`).join('')}<th>Tag</th><th>Source and note</th></tr>`;
+    tbl.innerHTML = body ? head + body : `<tr><td class="sub">Nothing for this game and filter. Try "All games".</td></tr>`;
+  }
+}
+render();
+for (const id of ['game', 'tag', 'anyera']) $('#' + id).addEventListener('change', () => {
+  setParams({ game: $('#game').value, tag: $('#tag').value, any: $('#anyera').checked ? '1' : '0' });
+  render();
+});
+
+// ----- drive physics table (shared/drive.js tripTime)
+const speeds = [10, 12, 14, 16, 18, 20];
+const dists = [['Full field', 54], ['Half field', 27], ['Short hop', 12]];
+let ph = `<tr><th>Trip</th><th>Drive</th>${speeds.map((s) => `<th class="n">${s} ft/s</th>`).join('')}</tr>`;
+for (const [name, d] of dists) for (const type of ['swerve', 'tank']) {
+  const ts = speeds.map((s) => tripTime(d, s, type));
+  const best = Math.min(...ts);
+  ph += `<tr${type === 'swerve' ? ' class="first"' : ''}><td>${type === 'swerve' ? `<b>${name}</b> <span class="sub">${d} ft</span>` : ''}</td><td>${type}</td>${ts.map((t) => `<td class="n"${t === best ? ' style="background: var(--hl); color: var(--hl-ink)"' : ''}>${t.toFixed(2)} s</td>`).join('')}</tr>`;
+}
+$('#phys').innerHTML = ph;
+
+// ----- sources
+$('#srclist').innerHTML = srcIds.map((id) => { const s = H.sources[id]; const ext = /^https?:/.test(s.url); return `<li><a href="${esc(s.url)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(s.title)}</a></li>`; }).join('');
+</script>
+</body>
+</html>

@@ -26,7 +26,7 @@ document.addEventListener('click', (e) => {
 
 const PAGES = [
   ['index.html', 'Home'], ['cycles.html', 'Cycles'], ['timeline.html', 'Timeline'],
-  ['archetypes.html', 'Archetypes'], ['analysis.html', 'Analysis'], ['targets.html', 'Targets'], ['holes.html', 'Holes'], ['wpd.html', 'WPD'], ['report.html', 'Report'], ['timing.html', 'Data', 'right'],
+  ['archetypes.html', 'Archetypes'], ['analysis.html', 'Analysis'], ['targets.html', 'Targets'], ['holes.html', 'Holes'], ['wpd.html', 'WPD'], ['history.html', 'History'], ['report.html', 'Report'], ['timing.html', 'Data', 'right'],
 ];
 export const RUNS_KEY = 'bearing.runs';
 

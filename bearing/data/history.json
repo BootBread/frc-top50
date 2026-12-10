@@ -1,0 +1,2222 @@
+{
+ "version": 1,
+ "updated": "2026-12-10",
+ "about": "Historical reference times for real FRC robots, by action and level of play. Tier values are {min, typ, max}; any may be missing. tag M = measured or sourced, E = estimated (see note). simKey matches game.timeClasses keys so the site can compare sim timings to history.",
+ "tiers": [
+  {
+   "id": "+2σ",
+   "label": "+2σ",
+   "short": "Einstein",
+   "level": "Einstein / world-class",
+   "band": "top 1% of season EPA (99th-100th pct)"
+  },
+  {
+   "id": "+1σ",
+   "label": "+1σ",
+   "short": "Playoff",
+   "level": "Playoff / strong district",
+   "band": "93rd-97th pct"
+  },
+  {
+   "id": "mean",
+   "label": "Mean",
+   "short": "Typical",
+   "level": "Typical qualification robot",
+   "band": "45th-55th pct"
+  },
+  {
+   "id": "-1σ",
+   "label": "−1σ",
+   "short": "Struggling",
+   "level": "Struggling",
+   "band": "14th-18th pct"
+  }
+ ],
+ "tierNote": "Bands follow research-2023.md (254 ≈ top 0.5%, 687 ≈ 96th, 702 ≈ 48th), not a strict normal curve (which would put +1σ at the 84th and +2σ at the 97.7th percentile).",
+ "tags": {
+  "M": "Measured / sourced: a team report, Statbotics or match13 data. Click the source.",
+  "E": "Estimated: physics, the 2023 calibration or our judgement. The note says how."
+ },
+ "sources": {
+  "sb2016": {
+   "title": "Statbotics v3 team_years, 2016 (EPA breakdown, tier bands computed by us)",
+   "url": "https://api.statbotics.io/v3/team_years?year=2016&limit=1000"
+  },
+  "sb2017": {
+   "title": "Statbotics v3 team_years, 2017 (EPA breakdown, tier bands computed by us)",
+   "url": "https://api.statbotics.io/v3/team_years?year=2017&limit=1000"
+  },
+  "sb2018": {
+   "title": "Statbotics v3 team_years, 2018 (EPA breakdown, tier bands computed by us)",
+   "url": "https://api.statbotics.io/v3/team_years?year=2018&limit=1000"
+  },
+  "sb2019": {
+   "title": "Statbotics v3 team_years, 2019 (EPA breakdown, tier bands computed by us)",
+   "url": "https://api.statbotics.io/v3/team_years?year=2019&limit=1000"
+  },
+  "sb2022": {
+   "title": "Statbotics v3 team_years, 2022 (EPA breakdown, tier bands computed by us)",
+   "url": "https://api.statbotics.io/v3/team_years?year=2022&limit=1000"
+  },
+  "sb2023": {
+   "title": "Statbotics v3 team_years, 2023 (EPA breakdown, tier bands computed by us)",
+   "url": "https://api.statbotics.io/v3/team_years?year=2023&limit=1000"
+  },
+  "sb2024": {
+   "title": "Statbotics v3 team_years, 2024 (EPA breakdown, tier bands computed by us)",
+   "url": "https://api.statbotics.io/v3/team_years?year=2024&limit=1000"
+  },
+  "sb2025": {
+   "title": "Statbotics v3 team_years, 2025 (EPA breakdown, tier bands computed by us)",
+   "url": "https://api.statbotics.io/v3/team_years?year=2025&limit=1000"
+  },
+  "m13": {
+   "title": "match13 2026 team xP export (local m13_teams.csv, 3,726 teams)",
+   "url": "https://match13.com/teams"
+  },
+  "research2023": {
+   "title": "BEARing 2023 research notes (Statbotics + Chief Delphi)",
+   "url": "data/research-2023.md"
+  },
+  "drivejs": {
+   "title": "BEARing trapezoid drive model (shared/drive.js)",
+   "url": "shared/drive.js"
+  },
+  "wcp": {
+   "title": "WCP swerve ratio options (data/drivetrains-wcp.json)",
+   "url": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/general-info/ratio-options"
+  },
+  "cd_elev2025": {
+   "title": "Chief Delphi: What's your elevator time vs gearbox (2025, ~15 teams report L4 times)",
+   "url": "https://www.chiefdelphi.com/t/496958"
+  },
+  "cd_254_2018": {
+   "title": "Chief Delphi: 254 Lockdown 2018 technical binder thread (elevator ~11.8 ft/s, full height <0.75 s goal; drive 18.3 ft/s theoretical)",
+   "url": "https://www.chiefdelphi.com/t/166515/232"
+  },
+  "cd_1540_2025": {
+   "title": "Chief Delphi: 1540 2025 build thread, cycle analysis (turning 180° costs ~0.07 s per half-cycle in PathPlanner)",
+   "url": "https://www.chiefdelphi.com/t/476227/4"
+  },
+  "cd_6328_dist": {
+   "title": "Chief Delphi: 6328 2023 log stats (≈828 ft driven per match)",
+   "url": "https://www.chiefdelphi.com/posts/by_number/420691/240"
+  },
+  "cd_arm_spec": {
+   "title": "Chief Delphi: rotary mechanism motor choice (a team asking for ~2 s for a 90° arm move)",
+   "url": "https://www.chiefdelphi.com/t/466891/1"
+  },
+  "cd_254_2023": {
+   "title": "Chief Delphi: 254 2023 technical binder Q&A (shelf-only cones, elevator stiffness limits alignment)",
+   "url": "https://www.chiefdelphi.com/t/443167"
+  },
+  "cd_7157": {
+   "title": "Chief Delphi: 2023 Champs single-robot piece records (7157, 17 pieces)",
+   "url": "https://www.chiefdelphi.com/posts/by_number/440834/39"
+  },
+  "cd_696_2022": {
+   "title": "Chief Delphi: 696 2022 reveal (2.5 s traversal climber)",
+   "url": "https://www.chiefdelphi.com/t/405362/1"
+  },
+  "cd_5406_2022": {
+   "title": "Chief Delphi: 5406 2022 code release (fully automated 8 s traversal climb, 5-ball auto)",
+   "url": "https://www.chiefdelphi.com/t/406809/25"
+  },
+  "cd_trav10": {
+   "title": "Chief Delphi: traversal-rung thread (video of a 10 s traversal)",
+   "url": "https://www.chiefdelphi.com/t/399151/156"
+  },
+  "cd_3512_2022": {
+   "title": "Chief Delphi: Ventura 2022 thread (3512 traversal just under 30 s in testing)",
+   "url": "https://www.chiefdelphi.com/t/404961/6"
+  },
+  "cd_7042_2022": {
+   "title": "Chief Delphi: 7042 traversal reveal (goal: under 15 s automated)",
+   "url": "https://www.chiefdelphi.com/t/404457/1"
+  },
+  "cd_hab2": {
+   "title": "Chief Delphi: 2023 max-points thread (2019 L2 HAB climbs took about 2 s with a fast drivetrain)",
+   "url": "https://www.chiefdelphi.com/t/421294/19"
+  },
+  "cd_4481_l3": {
+   "title": "Chief Delphi: 4481 2019 teaser, Level 3 climb in under 10 s",
+   "url": "https://www.chiefdelphi.com/t/346483"
+  },
+  "cd_climbmax": {
+   "title": "Chief Delphi: max time to spend climbing (start of season ~10 s L3 / 8 s L2, halve by season end)",
+   "url": "https://www.chiefdelphi.com/t/510693/2"
+  },
+  "cd_1466_2024": {
+   "title": "Chief Delphi: Behind the Bumpers 2024 (1466 ~2 s chain climb)",
+   "url": "https://www.chiefdelphi.com/t/455335/49"
+  },
+  "cd_climb5_2024": {
+   "title": "Chief Delphi: favourite purchase 2024 (a team climbing in under 5 s including alignment)",
+   "url": "https://www.chiefdelphi.com/t/465366/96"
+  },
+  "onshape_2910": {
+   "title": "Onshape blog: 2910 Spectre 2025 (climb in about 1.5 s)",
+   "url": "https://www.onshape.com/en/blog/spectre-2025-first-world-championship-robot-built-in-cloud-native-cad"
+  },
+  "cd_short2024": {
+   "title": "Chief Delphi: favourite FRC game thread (2024 short cycles: ~4 notes in ~10 s)",
+   "url": "https://www.chiefdelphi.com/t/504677/22"
+  },
+  "cd_5414_2024": {
+   "title": "Chief Delphi: 5414 2024 build thread (goal: sub-10 s cycle, 2 notes per amp period)",
+   "url": "https://www.chiefdelphi.com/t/441934/7"
+  },
+  "cd_6377_align": {
+   "title": "Chief Delphi: best drive team thread (6377 2023 driver beat their own auto-align)",
+   "url": "https://www.chiefdelphi.com/t/518788/20"
+  },
+  "cd_2019_def": {
+   "title": "Chief Delphi: 2019 throwback analysis (defense at the scoring locations, precision scoring)",
+   "url": "https://www.chiefdelphi.com/t/507936/1"
+  }
+ },
+ "categories": [
+  {
+   "id": "drive",
+   "label": "Drivetrain",
+   "intro": "Open-field, undefended trips. The tier gap is mostly driver and path, not motor: every tier above the mean has had 15+ ft/s swerve since about 2022.",
+   "actions": [
+    {
+     "id": "full_field",
+     "label": "Full-field traverse (~54 ft)",
+     "unit": "s",
+     "better": "low",
+     "simKey": "drive",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 4.6,
+         "typ": 5.0,
+         "max": 5.6
+        },
+        "+1σ": {
+         "min": 5.3,
+         "typ": 5.7,
+         "max": 6.4
+        },
+        "mean": {
+         "min": 6.2,
+         "typ": 6.9,
+         "max": 8.0
+        },
+        "-1σ": {
+         "min": 7.2,
+         "typ": 8.1,
+         "max": 10.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023",
+        "drivejs"
+       ],
+       "note": "Trapezoid (speed up, cruise, slow down) with the 2023 tier speeds from the research notes: 13.5/11.5/9.5 ft/s effective and 14/11/8 ft/s² (−1σ: 8 ft/s, 6 ft/s², our guess). Typical = the physics; max adds hesitation and traffic."
+      },
+      {
+       "game": "any",
+       "tiers": {
+        "+2σ": {
+         "min": 4.4,
+         "typ": 4.9,
+         "max": 5.4
+        },
+        "+1σ": {
+         "min": 4.9,
+         "typ": 5.3,
+         "max": 5.9
+        },
+        "mean": {
+         "min": 5.3,
+         "typ": 6.0,
+         "max": 7.0
+        },
+        "-1σ": {
+         "min": 6.5,
+         "typ": 7.5,
+         "max": 9.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "drivejs",
+        "wcp"
+       ],
+       "note": "drive.js at modern free speeds: 18 ft/s swerve ≈ 5.0 s, 16 ft/s ≈ 5.3 s, 13 ft/s ≈ 6.1 s, 11 ft/s tank ≈ 7.3 s (incl. 0.4 s turn). See the physics table below. Real drivers rarely hold full speed for a whole crossing."
+      }
+     ]
+    },
+    {
+     "id": "half_field",
+     "label": "Half-field trip (~27 ft)",
+     "unit": "s",
+     "better": "low",
+     "simKey": "drive",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 2.7,
+         "typ": 3.0,
+         "max": 3.4
+        },
+        "+1σ": {
+         "min": 3.1,
+         "typ": 3.4,
+         "max": 3.9
+        },
+        "mean": {
+         "min": 3.7,
+         "typ": 4.0,
+         "max": 4.8
+        },
+        "-1σ": {
+         "min": 4.3,
+         "typ": 4.7,
+         "max": 6.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023",
+        "drivejs"
+       ],
+       "note": "Same trapezoid as the full-field row. Acceleration matters more than top speed here: about a third of the trip is spent speeding up and slowing down."
+      }
+     ]
+    },
+    {
+     "id": "free_speed",
+     "label": "Drive free speed (theoretical)",
+     "unit": "ft/s",
+     "better": "high",
+     "rows": [
+      {
+       "game": "2018",
+       "tiers": {
+        "+2σ": {
+         "min": 16,
+         "typ": 18.3,
+         "max": 19
+        },
+        "+1σ": {
+         "min": 14,
+         "typ": 16,
+         "max": 18
+        },
+        "mean": {
+         "min": 11,
+         "typ": 13,
+         "max": 15
+        },
+        "-1σ": {
+         "min": 8,
+         "typ": 10.5,
+         "max": 12
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_254_2018"
+       ],
+       "note": "254 geared its 2018 tank to 18.3 ft/s theoretical (CIM 5840 rpm, 5.56:1, 4 in wheel), quoted in its binder thread [M]. Other tiers are our estimate: 6-wheel tank, often 2-speed, KoP chassis around 10-12 ft/s."
+      },
+      {
+       "game": "2022–23",
+       "tiers": {
+        "+2σ": {
+         "min": 15,
+         "typ": 16.3,
+         "max": 18
+        },
+        "+1σ": {
+         "min": 14,
+         "typ": 15.5,
+         "max": 17
+        },
+        "mean": {
+         "min": 12,
+         "typ": 14,
+         "max": 16
+        },
+        "-1σ": {
+         "min": 9,
+         "typ": 11,
+         "max": 13
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023"
+       ],
+       "note": "Swerve (Falcon 500 era) was common in playoffs by 2022-23. Effective speeds in the 2023 research notes are about 80% of these."
+      },
+      {
+       "game": "2024–25",
+       "tiers": {
+        "+2σ": {
+         "min": 16,
+         "typ": 17,
+         "max": 19
+        },
+        "+1σ": {
+         "min": 15,
+         "typ": 16.5,
+         "max": 18
+        },
+        "mean": {
+         "min": 13,
+         "typ": 15,
+         "max": 16.5
+        },
+        "-1σ": {
+         "min": 10,
+         "typ": 12,
+         "max": 14
+        }
+       },
+       "tag": "E",
+       "src": [
+        "wcp"
+       ],
+       "note": "Kraken X60 swerve: WCP publishes 13 to 22 ft/s across its X1-X4 ratios [M]; most competitive teams picked 15-18. The −1σ band is mostly KoP tank."
+      }
+     ]
+    },
+    {
+     "id": "accel",
+     "label": "Usable acceleration",
+     "unit": "ft/s²",
+     "better": "high",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 12,
+         "typ": 14,
+         "max": 16
+        },
+        "+1σ": {
+         "min": 10,
+         "typ": 11,
+         "max": 13
+        },
+        "mean": {
+         "min": 6,
+         "typ": 8,
+         "max": 10
+        },
+        "-1σ": {
+         "min": 4,
+         "typ": 6,
+         "max": 8
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023",
+        "drivejs"
+       ],
+       "note": "Traction-limited, about 11-12 ft/s² for the hardware in drive.js; elite drivers also use current limits and good paths to get the full amount. Lower tiers lose it to cautious stick input, not hardware."
+      }
+     ]
+    },
+    {
+     "id": "turn_180",
+     "label": "Turn 180° in place",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "any",
+       "tiers": {
+        "+2σ": {
+         "min": 0,
+         "typ": 0.05,
+         "max": 0.25
+        },
+        "+1σ": {
+         "min": 0.05,
+         "typ": 0.2,
+         "max": 0.4
+        },
+        "mean": {
+         "min": 0.3,
+         "typ": 0.5,
+         "max": 0.8
+        },
+        "-1σ": {
+         "min": 0.5,
+         "typ": 0.8,
+         "max": 1.5
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_1540_2025",
+        "drivejs"
+       ],
+       "note": "Swerve rotates while it drives: 1540 simulated 2025 cycles in PathPlanner and a 180° spin cost 0.0-0.23 s per half-cycle, about 0.07 s on average [M]. Tank pays a real turn; drive.js charges 0.4 s for a turn-to-face."
+      }
+     ]
+    },
+    {
+     "id": "distance_match",
+     "label": "Distance driven per match",
+     "unit": "ft",
+     "better": "none",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "typ": 828
+        }
+       },
+       "tag": "M",
+       "src": [
+        "cd_6328_dist"
+       ],
+       "note": "6328 logged about 828 ft per match (a strong, not top-1%, robot in 2023). That is about 6 ft/s averaged over 150 s: robots spend most of a match not at full speed."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lift",
+   "label": "Elevators and arms",
+   "intro": "Bottom-to-top move times. Most elite robots overlap the lift with the drive in, so the lift only costs time if it is slower than the last few feet of driving.",
+   "actions": [
+    {
+     "id": "elev_full",
+     "label": "Two-stage / cascade elevator, full extension (50-70 in travel)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "min": 0.4,
+         "typ": 0.5,
+         "max": 0.6
+        },
+        "+1σ": {
+         "min": 0.6,
+         "typ": 0.8,
+         "max": 0.9
+        },
+        "mean": {
+         "min": 0.9,
+         "typ": 1.0,
+         "max": 1.3
+        },
+        "-1σ": {
+         "min": 1.5,
+         "typ": 1.8,
+         "max": 2.5
+        }
+       },
+       "tag": "M",
+       "src": [
+        "cd_elev2025"
+       ],
+       "note": "About 15 teams reported stow-to-L4 times: 0.4 s (2-stage, 5:1 on 2 Falcons, heavy constant-force springs), 0.5-0.6 s (several), 0.8 s (3-stage cascades, ~69 in travel, the most common answer), 0.9-1.1 s, and one at 1.7 s (down from 2.5 s) with a 16:1 NEO setup. Which time goes in which tier is our call."
+      },
+      {
+       "game": "2018",
+       "tiers": {
+        "+2σ": {
+         "min": 0.6,
+         "typ": 0.7,
+         "max": 0.75
+        }
+       },
+       "tag": "M",
+       "src": [
+        "cd_254_2018"
+       ],
+       "note": "254 Lockdown: two-speed elevator, top speed about 11.8 ft/s, design goal full height in under 0.75 s."
+      }
+     ]
+    },
+    {
+     "id": "elev_single",
+     "label": "Single-stage elevator or short lift (~20-30 in)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "any",
+       "tiers": {
+        "+2σ": {
+         "min": 0.2,
+         "typ": 0.3,
+         "max": 0.4
+        },
+        "+1σ": {
+         "min": 0.3,
+         "typ": 0.4,
+         "max": 0.6
+        },
+        "mean": {
+         "min": 0.5,
+         "typ": 0.7,
+         "max": 1.0
+        },
+        "-1σ": {
+         "min": 0.8,
+         "typ": 1.2,
+         "max": 2.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_elev2025"
+       ],
+       "note": "Scaled from the 2025 two-stage times by travel. Short travel is dominated by acceleration and settle, so halving the travel does not halve the time."
+      }
+     ]
+    },
+    {
+     "id": "elev_down",
+     "label": "Elevator retract (top to stow)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "any",
+       "tiers": {
+        "+2σ": {
+         "min": 0.3,
+         "typ": 0.4,
+         "max": 0.6
+        },
+        "+1σ": {
+         "min": 0.5,
+         "typ": 0.6,
+         "max": 0.8
+        },
+        "mean": {
+         "min": 0.7,
+         "typ": 0.9,
+         "max": 1.2
+        },
+        "-1σ": {
+         "min": 1.2,
+         "typ": 1.6,
+         "max": 2.5
+        }
+       },
+       "tag": "E",
+       "src": [],
+       "note": "Gravity helps, but teams slow the bottom of travel to avoid slamming. Expect 70-100% of the up time. Elite robots retract while they drive away, so it rarely shows up in the cycle."
+      }
+     ]
+    },
+    {
+     "id": "arm_90",
+     "label": "Pivot arm / wrist, 90° move",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "any",
+       "tiers": {
+        "+2σ": {
+         "min": 0.2,
+         "typ": 0.3,
+         "max": 0.45
+        },
+        "+1σ": {
+         "min": 0.3,
+         "typ": 0.45,
+         "max": 0.7
+        },
+        "mean": {
+         "min": 0.5,
+         "typ": 0.8,
+         "max": 1.2
+        },
+        "-1σ": {
+         "min": 1.0,
+         "typ": 1.5,
+         "max": 2.5
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_elev2025",
+        "cd_arm_spec"
+       ],
+       "note": "A mentor in the elevator thread recommends gearing every motion for a theoretical 0.5 s, which tends to give about 1 s in the real world [M]. One team asked for about 2 s for a 90° arm [M]; that is −1σ pace. Long, heavy arms (2023 style) sit at the slow end of each band."
+      }
+     ]
+    },
+    {
+     "id": "place_high",
+     "label": "Score high: line up and place (top node / L4 / high pole)",
+     "unit": "s",
+     "better": "low",
+     "simKey": "place_high",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 1.3,
+         "typ": 1.7,
+         "max": 2.3
+        },
+        "+1σ": {
+         "min": 2.3,
+         "typ": 3.1,
+         "max": 4.2
+        },
+        "mean": {
+         "min": 4.2,
+         "typ": 5.6,
+         "max": 7.6
+        },
+        "-1σ": {
+         "min": 5.8,
+         "typ": 7.7,
+         "max": 11
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023",
+        "cd_254_2023"
+       ],
+       "note": "Cone on the high pole. +2σ is the calibrated sim value from the research notes; other tiers use its tier multipliers (×1.8, ×3.3; −1σ ×4.5 is our guess). 254 said elevator stiffness limited how fast it could align high."
+      },
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "min": 0.8,
+         "typ": 1.1,
+         "max": 1.6
+        },
+        "+1σ": {
+         "min": 1.2,
+         "typ": 1.7,
+         "max": 2.5
+        },
+        "mean": {
+         "min": 2.0,
+         "typ": 3.0,
+         "max": 4.5
+        },
+        "-1σ": {
+         "min": 3.5,
+         "typ": 5.0,
+         "max": 8.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_elev2025"
+       ],
+       "note": "L4 coral. The lift overlaps the final approach, so this is mostly align + release + any extra elevator time. Elite teams used auto-align to the reef pole."
+      }
+     ]
+    },
+    {
+     "id": "place_mid",
+     "label": "Score mid (middle node / L2-L3)",
+     "unit": "s",
+     "better": "low",
+     "simKey": "place_mid",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 0.8,
+         "typ": 1.0,
+         "max": 1.4
+        },
+        "+1σ": {
+         "min": 1.4,
+         "typ": 1.8,
+         "max": 2.5
+        },
+        "mean": {
+         "min": 2.5,
+         "typ": 3.3,
+         "max": 4.5
+        },
+        "-1σ": {
+         "min": 3.4,
+         "typ": 4.5,
+         "max": 6.5
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023"
+       ],
+       "note": "Same method as place-high."
+      }
+     ]
+    },
+    {
+     "id": "place_low",
+     "label": "Score low (hybrid node / L1 trough)",
+     "unit": "s",
+     "better": "low",
+     "simKey": "place_low",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 0.45,
+         "typ": 0.6,
+         "max": 0.8
+        },
+        "+1σ": {
+         "min": 0.8,
+         "typ": 1.1,
+         "max": 1.5
+        },
+        "mean": {
+         "min": 1.5,
+         "typ": 2.0,
+         "max": 2.7
+        },
+        "-1σ": {
+         "min": 2.0,
+         "typ": 2.7,
+         "max": 4.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023"
+       ],
+       "note": "You still have to square up and release inside the community."
+      },
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "min": 0.3,
+         "typ": 0.5,
+         "max": 0.8
+        },
+        "+1σ": {
+         "min": 0.5,
+         "typ": 0.7,
+         "max": 1.0
+        },
+        "mean": {
+         "min": 0.8,
+         "typ": 1.2,
+         "max": 2.0
+        },
+        "-1σ": {
+         "min": 1.2,
+         "typ": 2.0,
+         "max": 3.5
+        }
+       },
+       "tag": "E",
+       "src": [],
+       "note": "L1 trough: no elevator travel and a forgiving target."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "intake",
+   "label": "Intakes",
+   "intro": "Time from first contact (or arrival at the station) until the piece is controlled. \"Touch it, own it\" intakes are full-width and grab on contact; slower intakes need lining up first.",
+   "actions": [
+    {
+     "id": "floor_toio",
+     "label": "Ground pickup, \"touch it, own it\" (full-width roller)",
+     "unit": "s",
+     "better": "low",
+     "simKey": "intake_floor",
+     "rows": [
+      {
+       "game": "2022/2024",
+       "tiers": {
+        "+2σ": {
+         "min": 0.15,
+         "typ": 0.3,
+         "max": 0.5
+        },
+        "+1σ": {
+         "min": 0.3,
+         "typ": 0.5,
+         "max": 0.8
+        },
+        "mean": {
+         "min": 0.6,
+         "typ": 1.0,
+         "max": 1.5
+        },
+        "-1σ": {
+         "min": 1.2,
+         "typ": 2.0,
+         "max": 4.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_short2024"
+       ],
+       "note": "Round pieces with wide under-bumper intakes. Elite 2024 robots did short pickup-and-shoot cycles at about 4 notes in ~10 s [M], which leaves well under 1 s for each pickup. Mean and −1σ include re-tries."
+      }
+     ]
+    },
+    {
+     "id": "floor_oriented",
+     "label": "Ground pickup, orientation-sensitive piece (upright cone, coral, hatch)",
+     "unit": "s",
+     "better": "low",
+     "simKey": "intake_floor",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 0.8,
+         "typ": 1.0,
+         "max": 1.4
+        },
+        "+1σ": {
+         "min": 1.4,
+         "typ": 1.8,
+         "max": 2.5
+        },
+        "mean": {
+         "min": 2.5,
+         "typ": 3.3,
+         "max": 4.5
+        },
+        "-1σ": {
+         "min": 3.4,
+         "typ": 4.5,
+         "max": 7.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023"
+       ],
+       "note": "Upright staged cones. Calibrated +2σ value from the research notes times the tier multipliers."
+      }
+     ]
+    },
+    {
+     "id": "floor_tipped",
+     "label": "Ground pickup, tipped / awkward piece",
+     "unit": "s",
+     "better": "low",
+     "simKey": "intake_tipped",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 1.5,
+         "typ": 2.0,
+         "max": 3.0
+        },
+        "+1σ": {
+         "min": 2.7,
+         "typ": 3.6,
+         "max": 5.0
+        },
+        "mean": {
+         "min": 5.0,
+         "typ": 6.6,
+         "max": 9.0
+        },
+        "-1σ": {
+         "min": 7.0,
+         "typ": 9.0,
+         "max": 14
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023",
+        "cd_254_2023"
+       ],
+       "note": "Tipped cones took about twice as long as upright ones, and many teams (254 included) avoided them altogether."
+      }
+     ]
+    },
+    {
+     "id": "hp_shelf",
+     "label": "Human-player shelf / slam pickup",
+     "unit": "s",
+     "better": "low",
+     "simKey": "intake_shelf",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 0.8,
+         "typ": 1.0,
+         "max": 1.3
+        },
+        "+1σ": {
+         "min": 1.4,
+         "typ": 1.8,
+         "max": 2.4
+        },
+        "mean": {
+         "min": 2.5,
+         "typ": 3.3,
+         "max": 4.5
+        },
+        "-1σ": {
+         "min": 3.4,
+         "typ": 4.5,
+         "max": 6.5
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023",
+        "cd_254_2023"
+       ],
+       "note": "Double substation. 254 built around slamming the shelf over and over [M, qualitative]; the times are calibrated sim values."
+      }
+     ]
+    },
+    {
+     "id": "hp_chute",
+     "label": "Human-player chute / station drop",
+     "unit": "s",
+     "better": "low",
+     "simKey": "intake_chute",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 1.4,
+         "typ": 1.8,
+         "max": 2.5
+        },
+        "+1σ": {
+         "min": 2.4,
+         "typ": 3.2,
+         "max": 4.5
+        },
+        "mean": {
+         "min": 4.5,
+         "typ": 5.9,
+         "max": 8.0
+        },
+        "-1σ": {
+         "min": 6.0,
+         "typ": 8.1,
+         "max": 12
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023"
+       ],
+       "note": "Single substation: random orientation, wall alignment was hard."
+      },
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "min": 0.3,
+         "typ": 0.5,
+         "max": 0.8
+        },
+        "+1σ": {
+         "min": 0.5,
+         "typ": 0.8,
+         "max": 1.2
+        },
+        "mean": {
+         "min": 1.0,
+         "typ": 1.6,
+         "max": 2.5
+        },
+        "-1σ": {
+         "min": 2.0,
+         "typ": 3.0,
+         "max": 5.0
+        }
+       },
+       "tag": "E",
+       "src": [],
+       "note": "Coral station into a funnel. Mostly waiting for the human player and the coral to slide in; a good HP drops as the robot arrives."
+      }
+     ]
+    },
+    {
+     "id": "handoff",
+     "label": "Handoff / indexing (intake to scorer)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "any",
+       "tiers": {
+        "+2σ": {
+         "min": 0.1,
+         "typ": 0.2,
+         "max": 0.4
+        },
+        "+1σ": {
+         "min": 0.2,
+         "typ": 0.4,
+         "max": 0.6
+        },
+        "mean": {
+         "min": 0.4,
+         "typ": 0.7,
+         "max": 1.2
+        },
+        "-1σ": {
+         "min": 0.8,
+         "typ": 1.2,
+         "max": 2.5
+        }
+       },
+       "tag": "E",
+       "src": [],
+       "note": "Note into shooter, coral funnel into end effector, cone handoff. Elite robots index while driving, so it costs nothing; slow ones stop and wait, and jams show up here."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "score",
+   "label": "Scoring and alignment",
+   "intro": "Alignment is where the tiers spread out most. Auto-align mostly helps the middle tiers: it makes a slow driver consistent, but a great driver can still match it.",
+   "actions": [
+    {
+     "id": "align_manual",
+     "label": "Line up on a precise target, driver only",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "any",
+       "tiers": {
+        "+2σ": {
+         "min": 0.5,
+         "typ": 0.8,
+         "max": 1.3
+        },
+        "+1σ": {
+         "min": 0.8,
+         "typ": 1.3,
+         "max": 2.0
+        },
+        "mean": {
+         "min": 1.5,
+         "typ": 2.5,
+         "max": 4.0
+        },
+        "-1σ": {
+         "min": 2.5,
+         "typ": 4.0,
+         "max": 7.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_6377_align",
+        "cd_2019_def"
+       ],
+       "note": "6377 (2023) had auto-align but its driver was faster [M, qualitative]. Defense at the target (2019) roughly doubles these."
+      }
+     ]
+    },
+    {
+     "id": "align_auto",
+     "label": "Line up with vision / auto-align (AprilTag pose)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2023+",
+       "tiers": {
+        "+2σ": {
+         "min": 0.4,
+         "typ": 0.6,
+         "max": 1.0
+        },
+        "+1σ": {
+         "min": 0.5,
+         "typ": 0.8,
+         "max": 1.2
+        },
+        "mean": {
+         "min": 0.8,
+         "typ": 1.2,
+         "max": 2.0
+        },
+        "-1σ": {
+         "min": 1.2,
+         "typ": 2.0,
+         "max": 3.5
+        }
+       },
+       "tag": "E",
+       "src": [],
+       "note": "Mostly limited by how aggressive the PID tuning is and by pose error near the target. The spread between tiers shrinks a lot compared with manual alignment."
+      }
+     ]
+    },
+    {
+     "id": "shoot",
+     "label": "Shoot (stopped, shooter already spun up)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2022",
+       "tiers": {
+        "+2σ": {
+         "min": 0.5,
+         "typ": 0.8,
+         "max": 1.2
+        },
+        "+1σ": {
+         "min": 0.8,
+         "typ": 1.2,
+         "max": 1.8
+        },
+        "mean": {
+         "min": 1.5,
+         "typ": 2.5,
+         "max": 4.0
+        },
+        "-1σ": {
+         "min": 2.5,
+         "typ": 4.0,
+         "max": 6.0
+        }
+       },
+       "tag": "E",
+       "src": [],
+       "note": "Two cargo. Elite robots shot on the move or from anywhere in the tarmac with a turret or hood; mean robots drove to the fender and fed one ball at a time."
+      },
+      {
+       "game": "2024",
+       "tiers": {
+        "+2σ": {
+         "min": 0.2,
+         "typ": 0.4,
+         "max": 0.7
+        },
+        "+1σ": {
+         "min": 0.4,
+         "typ": 0.6,
+         "max": 1.0
+        },
+        "mean": {
+         "min": 0.8,
+         "typ": 1.5,
+         "max": 2.5
+        },
+        "-1σ": {
+         "min": 1.5,
+         "typ": 2.5,
+         "max": 4.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_short2024",
+        "cd_5414_2024"
+       ],
+       "note": "One note. With 4 notes in ~10 s at the top [M], pickup + drive + shot is about 2.5 s; 5414 targeted a sub-10 s full-field cycle [M]."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "endgame",
+   "label": "Climb and endgame",
+   "intro": "Mechanism time from contact to scored, unless noted. Add the drive to the structure and any line-up. A rule of thumb from 2026 kickoff: aim for 10 s (L3) or 8 s (L2) early in the season and halve it by the end.",
+   "actions": [
+    {
+     "id": "climb_2019",
+     "label": "HAB climb (2019)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2019",
+       "tiers": {
+        "+2σ": {
+         "min": 2,
+         "typ": 4,
+         "max": 8
+        },
+        "+1σ": {
+         "min": 5,
+         "typ": 8,
+         "max": 12
+        },
+        "mean": {
+         "min": 2,
+         "typ": 3,
+         "max": 5
+        },
+        "-1σ": {
+         "min": 3,
+         "typ": 5,
+         "max": 10
+        }
+       },
+       "tag": "M",
+       "src": [
+        "cd_hab2",
+        "cd_4481_l3",
+        "sb2019"
+       ],
+       "note": "Elite/strong = Level 3; mean/−1σ = Level 2 or 1. A Level 2 drive-up took about 2 s with a fast drivetrain [M]; 4481 teased a Level 3 in under 10 s [M]. Average HAB points per robot (Statbotics): 7.5 / 6.5 / 3.6 / 2.4."
+      }
+     ]
+    },
+    {
+     "id": "climb_2022",
+     "label": "Rung climb (2022)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2022",
+       "tiers": {
+        "+2σ": {
+         "min": 2.5,
+         "typ": 8,
+         "max": 12
+        },
+        "+1σ": {
+         "min": 8,
+         "typ": 12,
+         "max": 20
+        },
+        "mean": {
+         "min": 4,
+         "typ": 8,
+         "max": 15
+        },
+        "-1σ": {
+         "min": 5,
+         "typ": 10,
+         "max": 20
+        }
+       },
+       "tag": "M",
+       "src": [
+        "cd_696_2022",
+        "cd_5406_2022",
+        "cd_trav10",
+        "cd_7042_2022",
+        "cd_3512_2022",
+        "sb2022"
+       ],
+       "note": "Elite/strong = traversal: 696 claimed 2.5 s, 5406 ran a fully automated 8 s, a video showed 10 s, 7042 aimed for under 15 s, and 3512 got just under 30 s in early testing. Mean/−1σ = mid or low rung. Endgame points per robot: 10.5 / 9.1 / 4.4 / 1.9."
+      }
+     ]
+    },
+    {
+     "id": "balance_2023",
+     "label": "Dock and engage (2023 charge station)",
+     "unit": "s",
+     "better": "low",
+     "simKey": "balance",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 2.8,
+         "typ": 3.5,
+         "max": 4.5
+        },
+        "+1σ": {
+         "min": 4.5,
+         "typ": 6.3,
+         "max": 8.0
+        },
+        "mean": {
+         "min": 8,
+         "typ": 11.5,
+         "max": 15
+        },
+        "-1σ": {
+         "min": 10,
+         "typ": 15,
+         "max": 22
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023"
+       ],
+       "note": "+2σ includes settle time (research notes). Lower tiers use the tier multipliers and start much earlier (10 / 15 / 22 s left). Engage rate per robot: 0.91 / 0.79 / 0.52 / 0.42."
+      }
+     ]
+    },
+    {
+     "id": "climb_2024",
+     "label": "Chain climb (2024 stage)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2024",
+       "tiers": {
+        "+2σ": {
+         "min": 1.5,
+         "typ": 2.5,
+         "max": 5
+        },
+        "+1σ": {
+         "min": 3,
+         "typ": 5,
+         "max": 8
+        },
+        "mean": {
+         "min": 5,
+         "typ": 8,
+         "max": 12
+        },
+        "-1σ": {
+         "min": 8,
+         "typ": 12,
+         "max": 20
+        }
+       },
+       "tag": "M",
+       "src": [
+        "cd_1466_2024",
+        "cd_climb5_2024",
+        "sb2024"
+       ],
+       "note": "1466: about a 2 s climb onto the chain [M]; another team under 5 s including alignment [M]. On-stage rate per robot from Statbotics (points ÷ 3): about 0.89 / 0.66 / 0.31 / 0.10."
+      }
+     ]
+    },
+    {
+     "id": "climb_2025",
+     "label": "Cage climb (2025 barge)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "min": 1.5,
+         "typ": 3,
+         "max": 5
+        },
+        "+1σ": {
+         "min": 3,
+         "typ": 5,
+         "max": 8
+        },
+        "mean": {
+         "min": 5,
+         "typ": 8,
+         "max": 12
+        },
+        "-1σ": {
+         "min": 8,
+         "typ": 12,
+         "max": 20
+        }
+       },
+       "tag": "M",
+       "src": [
+        "onshape_2910",
+        "sb2025"
+       ],
+       "note": "2910 (world champion) climbed in about 1.5 s [M]. Most strong robots took several seconds to grab the cage. Barge points per robot: 10.3 / 8.4 / 2.8 / 1.8, so the median robot mostly parked or climbed shallow."
+      }
+     ]
+    },
+    {
+     "id": "climb_rule",
+     "label": "Target climb time, season goal",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2026",
+       "tiers": {
+        "+2σ": {
+         "min": 4,
+         "typ": 5,
+         "max": 5
+        },
+        "+1σ": {
+         "min": 5,
+         "typ": 8,
+         "max": 10
+        }
+       },
+       "tag": "M",
+       "src": [
+        "cd_climbmax"
+       ],
+       "note": "A competitive-team rule of thumb: start of season 10 s for the top level and 8 s for the middle; aim to halve both by the end of the season."
+      }
+     ]
+    },
+    {
+     "id": "park",
+     "label": "Park",
+     "unit": "s",
+     "better": "low",
+     "simKey": "park",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 0.2,
+         "typ": 0.3,
+         "max": 0.5
+        },
+        "+1σ": {
+         "min": 0.3,
+         "typ": 0.5,
+         "max": 0.8
+        },
+        "mean": {
+         "min": 0.5,
+         "typ": 1.0,
+         "max": 1.5
+        },
+        "-1σ": {
+         "min": 0.8,
+         "typ": 1.5,
+         "max": 3.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023"
+       ],
+       "note": "Basically just drive in and stop."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "auto",
+   "label": "Autonomous (15 s)",
+   "intro": "Pieces credited to one robot per match, from Statbotics EPA breakdowns averaged over each tier band. EPA shares credit among partners, so the best single autos were bigger than these averages.",
+   "actions": [
+    {
+     "id": "auto_pieces",
+     "label": "Pieces scored in auto",
+     "unit": "pieces",
+     "better": "high",
+     "rows": [
+      {
+       "game": "2016",
+       "tiers": {
+        "+2σ": {
+         "typ": 0.66
+        },
+        "+1σ": {
+         "typ": 0.2
+        },
+        "mean": {
+         "typ": 0.02
+        },
+        "-1σ": {
+         "typ": 0.01
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2016"
+       ],
+       "note": "Boulders. Most robots only crossed a defense in auto."
+      },
+      {
+       "game": "2022",
+       "tiers": {
+        "+2σ": {
+         "typ": 2.92
+        },
+        "+1σ": {
+         "typ": 1.98
+        },
+        "mean": {
+         "typ": 0.8
+        },
+        "-1σ": {
+         "typ": 0.4
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2022"
+       ],
+       "note": "Cargo. Best autos were 5-ball (e.g. 5406 [M])."
+      },
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "typ": 2.01
+        },
+        "+1σ": {
+         "typ": 1.46
+        },
+        "mean": {
+         "typ": 0.7
+        },
+        "-1σ": {
+         "typ": 0.38
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2023"
+       ],
+       "note": "Cones + cubes. 254 ran 2-3 piece side autos or 1-1.5 + engage from the center (research notes)."
+      },
+      {
+       "game": "2024",
+       "tiers": {
+        "+2σ": {
+         "typ": 2.65
+        },
+        "+1σ": {
+         "typ": 1.98
+        },
+        "mean": {
+         "typ": 0.84
+        },
+        "-1σ": {
+         "typ": 0.42
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2024"
+       ],
+       "note": "Notes = auto note points ÷ 5 (amp notes in auto, worth 2, are slightly undercounted). Best autos scored 4-6 notes."
+      },
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "typ": 3.04
+        },
+        "+1σ": {
+         "typ": 1.93
+        },
+        "mean": {
+         "typ": 0.3
+        },
+        "-1σ": {
+         "typ": 0.16
+        }
+       },
+       "tag": "E",
+       "src": [
+        "sb2025"
+       ],
+       "note": "Coral ≈ auto coral points ÷ 6.5 (a mix of L4 at 7 and L3 at 6). Best autos scored 3-4 L4 coral; the median robot often missed or didn't score its preload."
+      }
+     ]
+    },
+    {
+     "id": "auto_points",
+     "label": "Auto points (whole auto, incl. mobility/taxi)",
+     "unit": "pts",
+     "better": "high",
+     "rows": [
+      {
+       "game": "2017",
+       "tiers": {
+        "+2σ": {
+         "typ": 24.39
+        },
+        "+1σ": {
+         "typ": 13.33
+        },
+        "mean": {
+         "typ": 7.94
+        },
+        "-1σ": {
+         "typ": 5.88
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2017"
+       ],
+       "note": "Gear and fuel autos + mobility."
+      },
+      {
+       "game": "2018",
+       "tiers": {
+        "+2σ": {
+         "typ": 24.71
+        },
+        "+1σ": {
+         "typ": 22.31
+        },
+        "mean": {
+         "typ": 16.52
+        },
+        "-1σ": {
+         "typ": 14.68
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2018"
+       ],
+       "note": "Switch/scale cube + run. Elite robots took the scale in auto (2.2 auto scale-seconds per robot vs 0.1 for the mean)."
+      },
+      {
+       "game": "2026",
+       "tiers": {
+        "+2σ": {
+         "typ": 52.9
+        },
+        "+1σ": {
+         "typ": 36.1
+        },
+        "mean": {
+         "typ": 8.7
+        },
+        "-1σ": {
+         "typ": 3.9
+        }
+       },
+       "tag": "M",
+       "src": [
+        "m13"
+       ],
+       "note": "match13 xAuto (expected auto points), same percentile bands. Read it as a spread between levels; check the 2026 manual before converting to pieces."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cycle",
+   "label": "Whole cycle and match output",
+   "intro": "Per-robot pieces per match by tier band (auto + teleop unless noted), and the effective seconds per scored piece: about 120 s of usable teleop ÷ teleop pieces. Effective time includes defense, traffic, misses and idle time, so it is always slower than a clean cycle.",
+   "actions": [
+    {
+     "id": "pieces_match",
+     "label": "Pieces per match (one robot)",
+     "unit": "pieces",
+     "better": "high",
+     "rows": [
+      {
+       "game": "2016",
+       "tiers": {
+        "+2σ": {
+         "typ": 4.92
+        },
+        "+1σ": {
+         "typ": 3.44
+        },
+        "mean": {
+         "typ": 1.01
+        },
+        "-1σ": {
+         "typ": 0.39
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2016"
+       ],
+       "note": "Teleop boulders (high + low)."
+      },
+      {
+       "game": "2017",
+       "tiers": {
+        "+2σ": {
+         "typ": 4.2
+        },
+        "+1σ": {
+         "typ": 4.08
+        },
+        "mean": {
+         "typ": 2.1
+        },
+        "-1σ": {
+         "typ": 1.33
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2017"
+       ],
+       "note": "Gears. Top robots also shot about 25 high fuel per match; the median shot almost none."
+      },
+      {
+       "game": "2018",
+       "tiers": {
+        "+2σ": {
+         "typ": 2.13
+        },
+        "+1σ": {
+         "typ": 2.3
+        },
+        "mean": {
+         "typ": 1.69
+        },
+        "-1σ": {
+         "typ": 0.94
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2018"
+       ],
+       "note": "Vault cubes only: Statbotics scores 2018 by seconds of switch/scale ownership, not cubes. Elite robots held the scale for ~49 teleop seconds vs ~14 for the mean."
+      },
+      {
+       "game": "2019",
+       "tiers": {
+        "+2σ": {
+         "typ": 9.66
+        },
+        "+1σ": {
+         "typ": 6.72
+        },
+        "mean": {
+         "typ": 2.98
+        },
+        "-1σ": {
+         "typ": 1.69
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2019"
+       ],
+       "note": "Hatches + cargo, incl. sandstorm."
+      },
+      {
+       "game": "2022",
+       "tiers": {
+        "+2σ": {
+         "typ": 15.03
+        },
+        "+1σ": {
+         "typ": 9.87
+        },
+        "mean": {
+         "typ": 3.5
+        },
+        "-1σ": {
+         "typ": 1.5
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2022"
+       ],
+       "note": "Teleop cargo."
+      },
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "typ": 9.87
+        },
+        "+1σ": {
+         "typ": 7.74
+        },
+        "mean": {
+         "typ": 3.35
+        },
+        "-1σ": {
+         "typ": 2.14
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2023"
+       ],
+       "note": "Grid pieces incl. auto. Single-robot record at 2023 Champs was 17 (7157) [M]."
+      },
+      {
+       "game": "2024",
+       "tiers": {
+        "+2σ": {
+         "typ": 7.7,
+         "min": 6.5,
+         "max": 9.6
+        },
+        "+1σ": {
+         "typ": 6.1,
+         "min": 5.2,
+         "max": 7.6
+        },
+        "mean": {
+         "typ": 3.2,
+         "min": 2.8,
+         "max": 4.1
+        },
+        "-1σ": {
+         "typ": 1.6,
+         "min": 1.4,
+         "max": 2.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "sb2024"
+       ],
+       "note": "Teleop notes ≈ (teleop note points − 3 × amplified notes) ÷ 1.85 (an assumed speaker/amp mix). EPA splits amp-cycle credit across partners, so elite robots likely did more."
+      },
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "typ": 17.32
+        },
+        "+1σ": {
+         "typ": 11.8
+        },
+        "mean": {
+         "typ": 4.37
+        },
+        "-1σ": {
+         "typ": 2.31
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2025"
+       ],
+       "note": "Coral (L1-L4), incl. auto. Algae extra: about 2.5 net algae per match at +2σ, under 0.3 at the mean."
+      }
+     ]
+    },
+    {
+     "id": "sec_per_piece",
+     "label": "Effective seconds per scored teleop piece",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2022",
+       "tiers": {
+        "+2σ": {
+         "typ": 16.0
+        },
+        "+1σ": {
+         "typ": 24.3
+        },
+        "mean": {
+         "typ": 68.6
+        },
+        "-1σ": {
+         "typ": 160.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "sb2022"
+       ],
+       "note": "Per 2-cargo cycle (120 s ÷ (teleop cargo ÷ 2))."
+      },
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "typ": 15.3
+        },
+        "+1σ": {
+         "typ": 19.1
+        },
+        "mean": {
+         "typ": 45.3
+        },
+        "-1σ": {
+         "typ": 68.2
+        }
+       },
+       "tag": "E",
+       "src": [
+        "sb2023",
+        "research2023"
+       ],
+       "note": "Research notes put clean, undefended cycles at 10-12 / 14-16 / 18-22 s for the top three tiers; the rest is idle and defense."
+      },
+      {
+       "game": "2024",
+       "tiers": {
+        "+2σ": {
+         "typ": 15.7
+        },
+        "+1σ": {
+         "typ": 19.8
+        },
+        "mean": {
+         "typ": 36.9
+        },
+        "-1σ": {
+         "typ": 75.0
+        }
+       },
+       "tag": "E",
+       "src": [
+        "sb2024"
+       ],
+       "note": "Built on the estimated teleop note count above."
+      },
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "typ": 8.4
+        },
+        "+1σ": {
+         "typ": 12.2
+        },
+        "mean": {
+         "typ": 29.5
+        },
+        "-1σ": {
+         "typ": 55.8
+        }
+       },
+       "tag": "E",
+       "src": [
+        "sb2025"
+       ],
+       "note": "Coral only."
+      }
+     ]
+    },
+    {
+     "id": "cycle_clean",
+     "label": "Clean cycle, undefended (pickup → score → back)",
+     "unit": "s",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 8,
+         "typ": 11,
+         "max": 12
+        },
+        "+1σ": {
+         "min": 14,
+         "typ": 15,
+         "max": 16
+        },
+        "mean": {
+         "min": 18,
+         "typ": 20,
+         "max": 22
+        },
+        "-1σ": {
+         "min": 22,
+         "typ": 27,
+         "max": 35
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023",
+        "cd_7157"
+       ],
+       "note": "Research notes. The single-robot peak (17 pieces in a match) works out to about 8 s per cycle."
+      },
+      {
+       "game": "2024",
+       "tiers": {
+        "+2σ": {
+         "min": 2.5,
+         "typ": 5,
+         "max": 8
+        },
+        "+1σ": {
+         "min": 5,
+         "typ": 8,
+         "max": 10
+        },
+        "mean": {
+         "min": 10,
+         "typ": 14,
+         "max": 18
+        },
+        "-1σ": {
+         "min": 15,
+         "typ": 22,
+         "max": 30
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_short2024",
+        "cd_5414_2024"
+       ],
+       "note": "Short cycles near the speaker (≈2.5 s per note) to full-field source cycles (5414 aimed under 10 s)."
+      },
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "min": 5,
+         "typ": 6.5,
+         "max": 8
+        },
+        "+1σ": {
+         "min": 7,
+         "typ": 9,
+         "max": 11
+        },
+        "mean": {
+         "min": 12,
+         "typ": 16,
+         "max": 22
+        },
+        "-1σ": {
+         "min": 18,
+         "typ": 25,
+         "max": 35
+        }
+       },
+       "tag": "E",
+       "src": [
+        "cd_1540_2025",
+        "sb2025"
+       ],
+       "note": "1540 estimated about 19 cycles per match as the physical limit for 2025, which works out to roughly 6-7 s per cycle."
+      }
+     ]
+    },
+    {
+     "id": "idle_frac",
+     "label": "Share of teleop not cycling (defense, waiting, broken)",
+     "unit": "fraction",
+     "better": "low",
+     "rows": [
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "min": 0,
+         "typ": 0.02,
+         "max": 0.08
+        },
+        "+1σ": {
+         "min": 0.03,
+         "typ": 0.08,
+         "max": 0.15
+        },
+        "mean": {
+         "min": 0.1,
+         "typ": 0.2,
+         "max": 0.35
+        },
+        "-1σ": {
+         "min": 0.2,
+         "typ": 0.3,
+         "max": 0.5
+        }
+       },
+       "tag": "E",
+       "src": [
+        "research2023"
+       ],
+       "note": "From the research notes. Add ×1.3-1.4 to cycle time on defended trips, plus a dead/no-show rate of about 1% / 3% / 7% (higher for −1σ)."
+      }
+     ]
+    },
+    {
+     "id": "level_gap",
+     "label": "Level-of-play spread: teleop points per robot",
+     "unit": "pts",
+     "better": "high",
+     "rows": [
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "typ": 74.3
+        },
+        "+1σ": {
+         "typ": 56.5
+        },
+        "mean": {
+         "typ": 22.9
+        },
+        "-1σ": {
+         "typ": 12.5
+        }
+       },
+       "tag": "M",
+       "src": [
+        "sb2025"
+       ],
+       "note": "Statbotics total EPA minus auto coral points (roughly teleop + endgame)."
+      },
+      {
+       "game": "2026",
+       "tiers": {
+        "+2σ": {
+         "typ": 201.1
+        },
+        "+1σ": {
+         "typ": 133.9
+        },
+        "mean": {
+         "typ": 31.9
+        },
+        "-1σ": {
+         "typ": 9.3
+        }
+       },
+       "tag": "M",
+       "src": [
+        "m13"
+       ],
+       "note": "match13 xTele. The elite-to-mean ratio is about 6×, against about 3-4× in 2023-2025: this year's high-volume scoring spreads the field out more."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
