@@ -1,376 +1,376 @@
 {
-  "id": "2023-cones",
-  "name": "2023 Charged Up (cones only)",
-  "notes": "Simplified: cones only, one robot, no defense or coopertition. Field coordinates in feet from our alliance wall (x) and the scoring-table side (y). Supercharging: once every cone node is filled (cones only can't fill cube nodes), each extra cone scores 3 in teleop.",
-  "match": {
-    "length": 150,
-    "auto": 15
+ "id": "2023-cones",
+ "name": "2023 Charged Up (cones only)",
+ "notes": "Simplified: cones only, one robot, no defense or coopertition. Field coordinates in feet from our alliance wall (x) and the scoring-table side (y). Supercharging: once every cone node is filled (cones only can't fill cube nodes), each extra cone scores 3 in teleop.",
+ "match": {
+  "length": 150,
+  "auto": 15
+ },
+ "field": {
+  "length": 54.3,
+  "width": 26.3
+ },
+ "community": {
+  "maxX": 16
+ },
+ "zones": {
+  "start": {
+   "x": 6.0,
+   "y": 13.0,
+   "label": "Starting spot (community)"
   },
-  "field": {
-    "length": 54.3,
-    "width": 26.3
+  "grid": {
+   "x": 4.5,
+   "y": 13.0,
+   "label": "Grid"
   },
-  "community": {
-    "maxX": 16
+  "charge": {
+   "x": 12.9,
+   "y": 13.0,
+   "label": "Charge station"
   },
-  "zones": {
-    "start": {
-      "x": 6.0,
-      "y": 13.0,
-      "label": "Starting spot (community)"
-    },
-    "grid": {
-      "x": 4.5,
-      "y": 13.0,
-      "label": "Grid"
-    },
-    "charge": {
-      "x": 12.9,
-      "y": 13.0,
-      "label": "Charge station"
-    },
-    "staged": {
-      "x": 23.4,
-      "y": 9.0,
-      "label": "Staged cones (mid-field)"
-    },
-    "lz_floor": {
-      "x": 47.0,
-      "y": 21.0,
-      "label": "Loading zone floor"
-    },
-    "dbl_sub": {
-      "x": 51.5,
-      "y": 22.5,
-      "label": "Double substation"
-    },
-    "sgl_sub": {
-      "x": 44.0,
-      "y": 24.5,
-      "label": "Single substation"
-    }
+  "staged": {
+   "x": 23.4,
+   "y": 9.0,
+   "label": "Staged cones (mid-field)"
   },
-  "tiers": [
-    {
-      "id": "+2σ",
-      "label": "+2σ",
-      "desc": "elite",
-      "level": "Einstein Level"
-    },
-    {
-      "id": "+1σ",
-      "label": "+1σ",
-      "desc": "strong",
-      "level": "Playoff Level"
-    },
-    {
-      "id": "mean",
-      "label": "Mean",
-      "desc": "typical",
-      "level": "Qualification Level"
-    },
-    {
-      "id": "-1σ",
-      "label": "−1σ",
-      "desc": "struggling",
-      "level": "Bottom of Quals"
-    }
-  ],
-  "timeClasses": {
-    "drive": {
-      "label": "Drive only"
-    },
-    "intake_floor": {
-      "label": "Staged cone pickup (upright, mid-field)"
-    },
-    "intake_tipped": {
-      "label": "Tipped cone pickup (loading-zone floor)"
-    },
-    "intake_shelf": {
-      "label": "Shelf intake (double substation)"
-    },
-    "intake_chute": {
-      "label": "Chute intake (single substation)"
-    },
-    "place_high": {
-      "label": "Place cone high"
-    },
-    "place_mid": {
-      "label": "Place cone mid"
-    },
-    "place_low": {
-      "label": "Place cone low (hybrid)"
-    },
-    "balance": {
-      "label": "Dock and engage"
-    },
-    "park": {
-      "label": "Park"
-    }
+  "lz_floor": {
+   "x": 47.0,
+   "y": 21.0,
+   "label": "Loading zone floor"
   },
-  "actions": [
-    {
-      "id": "mobility",
-      "label": "Leave the community",
-      "group": "Auto",
-      "type": "auto",
-      "zone": "staged",
-      "timeClass": "drive",
-      "points": 3
-    },
-    {
-      "id": "balance_auto",
-      "label": "Dock and engage in auto",
-      "group": "Auto",
-      "type": "auto",
-      "zone": "charge",
-      "timeClass": "balance",
-      "points": {
-        "ok": 12,
-        "fail": 8
-      }
-    },
-    {
-      "id": "pickup_staged",
-      "label": "Pick up a staged cone",
-      "group": "Pickups",
-      "type": "pickup",
-      "zone": "staged",
-      "timeClass": "intake_floor",
-      "capacity": 4
-    },
-    {
-      "id": "pickup_dbl",
-      "label": "Pick up a cone from the double substation shelf",
-      "group": "Pickups",
-      "type": "pickup",
-      "zone": "dbl_sub",
-      "timeClass": "intake_shelf"
-    },
-    {
-      "id": "pickup_sgl",
-      "label": "Pick up a cone from the single substation chute",
-      "group": "Pickups",
-      "type": "pickup",
-      "zone": "sgl_sub",
-      "timeClass": "intake_chute"
-    },
-    {
-      "id": "pickup_floor",
-      "label": "Pick up a tipped cone from the loading zone floor",
-      "group": "Pickups",
-      "type": "pickup",
-      "zone": "lz_floor",
-      "timeClass": "intake_tipped"
-    },
-    {
-      "id": "score_high",
-      "label": "Place a cone on a high node",
-      "group": "Scoring",
-      "type": "score",
-      "zone": "grid",
-      "timeClass": "place_high",
-      "node": "high",
-      "capacity": 6,
-      "points": {
-        "auto": 6,
-        "teleop": 5
-      }
-    },
-    {
-      "id": "score_mid",
-      "label": "Place a cone on a mid node",
-      "group": "Scoring",
-      "type": "score",
-      "zone": "grid",
-      "timeClass": "place_mid",
-      "node": "mid",
-      "capacity": 6,
-      "points": {
-        "auto": 4,
-        "teleop": 3
-      }
-    },
-    {
-      "id": "score_low",
-      "label": "Place a cone on a hybrid node",
-      "group": "Scoring",
-      "type": "score",
-      "zone": "grid",
-      "timeClass": "place_low",
-      "node": "low",
-      "capacity": 9,
-      "points": {
-        "auto": 3,
-        "teleop": 2
-      },
-      "link": true
-    },
-    {
-      "id": "score_super",
-      "label": "Supercharge: place a cone on a node that's already filled",
-      "group": "Scoring",
-      "type": "score",
-      "zone": "grid",
-      "timeClass": "place_low",
-      "node": "super",
-      "points": {
-        "auto": 0,
-        "teleop": 3
-      },
-      "requiresFull": true,
-      "note": "Teleop only, once the grid is full. Cones only can't fill the cube nodes, so 'full' here means every cone node."
-    },
-    {
-      "id": "balance_end",
-      "label": "Dock and engage in the endgame",
-      "group": "Endgame",
-      "type": "endgame",
-      "zone": "charge",
-      "timeClass": "balance",
-      "points": {
-        "ok": 10,
-        "fail": 6
-      }
-    },
-    {
-      "id": "park",
-      "label": "Park in the community",
-      "group": "Endgame",
-      "type": "endgame",
-      "zone": "charge",
-      "timeClass": "park",
-      "points": {
-        "ok": 2,
-        "fail": 2
-      }
-    }
-  ],
-  "links": {
-    "node": "low",
-    "size": 3,
-    "points": 5,
-    "note": "Cones only: cube nodes split the mid and high rows, so only the hybrid row can link.",
-    "credit": 0.4,
-    "creditNote": "A hybrid cone only completes a link when partners leave room: in the 3v3 sim the hybrid row is already full in about 59% of alliance-matches. Plans and points-per-second count 40% of the link share (5/3 × 0.4 ≈ 0.67 pts per hybrid cone). Actual match points still pay the full 5 per finished link."
+  "dbl_sub": {
+   "x": 51.5,
+   "y": 22.5,
+   "label": "Double substation"
   },
-  "archetypes": [
-    {
-      "id": "high_balance",
-      "name": "High cone + balance",
-      "notes": "Elevator or arm to the high node, floor and shelf intake, balances.",
-      "mechanisms": [
-        "Swerve",
-        "Elevator",
-        "Wrist",
-        "Claw",
-        "Floor intake"
-      ],
-      "dof": 5,
-      "can": [
-        "mobility",
-        "balance_auto",
-        "pickup_staged",
-        "pickup_dbl",
-        "pickup_sgl",
-        "pickup_floor",
-        "score_high",
-        "score_mid",
-        "score_low",
-        "score_super",
-        "balance_end",
-        "park"
-      ]
-    },
-    {
-      "id": "high_shelf",
-      "name": "High cone, shelf only",
-      "notes": "Reaches high but only takes cones from the substations (no floor intake).",
-      "mechanisms": [
-        "Swerve",
-        "Elevator",
-        "Claw"
-      ],
-      "dof": 3,
-      "can": [
-        "mobility",
-        "balance_auto",
-        "pickup_dbl",
-        "pickup_sgl",
-        "score_high",
-        "score_mid",
-        "score_low",
-        "score_super",
-        "balance_end",
-        "park"
-      ]
-    },
-    {
-      "id": "high_no_balance",
-      "name": "High cone, no balance",
-      "notes": "Same scorer as High cone + balance, but skips the charge station and parks.",
-      "mechanisms": [
-        "Swerve",
-        "Elevator",
-        "Wrist",
-        "Claw",
-        "Floor intake"
-      ],
-      "dof": 5,
-      "can": [
-        "mobility",
-        "pickup_staged",
-        "pickup_dbl",
-        "pickup_sgl",
-        "pickup_floor",
-        "score_high",
-        "score_mid",
-        "score_low",
-        "score_super",
-        "park"
-      ]
-    },
-    {
-      "id": "mid_balance",
-      "name": "Mid-only arm + balance",
-      "notes": "Short single-joint arm: mid and low nodes, shelf and chute intake.",
-      "mechanisms": [
-        "Tank drive",
-        "Arm",
-        "Claw"
-      ],
-      "dof": 2,
-      "can": [
-        "mobility",
-        "balance_auto",
-        "pickup_dbl",
-        "pickup_sgl",
-        "score_mid",
-        "score_low",
-        "score_super",
-        "balance_end",
-        "park"
-      ]
-    },
-    {
-      "id": "floor_low",
-      "name": "Floor-intake hybrid bot",
-      "notes": "Ground intake that spits cones into the hybrid row only. Simple and fast.",
-      "mechanisms": [
-        "Tank drive",
-        "Floor intake"
-      ],
-      "dof": 2,
-      "can": [
-        "mobility",
-        "balance_auto",
-        "pickup_staged",
-        "pickup_floor",
-        "score_low",
-        "score_super",
-        "balance_end",
-        "park"
-      ]
-    }
-  ]
+  "sgl_sub": {
+   "x": 44.0,
+   "y": 24.5,
+   "label": "Single substation"
+  }
+ },
+ "tiers": [
+  {
+   "id": "+2σ",
+   "label": "+2σ",
+   "desc": "elite",
+   "level": "Championship contender, 97.7th pct"
+  },
+  {
+   "id": "+1σ",
+   "label": "+1σ",
+   "desc": "strong",
+   "level": "Playoff pick, 84th pct"
+  },
+  {
+   "id": "mean",
+   "label": "Mean",
+   "desc": "typical",
+   "level": "Qualification level, 50th pct"
+  },
+  {
+   "id": "-1σ",
+   "label": "−1σ",
+   "desc": "struggling",
+   "level": "Bottom of quals, 16th pct"
+  }
+ ],
+ "timeClasses": {
+  "drive": {
+   "label": "Drive only"
+  },
+  "intake_floor": {
+   "label": "Staged cone pickup (upright, mid-field)"
+  },
+  "intake_tipped": {
+   "label": "Tipped cone pickup (loading-zone floor)"
+  },
+  "intake_shelf": {
+   "label": "Shelf intake (double substation)"
+  },
+  "intake_chute": {
+   "label": "Chute intake (single substation)"
+  },
+  "place_high": {
+   "label": "Place cone high"
+  },
+  "place_mid": {
+   "label": "Place cone mid"
+  },
+  "place_low": {
+   "label": "Place cone low (hybrid)"
+  },
+  "balance": {
+   "label": "Dock and engage"
+  },
+  "park": {
+   "label": "Park"
+  }
+ },
+ "actions": [
+  {
+   "id": "mobility",
+   "label": "Leave the community",
+   "group": "Auto",
+   "type": "auto",
+   "zone": "staged",
+   "timeClass": "drive",
+   "points": 3
+  },
+  {
+   "id": "balance_auto",
+   "label": "Dock and engage in auto",
+   "group": "Auto",
+   "type": "auto",
+   "zone": "charge",
+   "timeClass": "balance",
+   "points": {
+    "ok": 12,
+    "fail": 8
+   }
+  },
+  {
+   "id": "pickup_staged",
+   "label": "Pick up a staged cone",
+   "group": "Pickups",
+   "type": "pickup",
+   "zone": "staged",
+   "timeClass": "intake_floor",
+   "capacity": 4
+  },
+  {
+   "id": "pickup_dbl",
+   "label": "Pick up a cone from the double substation shelf",
+   "group": "Pickups",
+   "type": "pickup",
+   "zone": "dbl_sub",
+   "timeClass": "intake_shelf"
+  },
+  {
+   "id": "pickup_sgl",
+   "label": "Pick up a cone from the single substation chute",
+   "group": "Pickups",
+   "type": "pickup",
+   "zone": "sgl_sub",
+   "timeClass": "intake_chute"
+  },
+  {
+   "id": "pickup_floor",
+   "label": "Pick up a tipped cone from the loading zone floor",
+   "group": "Pickups",
+   "type": "pickup",
+   "zone": "lz_floor",
+   "timeClass": "intake_tipped"
+  },
+  {
+   "id": "score_high",
+   "label": "Place a cone on a high node",
+   "group": "Scoring",
+   "type": "score",
+   "zone": "grid",
+   "timeClass": "place_high",
+   "node": "high",
+   "capacity": 6,
+   "points": {
+    "auto": 6,
+    "teleop": 5
+   }
+  },
+  {
+   "id": "score_mid",
+   "label": "Place a cone on a mid node",
+   "group": "Scoring",
+   "type": "score",
+   "zone": "grid",
+   "timeClass": "place_mid",
+   "node": "mid",
+   "capacity": 6,
+   "points": {
+    "auto": 4,
+    "teleop": 3
+   }
+  },
+  {
+   "id": "score_low",
+   "label": "Place a cone on a hybrid node",
+   "group": "Scoring",
+   "type": "score",
+   "zone": "grid",
+   "timeClass": "place_low",
+   "node": "low",
+   "capacity": 9,
+   "points": {
+    "auto": 3,
+    "teleop": 2
+   },
+   "link": true
+  },
+  {
+   "id": "score_super",
+   "label": "Supercharge: place a cone on a node that's already filled",
+   "group": "Scoring",
+   "type": "score",
+   "zone": "grid",
+   "timeClass": "place_low",
+   "node": "super",
+   "points": {
+    "auto": 0,
+    "teleop": 3
+   },
+   "requiresFull": true,
+   "note": "Teleop only, once the grid is full. Cones only can't fill the cube nodes, so 'full' here means every cone node."
+  },
+  {
+   "id": "balance_end",
+   "label": "Dock and engage in the endgame",
+   "group": "Endgame",
+   "type": "endgame",
+   "zone": "charge",
+   "timeClass": "balance",
+   "points": {
+    "ok": 10,
+    "fail": 6
+   }
+  },
+  {
+   "id": "park",
+   "label": "Park in the community",
+   "group": "Endgame",
+   "type": "endgame",
+   "zone": "charge",
+   "timeClass": "park",
+   "points": {
+    "ok": 2,
+    "fail": 2
+   }
+  }
+ ],
+ "links": {
+  "node": "low",
+  "size": 3,
+  "points": 5,
+  "note": "Cones only: cube nodes split the mid and high rows, so only the hybrid row can link.",
+  "credit": 0.4,
+  "creditNote": "A hybrid cone only completes a link when partners leave room: in the 3v3 sim the hybrid row is already full in about 59% of alliance-matches. Plans and points-per-second count 40% of the link share (5/3 × 0.4 ≈ 0.67 pts per hybrid cone). Actual match points still pay the full 5 per finished link."
+ },
+ "archetypes": [
+  {
+   "id": "high_balance",
+   "name": "High cone + balance",
+   "notes": "Elevator or arm to the high node, floor and shelf intake, balances.",
+   "mechanisms": [
+    "Swerve",
+    "Elevator",
+    "Wrist",
+    "Claw",
+    "Floor intake"
+   ],
+   "dof": 5,
+   "can": [
+    "mobility",
+    "balance_auto",
+    "pickup_staged",
+    "pickup_dbl",
+    "pickup_sgl",
+    "pickup_floor",
+    "score_high",
+    "score_mid",
+    "score_low",
+    "score_super",
+    "balance_end",
+    "park"
+   ]
+  },
+  {
+   "id": "high_shelf",
+   "name": "High cone, shelf only",
+   "notes": "Reaches high but only takes cones from the substations (no floor intake).",
+   "mechanisms": [
+    "Swerve",
+    "Elevator",
+    "Claw"
+   ],
+   "dof": 3,
+   "can": [
+    "mobility",
+    "balance_auto",
+    "pickup_dbl",
+    "pickup_sgl",
+    "score_high",
+    "score_mid",
+    "score_low",
+    "score_super",
+    "balance_end",
+    "park"
+   ]
+  },
+  {
+   "id": "high_no_balance",
+   "name": "High cone, no balance",
+   "notes": "Same scorer as High cone + balance, but skips the charge station and parks.",
+   "mechanisms": [
+    "Swerve",
+    "Elevator",
+    "Wrist",
+    "Claw",
+    "Floor intake"
+   ],
+   "dof": 5,
+   "can": [
+    "mobility",
+    "pickup_staged",
+    "pickup_dbl",
+    "pickup_sgl",
+    "pickup_floor",
+    "score_high",
+    "score_mid",
+    "score_low",
+    "score_super",
+    "park"
+   ]
+  },
+  {
+   "id": "mid_balance",
+   "name": "Mid-only arm + balance",
+   "notes": "Short single-joint arm: mid and low nodes, shelf and chute intake.",
+   "mechanisms": [
+    "Tank drive",
+    "Arm",
+    "Claw"
+   ],
+   "dof": 2,
+   "can": [
+    "mobility",
+    "balance_auto",
+    "pickup_dbl",
+    "pickup_sgl",
+    "score_mid",
+    "score_low",
+    "score_super",
+    "balance_end",
+    "park"
+   ]
+  },
+  {
+   "id": "floor_low",
+   "name": "Floor-intake hybrid bot",
+   "notes": "Ground intake that spits cones into the hybrid row only. Simple and fast.",
+   "mechanisms": [
+    "Tank drive",
+    "Floor intake"
+   ],
+   "dof": 2,
+   "can": [
+    "mobility",
+    "balance_auto",
+    "pickup_staged",
+    "pickup_floor",
+    "score_low",
+    "score_super",
+    "balance_end",
+    "park"
+   ]
+  }
+ ]
 }

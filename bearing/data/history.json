@@ -6,76 +6,44 @@
   {
    "id": "+2σ",
    "label": "+2σ",
-   "short": "Einstein",
-   "level": "Einstein / world-class",
-   "band": "top 1% of season EPA (99th-100th pct)"
+   "short": "Top 2%",
+   "level": "Championship contender (about 85 teams a season)",
+   "band": "97.7th pct (z = +2)"
   },
   {
    "id": "+1σ",
    "label": "+1σ",
-   "short": "Playoff",
-   "level": "Playoff / strong district",
-   "band": "93rd-97th pct"
+   "short": "Top 16%",
+   "level": "Playoff alliance pick / strong district",
+   "band": "84th pct (z = +1)"
   },
   {
    "id": "mean",
    "label": "Mean",
    "short": "Typical",
    "level": "Typical qualification robot",
-   "band": "45th-55th pct"
+   "band": "50th pct (z = 0)"
   },
   {
    "id": "-1σ",
    "label": "−1σ",
    "short": "Struggling",
    "level": "Struggling",
-   "band": "14th-18th pct"
+   "band": "16th pct (z = −1)"
   }
  ],
- "tierNote": "Bands follow research-2023.md (254 ≈ top 0.5%, 687 ≈ 96th, 702 ≈ 48th), not a strict normal curve (which would put +1σ at the 84th and +2σ at the 97.7th percentile).",
+ "tierNote": "Tiers are true normal-curve bands: +2σ is the 97.7th percentile, +1σ the 84th, Mean the 50th and −1σ the 16th. match13 rows are read at exactly those percentiles. Estimated rows were first set against older, higher bands (top 1% and 95th) and were moved to true σ by interpolating between them, so treat them as ±1 tier.",
  "tags": {
-  "M": "Measured / sourced: a team report, Statbotics or match13 data. Click the source.",
+  "M": "Measured / sourced: a team report or match13 data. Click the source.",
   "E": "Estimated: physics, the 2023 calibration or our judgement. The note says how."
  },
  "sources": {
-  "sb2016": {
-   "title": "Statbotics v3 team_years, 2016 (EPA breakdown, tier bands computed by us)",
-   "url": "https://api.statbotics.io/v3/team_years?year=2016&limit=1000"
-  },
-  "sb2017": {
-   "title": "Statbotics v3 team_years, 2017 (EPA breakdown, tier bands computed by us)",
-   "url": "https://api.statbotics.io/v3/team_years?year=2017&limit=1000"
-  },
-  "sb2018": {
-   "title": "Statbotics v3 team_years, 2018 (EPA breakdown, tier bands computed by us)",
-   "url": "https://api.statbotics.io/v3/team_years?year=2018&limit=1000"
-  },
-  "sb2019": {
-   "title": "Statbotics v3 team_years, 2019 (EPA breakdown, tier bands computed by us)",
-   "url": "https://api.statbotics.io/v3/team_years?year=2019&limit=1000"
-  },
-  "sb2022": {
-   "title": "Statbotics v3 team_years, 2022 (EPA breakdown, tier bands computed by us)",
-   "url": "https://api.statbotics.io/v3/team_years?year=2022&limit=1000"
-  },
-  "sb2023": {
-   "title": "Statbotics v3 team_years, 2023 (EPA breakdown, tier bands computed by us)",
-   "url": "https://api.statbotics.io/v3/team_years?year=2023&limit=1000"
-  },
-  "sb2024": {
-   "title": "Statbotics v3 team_years, 2024 (EPA breakdown, tier bands computed by us)",
-   "url": "https://api.statbotics.io/v3/team_years?year=2024&limit=1000"
-  },
-  "sb2025": {
-   "title": "Statbotics v3 team_years, 2025 (EPA breakdown, tier bands computed by us)",
-   "url": "https://api.statbotics.io/v3/team_years?year=2025&limit=1000"
-  },
   "m13": {
-   "title": "match13 2026 team xP export (local m13_teams.csv, 3,726 teams)",
+   "title": "match13 2026 team export (m13_teams.csv, 3,727 teams)",
    "url": "https://match13.com/teams"
   },
   "research2023": {
-   "title": "BEARing 2023 research notes (Statbotics + Chief Delphi)",
+   "title": "BEARing 2023 research notes",
    "url": "data/research-2023.md"
   },
   "drivejs": {
@@ -192,14 +160,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 4.6,
-         "typ": 5.0,
-         "max": 5.6
+         "min": 5.0,
+         "typ": 5.4,
+         "max": 6.1
         },
         "+1σ": {
-         "min": 5.3,
-         "typ": 5.7,
-         "max": 6.4
+         "min": 5.7,
+         "typ": 6.2,
+         "max": 7.0
         },
         "mean": {
          "min": 6.2,
@@ -223,14 +191,14 @@
        "game": "any",
        "tiers": {
         "+2σ": {
-         "min": 4.4,
-         "typ": 4.9,
-         "max": 5.4
+         "min": 4.7,
+         "typ": 5.2,
+         "max": 5.7
         },
         "+1σ": {
-         "min": 4.9,
-         "typ": 5.3,
-         "max": 5.9
+         "min": 5.1,
+         "typ": 5.6,
+         "max": 6.3
         },
         "mean": {
          "min": 5.3,
@@ -263,14 +231,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 2.7,
-         "typ": 3.0,
-         "max": 3.4
+         "min": 3.0,
+         "typ": 3.2,
+         "max": 3.7
         },
         "+1σ": {
-         "min": 3.1,
-         "typ": 3.4,
-         "max": 3.9
+         "min": 3.3,
+         "typ": 3.6,
+         "max": 4.2
         },
         "mean": {
          "min": 3.7,
@@ -302,14 +270,14 @@
        "game": "2018",
        "tiers": {
         "+2σ": {
-         "min": 16,
-         "typ": 18.3,
-         "max": 19
+         "min": 14.8,
+         "typ": 16.9,
+         "max": 18.4
         },
         "+1σ": {
-         "min": 14,
-         "typ": 16,
-         "max": 18
+         "min": 12.8,
+         "typ": 14.8,
+         "max": 16.8
         },
         "mean": {
          "min": 11,
@@ -332,14 +300,14 @@
        "game": "2022–23",
        "tiers": {
         "+2σ": {
-         "min": 15,
-         "typ": 16.3,
-         "max": 18
+         "min": 14.4,
+         "typ": 15.8,
+         "max": 17.4
         },
         "+1σ": {
-         "min": 14,
-         "typ": 15.5,
-         "max": 17
+         "min": 13.2,
+         "typ": 14.9,
+         "max": 16.6
         },
         "mean": {
          "min": 12,
@@ -362,14 +330,14 @@
        "game": "2024–25",
        "tiers": {
         "+2σ": {
-         "min": 16,
-         "typ": 17,
-         "max": 19
+         "min": 15.4,
+         "typ": 16.7,
+         "max": 18.4
         },
         "+1σ": {
-         "min": 15,
-         "typ": 16.5,
-         "max": 18
+         "min": 14.2,
+         "typ": 15.9,
+         "max": 17.4
         },
         "mean": {
          "min": 13,
@@ -400,14 +368,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 12,
-         "typ": 14,
-         "max": 16
+         "min": 10.8,
+         "typ": 12.1,
+         "max": 14.1
         },
         "+1σ": {
-         "min": 10,
-         "typ": 11,
-         "max": 13
+         "min": 8.4,
+         "typ": 9.8,
+         "max": 11.8
         },
         "mean": {
          "min": 6,
@@ -439,14 +407,14 @@
        "game": "any",
        "tiers": {
         "+2σ": {
-         "min": 0,
-         "typ": 0.05,
-         "max": 0.25
+         "min": 0.03,
+         "typ": 0.14,
+         "max": 0.34
         },
         "+1σ": {
-         "min": 0.05,
-         "typ": 0.2,
-         "max": 0.4
+         "min": 0.15,
+         "typ": 0.32,
+         "max": 0.56
         },
         "mean": {
          "min": 0.3,
@@ -506,14 +474,14 @@
        "game": "2025",
        "tiers": {
         "+2σ": {
-         "min": 0.4,
-         "typ": 0.5,
-         "max": 0.6
+         "min": 0.52,
+         "typ": 0.69,
+         "max": 0.79
         },
         "+1σ": {
-         "min": 0.6,
-         "typ": 0.8,
-         "max": 0.9
+         "min": 0.72,
+         "typ": 0.88,
+         "max": 1.1
         },
         "mean": {
          "min": 0.9,
@@ -559,14 +527,14 @@
        "game": "any",
        "tiers": {
         "+2σ": {
-         "min": 0.2,
-         "typ": 0.3,
-         "max": 0.4
+         "min": 0.26,
+         "typ": 0.36,
+         "max": 0.52
         },
         "+1σ": {
-         "min": 0.3,
-         "typ": 0.4,
-         "max": 0.6
+         "min": 0.38,
+         "typ": 0.52,
+         "max": 0.76
         },
         "mean": {
          "min": 0.5,
@@ -597,14 +565,14 @@
        "game": "any",
        "tiers": {
         "+2σ": {
-         "min": 0.3,
-         "typ": 0.4,
-         "max": 0.6
+         "min": 0.42,
+         "typ": 0.52,
+         "max": 0.72
         },
         "+1σ": {
-         "min": 0.5,
-         "typ": 0.6,
-         "max": 0.8
+         "min": 0.58,
+         "typ": 0.72,
+         "max": 0.96
         },
         "mean": {
          "min": 0.7,
@@ -633,14 +601,14 @@
        "game": "any",
        "tiers": {
         "+2σ": {
-         "min": 0.2,
-         "typ": 0.3,
-         "max": 0.45
+         "min": 0.26,
+         "typ": 0.39,
+         "max": 0.6
         },
         "+1σ": {
-         "min": 0.3,
-         "typ": 0.45,
-         "max": 0.7
+         "min": 0.38,
+         "typ": 0.59,
+         "max": 0.9
         },
         "mean": {
          "min": 0.5,
@@ -673,14 +641,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 1.3,
-         "typ": 1.7,
-         "max": 2.3
+         "min": 1.9,
+         "typ": 2.6,
+         "max": 3.5
         },
         "+1σ": {
-         "min": 2.3,
-         "typ": 3.1,
-         "max": 4.2
+         "min": 3.0,
+         "typ": 4.1,
+         "max": 5.5
         },
         "mean": {
          "min": 4.2,
@@ -704,14 +672,14 @@
        "game": "2025",
        "tiers": {
         "+2σ": {
-         "min": 0.8,
-         "typ": 1.1,
-         "max": 1.6
+         "min": 1.1,
+         "typ": 1.5,
+         "max": 2.2
         },
         "+1σ": {
-         "min": 1.2,
-         "typ": 1.7,
-         "max": 2.5
+         "min": 1.5,
+         "typ": 2.2,
+         "max": 3.3
         },
         "mean": {
          "min": 2.0,
@@ -743,14 +711,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 0.8,
-         "typ": 1.0,
-         "max": 1.4
+         "min": 1.2,
+         "typ": 1.5,
+         "max": 2.1
         },
         "+1σ": {
-         "min": 1.4,
-         "typ": 1.8,
-         "max": 2.5
+         "min": 1.8,
+         "typ": 2.4,
+         "max": 3.3
         },
         "mean": {
          "min": 2.5,
@@ -782,14 +750,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 0.45,
-         "typ": 0.6,
-         "max": 0.8
+         "min": 0.67,
+         "typ": 0.91,
+         "max": 1.2
         },
         "+1σ": {
-         "min": 0.8,
-         "typ": 1.1,
-         "max": 1.5
+         "min": 1.1,
+         "typ": 1.4,
+         "max": 2.0
         },
         "mean": {
          "min": 1.5,
@@ -812,14 +780,14 @@
        "game": "2025",
        "tiers": {
         "+2σ": {
-         "min": 0.3,
-         "typ": 0.5,
-         "max": 0.8
+         "min": 0.42,
+         "typ": 0.62,
+         "max": 0.92
         },
         "+1σ": {
-         "min": 0.5,
-         "typ": 0.7,
-         "max": 1.0
+         "min": 0.62,
+         "typ": 0.9,
+         "max": 1.4
         },
         "mean": {
          "min": 0.8,
@@ -856,14 +824,14 @@
        "game": "2022/2024",
        "tiers": {
         "+2σ": {
-         "min": 0.15,
-         "typ": 0.3,
-         "max": 0.5
+         "min": 0.24,
+         "typ": 0.42,
+         "max": 0.69
         },
         "+1σ": {
-         "min": 0.3,
-         "typ": 0.5,
-         "max": 0.8
+         "min": 0.42,
+         "typ": 0.7,
+         "max": 1.1
         },
         "mean": {
          "min": 0.6,
@@ -895,14 +863,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 0.8,
-         "typ": 1.0,
-         "max": 1.4
+         "min": 1.2,
+         "typ": 1.5,
+         "max": 2.1
         },
         "+1σ": {
-         "min": 1.4,
-         "typ": 1.8,
-         "max": 2.5
+         "min": 1.8,
+         "typ": 2.4,
+         "max": 3.3
         },
         "mean": {
          "min": 2.5,
@@ -934,14 +902,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 1.5,
-         "typ": 2.0,
-         "max": 3.0
+         "min": 2.2,
+         "typ": 3.0,
+         "max": 4.2
         },
         "+1σ": {
-         "min": 2.7,
-         "typ": 3.6,
-         "max": 5.0
+         "min": 3.6,
+         "typ": 4.8,
+         "max": 6.6
         },
         "mean": {
          "min": 5.0,
@@ -974,14 +942,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 0.8,
-         "typ": 1.0,
-         "max": 1.3
+         "min": 1.2,
+         "typ": 1.5,
+         "max": 2.0
         },
         "+1σ": {
-         "min": 1.4,
-         "typ": 1.8,
-         "max": 2.4
+         "min": 1.8,
+         "typ": 2.4,
+         "max": 3.2
         },
         "mean": {
          "min": 2.5,
@@ -1014,14 +982,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 1.4,
-         "typ": 1.8,
-         "max": 2.5
+         "min": 2.0,
+         "typ": 2.7,
+         "max": 3.7
         },
         "+1σ": {
-         "min": 2.4,
-         "typ": 3.2,
-         "max": 4.5
+         "min": 3.2,
+         "typ": 4.3,
+         "max": 5.9
         },
         "mean": {
          "min": 4.5,
@@ -1044,14 +1012,14 @@
        "game": "2025",
        "tiers": {
         "+2σ": {
-         "min": 0.3,
-         "typ": 0.5,
-         "max": 0.8
+         "min": 0.42,
+         "typ": 0.69,
+         "max": 1.1
         },
         "+1σ": {
-         "min": 0.5,
-         "typ": 0.8,
-         "max": 1.2
+         "min": 0.7,
+         "typ": 1.1,
+         "max": 1.7
         },
         "mean": {
          "min": 1.0,
@@ -1080,14 +1048,14 @@
        "game": "any",
        "tiers": {
         "+2σ": {
-         "min": 0.1,
-         "typ": 0.2,
-         "max": 0.4
+         "min": 0.16,
+         "typ": 0.32,
+         "max": 0.52
         },
         "+1σ": {
-         "min": 0.2,
-         "typ": 0.4,
-         "max": 0.6
+         "min": 0.28,
+         "typ": 0.52,
+         "max": 0.84
         },
         "mean": {
          "min": 0.4,
@@ -1123,14 +1091,14 @@
        "game": "any",
        "tiers": {
         "+2σ": {
-         "min": 0.5,
-         "typ": 0.8,
-         "max": 1.3
+         "min": 0.69,
+         "typ": 1.1,
+         "max": 1.7
         },
         "+1σ": {
-         "min": 0.8,
-         "typ": 1.3,
-         "max": 2.0
+         "min": 1.1,
+         "typ": 1.8,
+         "max": 2.8
         },
         "mean": {
          "min": 1.5,
@@ -1162,14 +1130,14 @@
        "game": "2023+",
        "tiers": {
         "+2σ": {
-         "min": 0.4,
-         "typ": 0.6,
-         "max": 1.0
+         "min": 0.46,
+         "typ": 0.72,
+         "max": 1.1
         },
         "+1σ": {
-         "min": 0.5,
-         "typ": 0.8,
-         "max": 1.2
+         "min": 0.62,
+         "typ": 0.96,
+         "max": 1.5
         },
         "mean": {
          "min": 0.8,
@@ -1198,14 +1166,14 @@
        "game": "2022",
        "tiers": {
         "+2σ": {
-         "min": 0.5,
-         "typ": 0.8,
-         "max": 1.2
+         "min": 0.69,
+         "typ": 1.1,
+         "max": 1.6
         },
         "+1σ": {
-         "min": 0.8,
-         "typ": 1.2,
-         "max": 1.8
+         "min": 1.1,
+         "typ": 1.7,
+         "max": 2.7
         },
         "mean": {
          "min": 1.5,
@@ -1226,14 +1194,14 @@
        "game": "2024",
        "tiers": {
         "+2σ": {
-         "min": 0.2,
-         "typ": 0.4,
-         "max": 0.7
+         "min": 0.32,
+         "typ": 0.52,
+         "max": 0.89
         },
         "+1σ": {
-         "min": 0.4,
-         "typ": 0.6,
-         "max": 1.0
+         "min": 0.56,
+         "typ": 0.95,
+         "max": 1.6
         },
         "mean": {
          "min": 0.8,
@@ -1295,10 +1263,9 @@
        "tag": "M",
        "src": [
         "cd_hab2",
-        "cd_4481_l3",
-        "sb2019"
+        "cd_4481_l3"
        ],
-       "note": "Elite/strong = Level 3; mean/−1σ = Level 2 or 1. A Level 2 drive-up took about 2 s with a fast drivetrain [M]; 4481 teased a Level 3 in under 10 s [M]. Average HAB points per robot (Statbotics): 7.5 / 6.5 / 3.6 / 2.4."
+       "note": "Elite/strong = Level 3; mean/−1σ = Level 2 or 1. A Level 2 drive-up took about 2 s with a fast drivetrain [M]; 4481 teased a Level 3 in under 10 s [M]."
       }
      ]
     },
@@ -1338,10 +1305,9 @@
         "cd_5406_2022",
         "cd_trav10",
         "cd_7042_2022",
-        "cd_3512_2022",
-        "sb2022"
+        "cd_3512_2022"
        ],
-       "note": "Elite/strong = traversal: 696 claimed 2.5 s, 5406 ran a fully automated 8 s, a video showed 10 s, 7042 aimed for under 15 s, and 3512 got just under 30 s in early testing. Mean/−1σ = mid or low rung. Endgame points per robot: 10.5 / 9.1 / 4.4 / 1.9."
+       "note": "Elite/strong = traversal: 696 claimed 2.5 s, 5406 ran a fully automated 8 s, a video showed 10 s, 7042 aimed for under 15 s, and 3512 got just under 30 s in early testing. Mean/−1σ = mid or low rung."
       }
      ]
     },
@@ -1356,14 +1322,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 2.8,
-         "typ": 3.5,
-         "max": 4.5
+         "min": 3.9,
+         "typ": 5.2,
+         "max": 6.7
         },
         "+1σ": {
-         "min": 4.5,
-         "typ": 6.3,
-         "max": 8.0
+         "min": 5.9,
+         "typ": 8.3,
+         "max": 10.7
         },
         "mean": {
          "min": 8,
@@ -1394,14 +1360,14 @@
        "game": "2024",
        "tiers": {
         "+2σ": {
-         "min": 1.5,
-         "typ": 2.5,
-         "max": 5
+         "min": 2.4,
+         "typ": 4.0,
+         "max": 6.9
         },
         "+1σ": {
-         "min": 3,
-         "typ": 5,
-         "max": 8
+         "min": 3.8,
+         "typ": 6.2,
+         "max": 9.6
         },
         "mean": {
          "min": 5,
@@ -1417,10 +1383,9 @@
        "tag": "M",
        "src": [
         "cd_1466_2024",
-        "cd_climb5_2024",
-        "sb2024"
+        "cd_climb5_2024"
        ],
-       "note": "1466: about a 2 s climb onto the chain [M]; another team under 5 s including alignment [M]. On-stage rate per robot from Statbotics (points ÷ 3): about 0.89 / 0.66 / 0.31 / 0.10."
+       "note": "1466: about a 2 s climb onto the chain [M]; another team under 5 s including alignment [M]."
       }
      ]
     },
@@ -1434,14 +1399,14 @@
        "game": "2025",
        "tiers": {
         "+2σ": {
-         "min": 1.5,
-         "typ": 3,
-         "max": 5
+         "min": 2.4,
+         "typ": 4.2,
+         "max": 6.9
         },
         "+1σ": {
-         "min": 3,
-         "typ": 5,
-         "max": 8
+         "min": 3.8,
+         "typ": 6.2,
+         "max": 9.6
         },
         "mean": {
          "min": 5,
@@ -1456,10 +1421,9 @@
        },
        "tag": "M",
        "src": [
-        "onshape_2910",
-        "sb2025"
+        "onshape_2910"
        ],
-       "note": "2910 (world champion) climbed in about 1.5 s [M]. Most strong robots took several seconds to grab the cage. Barge points per robot: 10.3 / 8.4 / 2.8 / 1.8, so the median robot mostly parked or climbed shallow."
+       "note": "2910 (world champion) climbed in about 1.5 s [M]. Most strong robots took several seconds to grab the cage."
       }
      ]
     },
@@ -1502,14 +1466,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 0.2,
-         "typ": 0.3,
-         "max": 0.5
+         "min": 0.26,
+         "typ": 0.42,
+         "max": 0.69
         },
         "+1σ": {
-         "min": 0.3,
-         "typ": 0.5,
-         "max": 0.8
+         "min": 0.38,
+         "typ": 0.7,
+         "max": 1.1
         },
         "mean": {
          "min": 0.5,
@@ -1535,126 +1499,8 @@
   {
    "id": "auto",
    "label": "Autonomous (15 s)",
-   "intro": "Pieces credited to one robot per match, from Statbotics EPA breakdowns averaged over each tier band. EPA shares credit among partners, so the best single autos were bigger than these averages.",
+   "intro": "Points match13 expects one robot to score in auto. Only 2026 is here; earlier seasons need a match13 key to fetch.",
    "actions": [
-    {
-     "id": "auto_pieces",
-     "label": "Pieces scored in auto",
-     "unit": "pieces",
-     "better": "high",
-     "rows": [
-      {
-       "game": "2016",
-       "tiers": {
-        "+2σ": {
-         "typ": 0.66
-        },
-        "+1σ": {
-         "typ": 0.2
-        },
-        "mean": {
-         "typ": 0.02
-        },
-        "-1σ": {
-         "typ": 0.01
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2016"
-       ],
-       "note": "Boulders. Most robots only crossed a defense in auto."
-      },
-      {
-       "game": "2022",
-       "tiers": {
-        "+2σ": {
-         "typ": 2.92
-        },
-        "+1σ": {
-         "typ": 1.98
-        },
-        "mean": {
-         "typ": 0.8
-        },
-        "-1σ": {
-         "typ": 0.4
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2022"
-       ],
-       "note": "Cargo. Best autos were 5-ball (e.g. 5406 [M])."
-      },
-      {
-       "game": "2023",
-       "tiers": {
-        "+2σ": {
-         "typ": 2.01
-        },
-        "+1σ": {
-         "typ": 1.46
-        },
-        "mean": {
-         "typ": 0.7
-        },
-        "-1σ": {
-         "typ": 0.38
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2023"
-       ],
-       "note": "Cones + cubes. 254 ran 2-3 piece side autos or 1-1.5 + engage from the center (research notes)."
-      },
-      {
-       "game": "2024",
-       "tiers": {
-        "+2σ": {
-         "typ": 2.65
-        },
-        "+1σ": {
-         "typ": 1.98
-        },
-        "mean": {
-         "typ": 0.84
-        },
-        "-1σ": {
-         "typ": 0.42
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2024"
-       ],
-       "note": "Notes = auto note points ÷ 5 (amp notes in auto, worth 2, are slightly undercounted). Best autos scored 4-6 notes."
-      },
-      {
-       "game": "2025",
-       "tiers": {
-        "+2σ": {
-         "typ": 3.04
-        },
-        "+1σ": {
-         "typ": 1.93
-        },
-        "mean": {
-         "typ": 0.3
-        },
-        "-1σ": {
-         "typ": 0.16
-        }
-       },
-       "tag": "E",
-       "src": [
-        "sb2025"
-       ],
-       "note": "Coral ≈ auto coral points ÷ 6.5 (a mix of L4 at 7 and L3 at 6). Best autos scored 3-4 L4 coral; the median robot often missed or didn't score its preload."
-      }
-     ]
-    },
     {
      "id": "auto_points",
      "label": "Auto points (whole auto, incl. mobility/taxi)",
@@ -1662,70 +1508,26 @@
      "better": "high",
      "rows": [
       {
-       "game": "2017",
-       "tiers": {
-        "+2σ": {
-         "typ": 24.39
-        },
-        "+1σ": {
-         "typ": 13.33
-        },
-        "mean": {
-         "typ": 7.94
-        },
-        "-1σ": {
-         "typ": 5.88
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2017"
-       ],
-       "note": "Gear and fuel autos + mobility."
-      },
-      {
-       "game": "2018",
-       "tiers": {
-        "+2σ": {
-         "typ": 24.71
-        },
-        "+1σ": {
-         "typ": 22.31
-        },
-        "mean": {
-         "typ": 16.52
-        },
-        "-1σ": {
-         "typ": 14.68
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2018"
-       ],
-       "note": "Switch/scale cube + run. Elite robots took the scale in auto (2.2 auto scale-seconds per robot vs 0.1 for the mean)."
-      },
-      {
        "game": "2026",
        "tiers": {
         "+2σ": {
-         "typ": 52.9
+         "typ": 45.6
         },
         "+1σ": {
-         "typ": 36.1
+         "typ": 22.3
         },
         "mean": {
-         "typ": 8.7
+         "typ": 8.5
         },
         "-1σ": {
-         "typ": 3.9
+         "typ": 2.4
         }
        },
        "tag": "M",
        "src": [
         "m13"
        ],
-       "note": "match13 xAuto (expected auto points), same percentile bands. Read it as a spread between levels; check the 2026 manual before converting to pieces."
+       "note": "match13 xAuto (expected auto points per robot) at the true-σ percentiles. Read it as a spread between levels; check the 2026 manual before converting to pieces."
       }
      ]
     }
@@ -1734,297 +1536,8 @@
   {
    "id": "cycle",
    "label": "Whole cycle and match output",
-   "intro": "Per-robot pieces per match by tier band (auto + teleop unless noted), and the effective seconds per scored piece: about 120 s of usable teleop ÷ teleop pieces. Effective time includes defense, traffic, misses and idle time, so it is always slower than a clean cycle.",
+   "intro": "Clean cycle times, idle time and the 2026 teleop spread between levels. A clean cycle is the best case: defense, traffic, misses and idle time make the real time per piece slower.",
    "actions": [
-    {
-     "id": "pieces_match",
-     "label": "Pieces per match (one robot)",
-     "unit": "pieces",
-     "better": "high",
-     "rows": [
-      {
-       "game": "2016",
-       "tiers": {
-        "+2σ": {
-         "typ": 4.92
-        },
-        "+1σ": {
-         "typ": 3.44
-        },
-        "mean": {
-         "typ": 1.01
-        },
-        "-1σ": {
-         "typ": 0.39
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2016"
-       ],
-       "note": "Teleop boulders (high + low)."
-      },
-      {
-       "game": "2017",
-       "tiers": {
-        "+2σ": {
-         "typ": 4.2
-        },
-        "+1σ": {
-         "typ": 4.08
-        },
-        "mean": {
-         "typ": 2.1
-        },
-        "-1σ": {
-         "typ": 1.33
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2017"
-       ],
-       "note": "Gears. Top robots also shot about 25 high fuel per match; the median shot almost none."
-      },
-      {
-       "game": "2018",
-       "tiers": {
-        "+2σ": {
-         "typ": 2.13
-        },
-        "+1σ": {
-         "typ": 2.3
-        },
-        "mean": {
-         "typ": 1.69
-        },
-        "-1σ": {
-         "typ": 0.94
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2018"
-       ],
-       "note": "Vault cubes only: Statbotics scores 2018 by seconds of switch/scale ownership, not cubes. Elite robots held the scale for ~49 teleop seconds vs ~14 for the mean."
-      },
-      {
-       "game": "2019",
-       "tiers": {
-        "+2σ": {
-         "typ": 9.66
-        },
-        "+1σ": {
-         "typ": 6.72
-        },
-        "mean": {
-         "typ": 2.98
-        },
-        "-1σ": {
-         "typ": 1.69
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2019"
-       ],
-       "note": "Hatches + cargo, incl. sandstorm."
-      },
-      {
-       "game": "2022",
-       "tiers": {
-        "+2σ": {
-         "typ": 15.03
-        },
-        "+1σ": {
-         "typ": 9.87
-        },
-        "mean": {
-         "typ": 3.5
-        },
-        "-1σ": {
-         "typ": 1.5
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2022"
-       ],
-       "note": "Teleop cargo."
-      },
-      {
-       "game": "2023",
-       "tiers": {
-        "+2σ": {
-         "typ": 9.87
-        },
-        "+1σ": {
-         "typ": 7.74
-        },
-        "mean": {
-         "typ": 3.35
-        },
-        "-1σ": {
-         "typ": 2.14
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2023"
-       ],
-       "note": "Grid pieces incl. auto. Single-robot record at 2023 Champs was 17 (7157) [M]."
-      },
-      {
-       "game": "2024",
-       "tiers": {
-        "+2σ": {
-         "typ": 7.7,
-         "min": 6.5,
-         "max": 9.6
-        },
-        "+1σ": {
-         "typ": 6.1,
-         "min": 5.2,
-         "max": 7.6
-        },
-        "mean": {
-         "typ": 3.2,
-         "min": 2.8,
-         "max": 4.1
-        },
-        "-1σ": {
-         "typ": 1.6,
-         "min": 1.4,
-         "max": 2.0
-        }
-       },
-       "tag": "E",
-       "src": [
-        "sb2024"
-       ],
-       "note": "Teleop notes ≈ (teleop note points − 3 × amplified notes) ÷ 1.85 (an assumed speaker/amp mix). EPA splits amp-cycle credit across partners, so elite robots likely did more."
-      },
-      {
-       "game": "2025",
-       "tiers": {
-        "+2σ": {
-         "typ": 17.32
-        },
-        "+1σ": {
-         "typ": 11.8
-        },
-        "mean": {
-         "typ": 4.37
-        },
-        "-1σ": {
-         "typ": 2.31
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2025"
-       ],
-       "note": "Coral (L1-L4), incl. auto. Algae extra: about 2.5 net algae per match at +2σ, under 0.3 at the mean."
-      }
-     ]
-    },
-    {
-     "id": "sec_per_piece",
-     "label": "Effective seconds per scored teleop piece",
-     "unit": "s",
-     "better": "low",
-     "rows": [
-      {
-       "game": "2022",
-       "tiers": {
-        "+2σ": {
-         "typ": 16.0
-        },
-        "+1σ": {
-         "typ": 24.3
-        },
-        "mean": {
-         "typ": 68.6
-        },
-        "-1σ": {
-         "typ": 160.0
-        }
-       },
-       "tag": "E",
-       "src": [
-        "sb2022"
-       ],
-       "note": "Per 2-cargo cycle (120 s ÷ (teleop cargo ÷ 2))."
-      },
-      {
-       "game": "2023",
-       "tiers": {
-        "+2σ": {
-         "typ": 15.3
-        },
-        "+1σ": {
-         "typ": 19.1
-        },
-        "mean": {
-         "typ": 45.3
-        },
-        "-1σ": {
-         "typ": 68.2
-        }
-       },
-       "tag": "E",
-       "src": [
-        "sb2023",
-        "research2023"
-       ],
-       "note": "Research notes put clean, undefended cycles at 10-12 / 14-16 / 18-22 s for the top three tiers; the rest is idle and defense."
-      },
-      {
-       "game": "2024",
-       "tiers": {
-        "+2σ": {
-         "typ": 15.7
-        },
-        "+1σ": {
-         "typ": 19.8
-        },
-        "mean": {
-         "typ": 36.9
-        },
-        "-1σ": {
-         "typ": 75.0
-        }
-       },
-       "tag": "E",
-       "src": [
-        "sb2024"
-       ],
-       "note": "Built on the estimated teleop note count above."
-      },
-      {
-       "game": "2025",
-       "tiers": {
-        "+2σ": {
-         "typ": 8.4
-        },
-        "+1σ": {
-         "typ": 12.2
-        },
-        "mean": {
-         "typ": 29.5
-        },
-        "-1σ": {
-         "typ": 55.8
-        }
-       },
-       "tag": "E",
-       "src": [
-        "sb2025"
-       ],
-       "note": "Coral only."
-      }
-     ]
-    },
     {
      "id": "cycle_clean",
      "label": "Clean cycle, undefended (pickup → score → back)",
@@ -2035,14 +1548,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 8,
-         "typ": 11,
-         "max": 12
+         "min": 11.7,
+         "typ": 13.5,
+         "max": 14.5
         },
         "+1σ": {
-         "min": 14,
-         "typ": 15,
-         "max": 16
+         "min": 15.6,
+         "typ": 17.0,
+         "max": 18.4
         },
         "mean": {
          "min": 18,
@@ -2066,14 +1579,14 @@
        "game": "2024",
        "tiers": {
         "+2σ": {
-         "min": 2.5,
-         "typ": 5,
-         "max": 8
+         "min": 4.0,
+         "typ": 6.9,
+         "max": 9.2
         },
         "+1σ": {
-         "min": 5,
-         "typ": 8,
-         "max": 10
+         "min": 7.0,
+         "typ": 10.4,
+         "max": 13.1
         },
         "mean": {
          "min": 10,
@@ -2097,14 +1610,14 @@
        "game": "2025",
        "tiers": {
         "+2σ": {
-         "min": 5,
-         "typ": 6.5,
-         "max": 8
+         "min": 6.2,
+         "typ": 8.1,
+         "max": 9.9
         },
         "+1σ": {
-         "min": 7,
-         "typ": 9,
-         "max": 11
+         "min": 9.0,
+         "typ": 11.7,
+         "max": 15.3
         },
         "mean": {
          "min": 12,
@@ -2119,8 +1632,7 @@
        },
        "tag": "E",
        "src": [
-        "cd_1540_2025",
-        "sb2025"
+        "cd_1540_2025"
        ],
        "note": "1540 estimated about 19 cycles per match as the physical limit for 2025, which works out to roughly 6-7 s per cycle."
       }
@@ -2136,14 +1648,14 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 0,
-         "typ": 0.02,
-         "max": 0.08
+         "min": 0.02,
+         "typ": 0.06,
+         "max": 0.12
         },
         "+1σ": {
-         "min": 0.03,
-         "typ": 0.08,
-         "max": 0.15
+         "min": 0.06,
+         "typ": 0.13,
+         "max": 0.23
         },
         "mean": {
          "min": 0.1,
@@ -2171,48 +1683,26 @@
      "better": "high",
      "rows": [
       {
-       "game": "2025",
-       "tiers": {
-        "+2σ": {
-         "typ": 74.3
-        },
-        "+1σ": {
-         "typ": 56.5
-        },
-        "mean": {
-         "typ": 22.9
-        },
-        "-1σ": {
-         "typ": 12.5
-        }
-       },
-       "tag": "M",
-       "src": [
-        "sb2025"
-       ],
-       "note": "Statbotics total EPA minus auto coral points (roughly teleop + endgame)."
-      },
-      {
        "game": "2026",
        "tiers": {
         "+2σ": {
-         "typ": 201.1
+         "typ": 160.3
         },
         "+1σ": {
-         "typ": 133.9
+         "typ": 88.2
         },
         "mean": {
-         "typ": 31.9
+         "typ": 31.3
         },
         "-1σ": {
-         "typ": 9.3
+         "typ": 8.6
         }
        },
        "tag": "M",
        "src": [
         "m13"
        ],
-       "note": "match13 xTele. The elite-to-mean ratio is about 6×, against about 3-4× in 2023-2025: this year's high-volume scoring spreads the field out more."
+       "note": "match13 xTele (expected teleop points per robot) at the true-σ percentiles. +2σ is about 5× the median: this year's high-volume scoring spreads the field out."
       }
      ]
     }

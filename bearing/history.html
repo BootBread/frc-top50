@@ -32,11 +32,11 @@
 <div class="story" id="story">
 <b>Five benchmarks worth remembering</b>
 <ul>
-<li>A good two-stage or cascade elevator goes from stowed to full height (50-70 in) in about <span class="ans">0.6-0.8 s</span>. The fastest 2025 robots reported 0.4-0.5 s, and a typical one about 1 s. Gear for a theoretical 0.5 s and expect about 1 s in practice.</li>
-<li>A full-field run (~54 ft) takes an elite robot about <span class="ans">5 s</span> and a typical one about 7 s. Drive speed is rarely what separates the tiers.</li>
-<li>Elite climbs are <span class="ans">1.5-3 s</span> of mechanism time (2.5 s traversal in 2022, about 2 s on the chain in 2024, about 1.5 s on the cage in 2025). Typical climbs are 8-12 s, which is why typical robots start the endgame 15-22 s out.</li>
-<li>Auto: the top 1% of robots are credited with about <span class="ans">2-3 pieces</span> in 15 s, strong robots about 2, and the median robot under 1.</li>
-<li>Effective time per scored teleop piece is about <span class="ans">8-16 s</span> at the top and 30-45 s at the median. The gap comes mostly from idle time, defense and misses, not from slower mechanisms.</li>
+<li>A two-stage or cascade elevator goes from stowed to full height (50-70 in) in about <span class="ans">0.7-0.9 s</span> at +1σ and +2σ, and about 1 s for a typical robot. The fastest 2025 robots reported 0.4-0.5 s. Gear for a theoretical 0.5 s and expect about 1 s in practice.</li>
+<li>A full-field run (~54 ft) takes a +2σ robot about <span class="ans">5.2 s</span> and a typical one about 6-7 s. Drive speed is rarely what separates the tiers.</li>
+<li>The fastest climbs reported are <span class="ans">1.5-3 s</span> of mechanism time (2.5 s traversal in 2022, about 2 s on the chain in 2024, about 1.5 s on the cage in 2025). At +2σ expect about 4 s, and 8-12 s for typical robots, which is why typical robots start the endgame 15-22 s out.</li>
+<li>In 2026, match13 expects a +2σ robot to score about <span class="ans">46 auto points</span>, a +1σ robot 22 and the median robot 8.5.</li>
+<li>A clean, undefended cycle takes about <span class="ans">7-13 s</span> at +2σ, depending on the game, and 14-20 s for a typical robot. Real time per piece is slower: idle time, defense and misses add the rest.</li>
 </ul>
 </div>
 
@@ -78,7 +78,7 @@
 <div class="scroll"><table class="sheet hist" data-cat="cycle"></table></div>
 
 <h3 class="slide" id="sources">Sources</h3>
-<p class="hint">Opened in December 2026. Statbotics tier bands were computed by us from every team's season EPA. Chief Delphi numbers are what teams said about their own robots, paraphrased here.</p>
+<p class="hint">Opened in December 2026. match13 tier values were computed by us from every team's 2026 numbers, at the true-σ percentiles. Chief Delphi numbers are what teams said about their own robots, paraphrased here.</p>
 <ol class="srcs" id="srclist"></ol>
 </main>
 <script type="module">
@@ -86,7 +86,7 @@ import { masthead, footer, $, esc, param, setParams } from './lib/ui.js';
 import { tripTime } from './shared/drive.js';
 masthead('history.html'); footer();
 const note = document.getElementById('datanote');
-if (note) note.innerHTML = '<b>Real robots</b> historical reference · Statbotics, match13, Chief Delphi and estimates, 2016–2026';
+if (note) note.innerHTML = '<b>Real robots</b> historical reference · match13, Chief Delphi and estimates, 2016–2026';
 
 const H = await (await fetch('data/history.json')).json();
 const tiers = H.tiers.map((t) => t.id);
