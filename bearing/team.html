@@ -29,7 +29,7 @@
 <div class="scroll"><table class="sheet team" id="seasontbl"></table></div>
 
 <h3 class="slide" id="y2026">2026, event by event</h3>
-<p class="slide-sub">match13 expected points per robot at each event, and how 9408's season rating moved across it.</p>
+<p class="slide-sub">How 9408's match13 expected points (xP) moved across each event, and its auto and teleop expected points at the end of it.</p>
 <div class="scroll"><table class="sheet team" id="evtbl"></table></div>
 
 <h3 class="slide" id="actions">2025, action by action</h3>
@@ -83,8 +83,8 @@ $('#goals').innerHTML = `<b>Where 9408 lands, and goals for next season</b><ul>
 <li><b>Practice target from 2025 video:</b> the coral station pickup (2–3 s) and time at the reef (3–4 s) are both slower than the Mean tier. +1σ is about 1.1 s and 2.2 s.</li></ul>`;
 
 // ----- 2026 events
-$('#evtbl').innerHTML = '<tr><th>Event</th><th class="n">Week</th><th class="n">Event xP</th><th class="n">Auto</th><th class="n">Teleop</th><th class="n">Season rating, before → after</th></tr>' +
-  T.events2026.map((e) => `<tr><td>${esc(e.event)}</td><td class="v">${e.week}</td><td class="v"><b>${fmt(e.epa)}</b></td><td class="v">${fmt(e.auto)}</td><td class="v">${fmt(e.tele)}</td><td class="v">${fmt(e.start)} → ${fmt(e.end)} <span class="sub">${e.end >= e.start ? '+' : '−'}${fmt(Math.abs(e.end - e.start))}</span></td></tr>`).join('');
+$('#evtbl').innerHTML = '<tr><th>Event</th><th class="n">Week</th><th class="n">xP before</th><th class="n">xP after</th><th class="n">Change</th><th class="n">Auto after</th><th class="n">Teleop after</th></tr>' +
+  T.events2026.map((e) => `<tr><td>${esc(e.event)}</td><td class="v">${e.week}</td><td class="v">${fmt(e.start)}</td><td class="v"><b>${fmt(e.end)}</b></td><td class="v">${e.end >= e.start ? '+' : '−'}${fmt(Math.abs(e.end - e.start))}</td><td class="v">${fmt(e.auto)}</td><td class="v">${fmt(e.tele)}</td></tr>`).join('');
 
 // ----- 2025 action by action
 const A = T.actions2025, tiers = ['−1σ', 'Mean', '+1σ', '+2σ'];
@@ -101,10 +101,10 @@ $('#acttbl').innerHTML = '<tr><th>Action</th><th class="n">9408</th>' + tiers.ma
     const mid = r.v ? (r.v[0] + r.v[1]) / 2 : null;
     return `<tr><td>${esc(r.action)}</td><td class="v"><b>${rngTxt(r.v)}</b></td>${tiers.map((t, i) => `<td class="v">${r.tiers ? fmt(r.tiers[i]) : '<span class="sub">–</span>'}</td>`).join('')}<td class="where">${r.tiers && mid != null ? whereLow(mid, r.tiers) : '–'}</td><td class="note">${esc(r.from)}</td><td class="note">${esc(r.note)}</td></tr>`;
   }).join('');
-const sum = (p) => p.reduce((a, x) => a + x[1], 0), cols = ['var(--accent)', 'var(--muted)', 'var(--accent)', 'var(--ink)'];
+const sum = (p) => p.reduce((a, x) => a + x[1], 0), cols = ['var(--accent)', 'var(--tint)', 'var(--accent)', 'var(--tint)'], inks = ['var(--on-accent)', 'var(--ink)', 'var(--on-accent)', 'var(--ink)'];
 const bar = (lbl, parts, max) => {
   let x = 0, h = `<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="width:150px;font-size:13px">${esc(lbl)}<br><span class="sub">${fmt(sum(parts))} s</span></div><div style="flex:1;position:relative;height:26px">`;
-  parts.forEach(([n, s], i) => { h += `<div title="${esc(n)}: ${fmt(s)} s" style="position:absolute;left:${(x / max) * 100}%;width:${(s / max) * 100}%;top:0;bottom:0;background:${cols[i]};opacity:${i % 2 ? 0.55 : 0.85};border-right:2px solid var(--bg);color:var(--bg);font-size:11px;padding:5px 4px;overflow:hidden;white-space:nowrap">${esc(n)} ${fmt(s)}</div>`; x += s; });
+  parts.forEach(([n, s], i) => { h += `<div title="${esc(n)}: ${fmt(s)} s" style="position:absolute;left:${(x / max) * 100}%;width:${(s / max) * 100}%;top:0;bottom:0;background:${cols[i]};box-shadow:inset 0 0 0 1px var(--line-strong);border-right:2px solid var(--bg);color:${inks[i]};font-size:11px;padding:5px 4px;overflow:hidden;white-space:nowrap">${esc(n)} ${fmt(s)}</div>`; x += s; });
   return h + '</div></div>';
 };
 const mx = sum(A.cycle.parts);

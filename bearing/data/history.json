@@ -43,7 +43,7 @@
    "url": "https://match13.com/teams"
   },
   "research2023": {
-   "title": "BEARing 2023 research notes",
+   "title": "BEARing 2023 research notes (sim calibration estimates)",
    "url": "data/research-2023.md"
   },
   "drivejs": {
@@ -185,7 +185,7 @@
         "research2023",
         "drivejs"
        ],
-       "note": "Trapezoid (speed up, cruise, slow down) with the 2023 tier speeds from the research notes: 13.5/11.5/9.5 ft/s effective and 14/11/8 ft/s² (−1σ: 8 ft/s, 6 ft/s², our guess). Typical = the physics; max adds hesitation and traffic."
+       "note": "Trapezoid (speed up, cruise, slow down) with the research-note tier speeds moved to true σ: about 12.3 / 10.7 / 9.5 ft/s effective and 12.1 / 9.8 / 8 ft/s² for +2σ / +1σ / Mean (−1σ: 7.5 ft/s, 6 ft/s², our guess). Typical = the physics; max adds hesitation and traffic."
       },
       {
        "game": "any",
@@ -294,7 +294,7 @@
        "src": [
         "cd_254_2018"
        ],
-       "note": "254 geared its 2018 tank to 18.3 ft/s theoretical (CIM 5840 rpm, 5.56:1, 4 in wheel), quoted in its binder thread [M]. Other tiers are our estimate: 6-wheel tank, often 2-speed, KoP chassis around 10-12 ft/s."
+       "note": "254 geared its 2018 tank to 18.3 ft/s theoretical (CIM 5840 rpm, 5.56:1, 4 in wheel), quoted in its binder thread [M]; that is above +2σ. The tiers are our estimate: 6-wheel tank, often 2-speed, KoP chassis around 10-12 ft/s."
       },
       {
        "game": "2022–23",
@@ -393,7 +393,7 @@
         "research2023",
         "drivejs"
        ],
-       "note": "Traction-limited, about 11-12 ft/s² for the hardware in drive.js; elite drivers also use current limits and good paths to get the full amount. Lower tiers lose it to cautious stick input, not hardware."
+       "note": "Traction-limited, about 11-12 ft/s² for the hardware in drive.js; the best drivers also use current limits and good paths to get the full amount. Lower tiers lose it to cautious stick input, not hardware."
       }
      ]
     },
@@ -462,7 +462,7 @@
   {
    "id": "lift",
    "label": "Elevators and arms",
-   "intro": "Bottom-to-top move times. Most elite robots overlap the lift with the drive in, so the lift only costs time if it is slower than the last few feet of driving.",
+   "intro": "Bottom-to-top move times. Most top robots overlap the lift with the drive in, so the lift only costs time if it is slower than the last few feet of driving.",
    "actions": [
     {
      "id": "elev_full",
@@ -587,7 +587,7 @@
        },
        "tag": "E",
        "src": [],
-       "note": "Gravity helps, but teams slow the bottom of travel to avoid slamming. Expect 70-100% of the up time. Elite robots retract while they drive away, so it rarely shows up in the cycle."
+       "note": "Gravity helps, but teams slow the bottom of travel to avoid slamming. Expect 70-100% of the up time. Top robots retract while they drive away, so it rarely shows up in the cycle."
       }
      ]
     },
@@ -666,7 +666,7 @@
         "research2023",
         "cd_254_2023"
        ],
-       "note": "Cone on the high pole. +2σ is the calibrated sim value from the research notes; other tiers use its tier multipliers (×1.8, ×3.3; −1σ ×4.5 is our guess). 254 said elevator stiffness limited how fast it could align high."
+       "note": "Cone on the high pole. The research notes calibrated 1.7 s for a top-1% robot; the tiers scale it by ×1.5 (+2σ), ×2.4 (+1σ), ×3.3 (Mean) and ×4.5 (−1σ, our guess). 254 said elevator stiffness limited how fast it could align high."
       },
       {
        "game": "2025",
@@ -696,7 +696,7 @@
        "src": [
         "cd_elev2025"
        ],
-       "note": "L4 coral. The lift overlaps the final approach, so this is mostly align + release + any extra elevator time. Elite teams used auto-align to the reef pole."
+       "note": "L4 coral. The lift overlaps the final approach, so this is mostly align + release + any extra elevator time. Top teams used auto-align to the reef pole."
       }
      ]
     },
@@ -848,7 +848,7 @@
        "src": [
         "cd_short2024"
        ],
-       "note": "Round pieces with wide under-bumper intakes. Elite 2024 robots did short pickup-and-shoot cycles at about 4 notes in ~10 s [M], which leaves well under 1 s for each pickup. Mean and −1σ include re-tries."
+       "note": "Round pieces with wide under-bumper intakes. Top 2024 robots did short pickup-and-shoot cycles at about 4 notes in ~10 s [M], which leaves well under 1 s for each pickup. Mean and −1σ include re-tries."
       }
      ]
     },
@@ -887,7 +887,7 @@
        "src": [
         "research2023"
        ],
-       "note": "Upright staged cones. Calibrated +2σ value from the research notes times the tier multipliers."
+       "note": "Upright staged cones. The research notes' top-1% value (1.0 s) times the same tier multipliers as place-high."
       }
      ]
     },
@@ -967,7 +967,7 @@
         "research2023",
         "cd_254_2023"
        ],
-       "note": "Double substation. 254 built around slamming the shelf over and over [M, qualitative]; the times are calibrated sim values."
+       "note": "Double substation. 254 built around slamming the shelf over and over [M, qualitative]; the times are the research notes' calibrated values times the tier multipliers."
       }
      ]
     },
@@ -1070,7 +1070,7 @@
        },
        "tag": "E",
        "src": [],
-       "note": "Note into shooter, coral funnel into end effector, cone handoff. Elite robots index while driving, so it costs nothing; slow ones stop and wait, and jams show up here."
+       "note": "Note into shooter, coral funnel into end effector, cone handoff. Top robots index while driving, so it costs nothing; slow ones stop and wait, and jams show up here."
       }
      ]
     }
@@ -1188,7 +1188,7 @@
        },
        "tag": "E",
        "src": [],
-       "note": "Two cargo. Elite robots shot on the move or from anywhere in the tarmac with a turret or hood; mean robots drove to the fender and fed one ball at a time."
+       "note": "Two cargo. Top robots shot on the move or from anywhere in the tarmac with a turret or hood; mean robots drove to the fender and fed one ball at a time."
       },
       {
        "game": "2024",
@@ -1346,7 +1346,7 @@
        "src": [
         "research2023"
        ],
-       "note": "+2σ includes settle time (research notes). Lower tiers use the tier multipliers and start much earlier (10 / 15 / 22 s left). Engage rate per robot: 0.91 / 0.79 / 0.52 / 0.42."
+       "note": "Includes settle time (research notes). Lower tiers use the tier multipliers and start earlier (about 13 / 18 / 22 / 30 s left for +2σ / +1σ / Mean / −1σ)."
       }
      ]
     },
@@ -1672,7 +1672,7 @@
        "src": [
         "research2023"
        ],
-       "note": "From the research notes. Add ×1.3-1.4 to cycle time on defended trips, plus a dead/no-show rate of about 1% / 3% / 7% (higher for −1σ)."
+       "note": "From the research notes, moved to true σ. Add ×1.3-1.4 to cycle time on defended trips, plus a dead/no-show rate of about 2% / 5% / 7% / 15% from +2σ down."
       }
      ]
     },

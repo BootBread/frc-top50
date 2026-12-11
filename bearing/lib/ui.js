@@ -47,6 +47,7 @@ export function masthead(current) {
   let wasBig = false; try { wasBig = localStorage.getItem('bearing.big') === '1'; } catch { /* storage blocked */ }
   big(wasBig);
   $('#bigbtn').onclick = () => { const on = !document.documentElement.classList.contains('big'); big(on); try { localStorage.setItem('bearing.big', on ? '1' : '0'); } catch { /* storage blocked */ } };
+  { const nav = document.querySelector('nav.top'), cur = nav && nav.querySelector('b'); if (nav && cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2; }
   jumpLinks();
 }
 

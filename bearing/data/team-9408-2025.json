@@ -9,10 +9,10 @@
     { "year": 2026, "game": "Rebuilt", "xp": 184.4, "normXp": 1977, "pct": 96.84, "rank": 118, "note": "Best season so far" }
   ],
   "events2026": [
-    { "event": "LA district", "week": 3, "epa": 153.3, "start": 122.7, "end": 196.9, "auto": 40.4, "tele": 154.8 },
-    { "event": "San Gabriel Valley", "week": 4, "epa": 195.4, "start": 196.9, "end": 231.1, "auto": 48.9, "tele": 181.8 },
-    { "event": "CA state championship", "week": 6, "epa": 165.8, "start": 231.1, "end": 176.9, "auto": 35.7, "tele": 140.2 },
-    { "event": "Newton Division", "week": 8, "epa": 185.3, "start": 176.9, "end": 184.4, "auto": 41.4, "tele": 142.7 }
+    { "event": "LA district", "week": 3, "start": 122.7, "end": 196.9, "auto": 40.4, "tele": 154.8 },
+    { "event": "San Gabriel Valley", "week": 4, "start": 196.9, "end": 231.1, "auto": 48.9, "tele": 181.8 },
+    { "event": "CA state championship", "week": 6, "start": 231.1, "end": 176.9, "auto": 35.7, "tele": 140.2 },
+    { "event": "Newton Division", "week": 8, "start": 176.9, "end": 184.4, "auto": 41.4, "tele": 142.7 }
   ],
   "actions2025": {
     "note": "One 2025 L4 coral cycle split into its parts, from the two timed match videos. Times are read by eye from the broadcast, ±1 s. Tier values are the History page's 2025 estimates at true σ; '–' means the History page has no row for that action.",

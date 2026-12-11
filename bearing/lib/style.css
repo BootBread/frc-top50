@@ -288,3 +288,10 @@ td.lvl:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 footer.quote { font-family: var(--serif); font-style: italic; color: var(--muted); }
 footer.quote q { quotes: '“' '”'; }
 footer.quote .who { font-style: normal; font-family: var(--sans); font-size: .9em; color: var(--faint); white-space: nowrap; }
+
+/* phones: the nav is one scrolling strip on its own row, not a tall stack */
+@media (max-width: 720px) {
+  nav.top { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -12px; padding: 0 6px; }
+  nav.top a, nav.top b, nav.top .soon { min-height: 44px; }
+  nav.top .right { margin-left: 0; }
+}
