@@ -81,6 +81,8 @@ export function installPlots(ctx) {
   const OUTFITS = [1, ...RIVALS.map((_, r) => r + 2)];
   const freeLeft = () => plots.some((p) => !S.owner[p.id]);
   const wins = (by) => S.yearWins[by] || 0;
+  const holdsAny = (by) => S.owner.includes(by);
+  const canQuit = () => holdsAny(1) || S.cash < MIN_BID;
   // in the year's auction, an outfit that has won its 3 (or a crew that's done bidding) sits out
   const mayBid = (by) => !S.season && S.phase === "auction" && wins(by) < YEAR_PLOTS && !(by === 1 && S.crewDone);
   const auctionDone = () => !freeLeft() || OUTFITS.every((by) => wins(by) >= YEAR_PLOTS || (by === 1 && (S.crewDone || S.cash < MIN_BID)));
@@ -113,11 +115,11 @@ export function installPlots(ctx) {
   function startAuction() {
     if (S.season || S.phase !== "test") return;
     S.phase = "auction"; S.tests = 0; S.gapAt = S.t + LOT_GAP; S.dirty = true;
-    news(`The year ${S.year + 1} land auction! Each outfit can win ${YEAR_PLOTS} plots, then the year begins.`);
+    news(`The Year ${S.year + 1} land auction is on! Each outfit can win ${YEAR_PLOTS} plots.`);
   }
   function startYear() {
     S.season = true; S.phase = "test"; S.tests = 0; S.month = 0; S.queue = []; S.lot = null; S.dirty = true;
-    news(`Year ${S.year + 1} begins! Dig, wash and sell. The next land auction is in a year.`);
+    news(`Year ${S.year + 1} begins! Dig your plots, wash and sell.`);
     if (ctx.onEvent) ctx.onEvent("season");
   }
   function endYear() {
@@ -125,7 +127,7 @@ export function installPlots(ctx) {
     S.year++; S.season = false; S.phase = "test"; S.tests = TESTS; S.yearWins = {}; S.spent = [0, 0];   // rivals budget a year at a time
     S.crewDone = false; S.queue = []; S.dirty = true;
     if (!freeLeft()) return startYear();
-    news(`Year ${S.year} is over! Worked plots now show their ratings. Test ${TESTS} plots, then the land auction.`);
+    news(`Year ${S.year} is over. Worked plots now show their ratings. Test ${TESTS} plots, then bid.`);
   }
   function openLot(p) { S.lot = { p, bid: 0, by: 0, left: LOT_TIME, react: [0, 0] }; S.dirty = true; }
   function place(by, amt) { const L = S.lot; L.bid = amt; L.by = by; L.left = Math.max(L.left, SNIPE); L.react = [0, 0]; S.dirty = true; }
@@ -181,6 +183,8 @@ export function installPlots(ctx) {
   }
   function crewDone() {
     if (S.season || S.phase !== "auction") return "";
+    // a crew with no plot would sit out a whole year with nothing to dig: it has to win one first
+    if (!holdsAny(1) && S.cash >= MIN_BID) return "Win at least one plot first: once the rivals have theirs, plots go for $1,000.";
     S.crewDone = true; S.dirty = true;
     if (!S.lot && auctionDone()) startYear();
     return "Your crew is done bidding: the rivals finish the auction.";
@@ -221,7 +225,7 @@ export function installPlots(ctx) {
   };
   function bid() {
     const L = S.lot;
-    if (!L) return ctx.hud.showBanner(`<b>No auction on</b>${S.season ? `The next land auction is at the start of year ${S.year + 2}.` : S.phase === "test" ? `It starts when you've used your ${TESTS} test samples.` : "The next plot comes up in a moment."}`, 2500);
+    if (!L) return ctx.hud.showBanner(`<b>No auction on</b>${S.season ? `The next one is at the start of Year ${S.year + 2}.` : S.phase === "test" ? `It starts when your ${TESTS} tests are used.` : "The next plot comes up in a moment."}`, 2500);
     ask({ a: "bid", p: L.p, amt: nextBid(L) });
   }
 
@@ -285,41 +289,42 @@ export function installPlots(ctx) {
     pos.needsUpdate = true;
   }
 
-  // ---------- the land office panel (small, right) ----------
+  // ---------- the land office card (right): only before and during the year's auction ----------
   const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const elA = $("auction"), elMap = $("plotmap");
   const K = (k) => ctx.io.K(k);
   const stars = (n) => (n ? `<span class="stars">${"&#9733;".repeat(n)}<span style="opacity:.25">${"&#9733;".repeat(5 - n)}</span></span>` : "");
   const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-  // how far through the year we are, and the next auction
-  const yearBar = () => `<div class="sub">${dateText()} &middot; next land auction: year ${S.year + 2}</div>`
-    + `<div style="height:5px;background:rgba(255,255,255,.15);border-radius:3px;margin:4px 0"><div style="height:100%;width:${Math.min(100, (S.month / 12) * 100).toFixed(1)}%;background:#ffd23a;border-radius:3px"></div></div>`;
-  const dots = () => Array.from({ length: TESTS }, (_, k) => `<span style="color:${k < S.tests ? "#ffe48a" : "rgba(255,255,255,.25)"}">&#9679;</span>`).join("");
+  const dots = () => `<span class="dots">${Array.from({ length: TESTS }, (_, k) => `<span style="color:${k < S.tests ? "#ffe48a" : "rgba(255,255,255,.25)"}">&#9679;</span>`).join("")}</span>`;
   function crewSamples(p) {
     const F = ctx.factory, x0 = p.x - PLOT / 2, z0 = p.z - PLOT / 2;
     const ss = F.S.samples.filter((s) => s.x >= x0 && s.x < x0 + PLOT && s.z >= z0 && s.z < z0 + PLOT);
-    if (!ss.length) return "not tested";
+    if (!ss.length) return "";
     const best = Math.max(...ss.map((s) => s.g));
-    return `tested: best <b style="color:#${F.gradeColor(best).getHexString()}">${best.toFixed(1)} g/m&sup3;</b>`;
+    return `your test: <b style="color:#${F.gradeColor(best).getHexString()}">${best.toFixed(1)} g/m&sup3;</b>`;
   }
   const bidder = (by) => (by ? `<b style="color:${by === 1 ? CREW_COLOR : RIVALS[by - 2].color}">${by === 1 ? "your crew" : RIVALS[by - 2].short}</b>` : "");
+  const bidLabel = (L, amt) => (L.by === 1 ? "You're winning" : !mayBid(1) ? (S.crewDone ? "Done bidding" : `You have your ${YEAR_PLOTS} plots`) : `${K("N")} Bid ${money(amt)}`);
+  const canBid = (L, amt) => L.by !== 1 && mayBid(1) && S.cash >= amt;
+  const GO_TIP = "Skip your other tests and start the land auction now.";
+  const DONE_TIP = "Stop bidding this year. The rivals finish the auction, then the year starts.";
   let panelKey = "";
   function renderPanel() {
     if (!elA) return;
-    const show = ctx.running && !(ctx.build && ctx.build.B.on) && !mapOn;
+    const show = ctx.running && !(ctx.build && ctx.build.B.on) && !mapOn && !S.season;
     elA.style.display = show ? "block" : "none";
-    if (!show) return;
-    const L = S.lot, gold = ctx.factory.S.bank;
-    let html = `<div class="cash"><b>${money(S.cash)}</b> <span class="sub">cash</span></div>`;
-    if (S.season) html += yearBar();
+    if (!show) { panelKey = ""; return; }
+    const L = S.lot;
+    let html = `<h2>Land office</h2>`;
     if (L) {
-      const p = plots[L.p], amt = nextBid(L);
-      html += `<div class="lot">Plot <b>${p.name}</b> ${stars(ratingOf(p))} <span class="time">${mmss(L.left)}</span><br>${L.by ? `${money(L.bid)} ${bidder(L.by)}` : "no bids yet"}`
-        + `<button id="bidBtn" ${L.by !== 1 && mayBid(1) && S.cash >= amt ? "" : "disabled"}>${L.by === 1 ? "You're winning" : !mayBid(1) ? "Done bidding" : `${K("N")} Bid ${money(amt)}`}</button></div>`;
-    } else if (!S.season && S.phase === "test") html += `<div class="sub">Start of year ${S.year + 1}</div><div>Tests ${dots()} <span class="sub">auction after your tests</span></div><button id="goBtn">Start the auction now</button>`;
-    else if (!S.season) html += `<div class="sub">Next plot coming up&hellip;</div>`;
-    if (!S.season && S.phase === "auction") html += `<div class="sub">Year ${S.year + 1} land auction: you've won ${wins(1)} of ${YEAR_PLOTS}.</div>${mayBid(1) ? `<button id="doneBtn">I'm done bidding</button>` : ""}`;
-    html += `<div class="row">${gold >= 0.05 ? `<button id="sellAll">Sell ${gold.toFixed(1)} g</button>` : ""}<button id="mapBtn">${K("M")} Map</button></div>`;
+      const p = plots[L.p], amt = nextBid(L), cs = crewSamples(p);
+      html += `<div class="lot"><span class="big">Plot ${p.name}</span> ${stars(ratingOf(p))} <span class="time">${mmss(L.left)}</span><br>${L.by ? `${money(L.bid)} ${bidder(L.by)}` : '<span class="sub">no bids yet</span>'}${cs ? `<div class="sub">${cs}</div>` : ""}`
+        + `<button class="btn go" id="bidBtn" ${canBid(L, amt) ? "" : "disabled"}>${bidLabel(L, amt)}</button></div>`;
+    } else if (S.phase === "test") html += `<div>Tests left ${dots()}</div><div class="sub">The auction starts when they're used.</div><button class="btn go" id="goBtn" data-tip="${GO_TIP}">Start auction</button>`;
+    else html += `<div class="sub">Next plot coming up&hellip;</div>`;
+    if (S.phase === "auction") html += `<div class="sub" style="margin-top:6px">Won ${wins(1)} of ${YEAR_PLOTS} this year</div>${mayBid(1) && canQuit() ? `<button class="btn" id="doneBtn" data-tip="${DONE_TIP}">I'm done bidding</button>` : ""}`;
+    if (S.phase === "auction" && S.newsText) html += `<div class="sub" style="margin-top:6px;color:#dfe5ec">${esc(S.newsText)}</div>`;
     const key = html.replace(/<span class="time">[^<]*<\/span>/, "");
     if (key === panelKey) { const t = elA.querySelector(".time"); if (t && L) t.textContent = mmss(L.left); return; }
     panelKey = key;
@@ -327,15 +332,15 @@ export function installPlots(ctx) {
     const b = $("bidBtn"); if (b) b.onclick = bid;
     const g = $("goBtn"); if (g) g.onclick = () => ask({ a: "go" });
     const d = $("doneBtn"); if (d) d.onclick = () => ask({ a: "done" });
-    const s = $("sellAll"); if (s) s.onclick = () => ask({ a: "sell", g: ctx.factory.S.bank });
-    $("mapBtn").onclick = toggleMap;
   }
+  function sell() { ask({ a: "sell", g: ctx.factory.S.bank }); }
 
   // ---------- the map: takes over the screen (and opens by itself when an auction starts) ----------
   let mapOn = false, autoMap = false, lastPhase = S.phase;
   function setMap(on) {
     mapOn = on; elMap.style.display = on ? "flex" : "none";
     document.body.classList.toggle("mapping", on);
+    if (!on) ctx.hud.tip("");
     sideKey = ""; renderPanel(); if (on) drawMap();
   }
   function toggleMap() { autoMap = false; setMap(!mapOn); }
@@ -344,21 +349,32 @@ export function installPlots(ctx) {
   const C0 = Math.min(...pxs), C1 = Math.max(...pxs), R0 = Math.min(...pzs), R1 = Math.max(...pzs), NC = C1 - C0 + 1, NR = R1 - R0 + 1;
   let cell = 40, sideKey = "";
   function layout(cv) {
-    const side = Math.min(380, Math.max(260, innerWidth * 0.28));
-    cell = Math.max(18, Math.floor(Math.min((innerWidth - side - 64) / NC, (innerHeight - 40) / NR)));
+    const side = Math.min(360, Math.max(250, innerWidth * 0.27));
+    cell = Math.max(18, Math.floor(Math.min((innerWidth - side - 72) / NC, (innerHeight - 84) / NR)));
     if (cv.width !== NC * cell || cv.height !== NR * cell) { cv.width = NC * cell; cv.height = NR * cell; }
     elMap.querySelector(".side").style.width = side + "px";
+  }
+  const idAtCanvas = (cv, e) => {
+    const r = cv.getBoundingClientRect(), px = C0 + Math.floor(((e.clientX - r.left) / r.width) * NC), pz = R0 + Math.floor(((e.clientY - r.top) / r.height) * NR);
+    return px >= 0 && pz >= 0 && px < NP && pz < NP ? byCell[pz * NP + px] : -1;
+  };
+  // one line about a plot, for the map's hover tip
+  function plotTip(id) {
+    const p = plots[id], o = S.owner[id], n = ratingOf(p), cs = crewSamples(p), q = S.queue.indexOf(id);
+    const who = o === 1 ? `<span style="color:${CREW_COLOR}">your crew's</span>` : o >= 2 ? `<span style="color:${RIVALS[o - 2].color}">${RIVALS[o - 2].short}'s</span>` : "unleased";
+    const what = S.lot && S.lot.p === id ? "on auction now" : q >= 0 ? `up for auction (#${q + 1})` : "";
+    const act = !o && !S.season && !(S.lot && S.lot.p === id) ? "<br><span style=\"color:#c9d1da\">Click to put it up next.</span>" : "";
+    return `<b>Plot ${p.name}</b> &middot; ${who}${what ? ` &middot; ${what}` : ""}${n ? ` &middot; ${stars(n)}` : ""}${cs ? `<br>${cs}` : ""}${act}`;
   }
   function drawMap() {
     if (!mapOn) return;
     if (!elMap.querySelector("canvas")) {
-      elMap.innerHTML = `<div class="side"></div><canvas></canvas>`;
+      elMap.innerHTML = `<div class="side"></div><canvas></canvas><button class="btn closer" id="mClose">Close <kbd>M</kbd></button>`;
       const cv = elMap.querySelector("canvas");
-      cv.onclick = (e) => {
-        const r = cv.getBoundingClientRect(), px = C0 + Math.floor(((e.clientX - r.left) / r.width) * NC), pz = R0 + Math.floor(((e.clientY - r.top) / r.height) * NR);
-        const id = px >= 0 && pz >= 0 && px < NP && pz < NP ? byCell[pz * NP + px] : -1;
-        if (id >= 0 && !S.owner[id]) ask({ a: "nominate", p: id });
-      };
+      cv.onclick = (e) => { const id = idAtCanvas(cv, e); if (id >= 0 && !S.owner[id]) ask({ a: "nominate", p: id }); };
+      cv.onmousemove = (e) => { const id = idAtCanvas(cv, e); ctx.hud.tip(id >= 0 ? plotTip(id) : "", e.clientX, e.clientY); };
+      cv.onmouseleave = () => ctx.hud.tip("");
+      $("mClose").onclick = toggleMap;
     }
     const cv = elMap.querySelector("canvas");
     layout(cv);
@@ -371,20 +387,22 @@ export function installPlots(ctx) {
     g.stroke();
     for (const p of plots) {
       const x = (p.px - C0) * cell, y = (p.pz - R0) * cell, oc = ownerColor(p.id);
-      g.fillStyle = oc || "rgba(186,196,120,.55)"; g.globalAlpha = oc ? 0.55 : 1; g.fillRect(x + 1, y + 1, cell - 2, cell - 2); g.globalAlpha = 1;
-      g.setLineDash([4, 4]); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1); g.setLineDash([]);
-      // the rating in a disc, Turmoil-style: black for unleased, the holder's colour for leased
+      g.fillStyle = oc || "rgba(186,196,120,.55)"; g.globalAlpha = oc ? 0.6 : 1; g.fillRect(x + 1, y + 1, cell - 2, cell - 2); g.globalAlpha = 1;
+      g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+      // the rating in a disc: black for unleased, the holder's colour for leased
       const r = cell * 0.3, n = ratingOf(p);
       if (n) {
         g.fillStyle = oc || "#15181c"; g.beginPath(); g.arc(x + cell / 2, y + cell / 2, r, 0, 7); g.fill();
         g.fillStyle = "#fff"; g.font = `bold ${Math.round(r * 1.15)}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), x + cell / 2, y + cell / 2 + 1);
       }
     }
-    for (const s of F.S.samples) { g.fillStyle = "#" + F.gradeColor(s.g).getHexString(); g.strokeStyle = "#000"; g.lineWidth = 1; g.beginPath(); g.arc(X(s.x), Z(s.z), Math.max(3, cell * 0.07), 0, 7); g.fill(); g.stroke(); }
+    for (const s of F.S.samples) { g.fillStyle = "#" + F.gradeColor(s.g).getHexString(); g.strokeStyle = "#000"; g.lineWidth = 1; g.beginPath(); g.arc(X(s.x), Z(s.z), Math.max(3, cell * 0.08), 0, 7); g.fill(); g.stroke(); }
     const ring = (id, color, w) => { const p = plots[id]; g.strokeStyle = color; g.lineWidth = w; g.strokeRect((p.px - C0) * cell + w / 2, (p.pz - R0) * cell + w / 2, cell - w, cell - w); };
-    S.queue.forEach((id, k) => { ring(id, "#ff9a3c", 3); const p = plots[id]; g.fillStyle = "#ff9a3c"; g.font = `bold ${Math.round(cell * 0.22)}px system-ui`; g.fillText(String(k + 1), (p.px - C0) * cell + cell * 0.14, (p.pz - R0) * cell + cell * 0.16); });
+    g.textAlign = "left"; g.textBaseline = "top";
+    S.queue.forEach((id, k) => { ring(id, "#ff9a3c", 2); const p = plots[id]; g.fillStyle = "#ffb070"; g.font = `bold ${Math.max(10, Math.round(cell * 0.24))}px system-ui`; g.fillText(String(k + 1), (p.px - C0) * cell + 4, (p.pz - R0) * cell + 3); });
     if (S.lot) ring(S.lot.p, "#ffc928", Math.max(4, cell * 0.1));
-    for (const pr of ctx.net.peers.values()) { g.fillStyle = "#9fd4ff"; g.strokeStyle = "#000"; g.beginPath(); g.arc(X(pr.pos.x), Z(pr.pos.z), cell * 0.12, 0, 7); g.fill(); g.stroke(); }
+    g.textAlign = "center"; g.textBaseline = "middle";
+    for (const pr of ctx.net.peers.values()) { g.fillStyle = "#9fd4ff"; g.strokeStyle = "#000"; g.lineWidth = 1; g.beginPath(); g.arc(X(pr.pos.x), Z(pr.pos.z), cell * 0.12, 0, 7); g.fill(); g.stroke(); }
     const t = ctx.V.chassis.translation();
     g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 2; g.beginPath(); g.arc(X(t.x), Z(t.z), cell * 0.15, 0, 7); g.fill(); g.stroke();
     g.font = `bold ${Math.round(cell * 0.24)}px system-ui`; g.lineWidth = 3; g.strokeText("YOU", X(t.x), Z(t.z) - cell * 0.32); g.fillText("YOU", X(t.x), Z(t.z) - cell * 0.32);
@@ -395,20 +413,19 @@ export function installPlots(ctx) {
     const n = (o) => S.owner.filter((v) => v === o).length;
     let h = `<h2>${S.season ? dateText() : `Year ${S.year + 1} land auction`}</h2>`;
     if (L) {
-      const p = plots[L.p], amt = nextBid(L), can = L.by !== 1 && mayBid(1) && S.cash >= amt;
-      h += `<div class="big">Plot ${p.name}</div><div>${stars(ratingOf(p))} <span class="sub">${crewSamples(p)}</span></div>`
-        + `<div class="clock time">${mmss(L.left)}</div><div class="bid">${L.by ? `${money(L.bid)} ${bidder(L.by)}` : "No bids yet"}</div>`
-        + `<button id="mBid" class="go" ${can ? "" : "disabled"}>${L.by === 1 ? "You're winning" : !mayBid(1) ? (S.crewDone ? "Done bidding" : `You have your ${YEAR_PLOTS} plots`) : `${K("N")} Bid ${money(amt)}`}</button>`;
+      const p = plots[L.p], amt = nextBid(L), cs = crewSamples(p);
+      h += `<div class="big">Plot ${p.name} ${stars(ratingOf(p))}</div>${cs ? `<div class="sub">${cs}</div>` : ""}`
+        + `<div class="clock time">${mmss(L.left)}</div><div class="bid">${L.by ? `${money(L.bid)} ${bidder(L.by)}` : '<span class="sub" style="font-size:inherit">No bids yet</span>'}</div>`
+        + `<button id="mBid" class="btn go" ${canBid(L, amt) ? "" : "disabled"}>${bidLabel(L, amt)}</button>`;
     } else if (S.season) {
-      h += yearBar() + `<div class="sub">Plots you hold carry over. The next land auction is at the start of year ${S.year + 2}.</div>`;
+      h += `<div class="sub">Plots you hold carry over. The next land auction is at the start of Year ${S.year + 2}.</div>`;
     } else if (S.phase === "test") {
-      h += `<div class="big">Tests ${dots()}</div><div class="sub">Pan a bucketful from an unleased plot to test it. The auction starts when your tests are used. Each outfit can win ${YEAR_PLOTS} plots.</div><button id="mGo" class="go">Start the auction now</button>`;
+      h += `<div class="big">Tests left ${dots()}</div><div class="sub">Pan a bucketful from an unleased plot to test it.</div><button id="mGo" class="btn go" data-tip="${GO_TIP}">Start auction</button>`;
     } else h += `<div class="big">Next plot&hellip;</div>`;
-    if (!S.season && S.phase === "auction") h += `<div class="sub">You've won ${wins(1)} of ${YEAR_PLOTS} this year.</div>${mayBid(1) ? `<button id="mDone">I'm done bidding</button>` : ""}`;
-    h += `<div class="cashbig">${money(S.cash)} <span class="sub">crew cash</span></div>`;
-    h += `<div class="who"><i style="background:${CREW_COLOR}"></i>Your crew ${n(1)}</div>${RIVALS.map((r, k) => `<div class="who"><i style="background:${r.color}"></i>${r.short} ${n(k + 2)}</div>`).join("")}`;
-    h += (S.season ? "" : `<div class="sub" style="margin-top:10px">${S.queue.length ? `Up next: ${S.queue.map((id) => plots[id].name).join(", ")}. ` : ""}Click a plot to put it up next.</div>`)
-      + `<div class="sub">${K("M")} hide map</div>`;
+    if (!S.season && S.phase === "auction") h += `<div>You've won <b>${wins(1)} of ${YEAR_PLOTS}</b> this year ${mayBid(1) && canQuit() ? `<button class="btn" id="mDone" data-tip="${DONE_TIP}">I'm done bidding</button>` : ""}</div>`;
+    h += `<div class="row"><span><i style="background:${CREW_COLOR}"></i>You ${n(1)}</span>${RIVALS.map((r, k) => `<span data-tip="${r.name}"><i style="background:${r.color}"></i>${r.short} ${n(k + 2)}</span>`).join("")}</div>`;
+    h += S.season ? "" : `<div class="sub"><span style="color:#ff9a3c">&#9633;</span> up next &nbsp; <span style="color:#ffc928">&#9632;</span> on auction &nbsp; Click a plot to put it up next.</div>`;
+    h += `<div class="news">${!S.season && S.newsText ? esc(S.newsText) : ""}</div>`;
     const key = h.replace(/<div class="clock time">[^<]*<\/div>/, "");
     if (key === sideKey) { const c = el.querySelector(".time"); if (c && L) c.textContent = mmss(L.left); return; }
     sideKey = key; el.innerHTML = h;
@@ -417,24 +434,30 @@ export function installPlots(ctx) {
     const d = $("mDone"); if (d) d.onclick = () => ask({ a: "done" });
   }
 
-  // the prompt line about the ground under you
+  // the context line about the ground under you: short, and only for a few seconds after you drive onto a
+  // plot (the outline on the ground says the rest); a rival's plot always says so while you try to dig
+  let lineId = -1, lineAt = 0;
   function promptLine(x, z) {
-    const p = plotAt(x, z);
-    if (!p) return "";
+    const p = plotAt(x, z), now = performance.now();
+    if (!p) { lineId = -1; return ""; }
+    if (p.id !== lineId) { lineId = p.id; lineAt = now; }
+    if (now - lineAt > 4500) return "";
     const o = S.owner[p.id];
-    if (o === 1) return `Plot ${p.name} ${stars(ratingOf(p))}: <b style="color:${CREW_COLOR}">your crew's</b>`;
-    if (o >= 2) return `Plot ${p.name}: <b style="color:${RIVALS[o - 2].color}">${RIVALS[o - 2].short}'s</b> <span class="sub">(no digging)</span>`;
-    return `Plot ${p.name} ${stars(ratingOf(p))}: unleased <span class="sub">${S.tests ? `(tests ${dots()})` : "(no tests left)"}</span>`;
+    if (o === 1) return `<span class="sub">Plot ${p.name} &middot;</span> <b style="color:${CREW_COLOR}">yours</b> ${stars(ratingOf(p))}`;
+    if (o >= 2) return `<span class="sub">Plot ${p.name} &middot;</span> <b style="color:${RIVALS[o - 2].color}">${RIVALS[o - 2].short}'s</b> <span class="sub">(no digging)</span>`;
+    return `<span class="sub">Plot ${p.name} &middot; unleased${S.tests && !S.season ? " &middot; you can test here" : ""}</span>`;
   }
 
   let newsSeen = 0;
-  function showNews() { if (S.news !== newsSeen) { newsSeen = S.news; if (ctx.running && S.newsText) ctx.hud.showBanner(`<b>Land office</b>${S.newsText}`, 3200); } }
+  // land office news: on the map while it's open, a short message otherwise
+  // (during the auction it's on the map, or on the land office card, so it doesn't flash over the screen)
+  function showNews() { if (S.news !== newsSeen) { newsSeen = S.news; if (ctx.running && S.newsText && !mapOn && (S.season || S.phase !== "auction")) ctx.hud.showBanner(`<b>Land office</b>${S.newsText}`, 3200, "office"); } }
   let drawAt = 0;
   function frame(now) {
     drawFlags(); drawOutline(now);
     if (S.phase !== lastPhase) {                     // the map pops up for an auction, and goes when it's over
       if (S.phase === "auction" && !mapOn && ctx.running) { autoMap = true; setMap(true); }
-      else if (S.phase === "test" && mapOn && autoMap) { autoMap = false; setMap(false); }
+      else if (S.phase === "test" && mapOn && autoMap) { autoMap = false; setMap(false); if (S.newsText) ctx.hud.showBanner(`<b>Land office</b>${S.newsText}`, 4000, "office"); }
       lastPhase = S.phase;
     }
     if (now - drawAt > 200) { drawAt = now; renderPanel(); drawMap(); }
@@ -475,6 +498,6 @@ export function installPlots(ctx) {
   function setDifficulty(d) { if (DIFF[d]) { S.diff = d; S.dirty = true; } }
   addEventListener("resize", () => { if (mapOn) drawMap(); });
 
-  return { S, plots, PRICE, WORK, TESTS, RIVALS, DIFF, plotAt, plotIdAt, digMode, canWork, step, frame, bid, toggleMap, request, useTest, sellGold, promptLine,
+  return { S, plots, PRICE, WORK, TESTS, RIVALS, DIFF, MONTHS, sell, plotAt, plotIdAt, digMode, canWork, step, frame, bid, toggleMap, request, useTest, sellGold, promptLine,
     getState, setState, setDifficulty, rivalMax, ratingOf, markSeasonWorked, officeValue, nextBid, mayBid, money, renderPanel, get mapOn() { return mapOn; } };
 }

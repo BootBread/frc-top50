@@ -181,27 +181,36 @@ export function installBuild(ctx) {
     camera.position.set(B.cx, gy + B.h, B.cz + B.h * 0.62);
     camera.lookAt(B.cx, gy, B.cz);
   }
+  // the tool bar (bottom): each tool with its key and how many are in the yard; what it does on hover;
+  // one line about what the selected tool needs right now; the few keys that move the build camera
+  const cap = (t) => t[0].toUpperCase() + t.slice(1);
   function render() {
     if (!B.on) return;
     el.style.display = "block";
-    const y = F.S.yard, n = (t) => (t === "belt" ? `${y.belt} m` : `${y[t] || 0}`);
-    const tab = (k) => { const t = TOOLS[k]; return `<span data-tool="${k}" title="${t === "remove" ? "Take something down: it goes back to the yard" : HINTS[t] || ""}" class="${B.tool === k ? "on" : ""}"><kbd>${k}</kbd> ${t === "remove" ? "Take down" : t === "upgrade" ? "Upgrade sluice" : `${F.DEFS[t].name[0].toUpperCase() + F.DEFS[t].name.slice(1)} (${n(t)})`}</span>`; };
+    const y = F.S.yard;
+    const tab = (k) => {
+      const t = TOOLS[k], special = t === "remove" || t === "upgrade";
+      const have = special ? 1 : t === "belt" ? y.belt || 0 : y[t] || 0;
+      const label = t === "remove" ? "Take down" : t === "upgrade" ? "Upgrade" : `${cap(F.DEFS[t].name)}${have ? ` <span class="sub">${t === "belt" ? `${have} m` : `&times;${have}`}</span>` : ""}`;
+      const tip = t === "remove" ? "Take something down: it goes back to the yard." : (HINTS[t] || "") + (have || special ? "" : " None in the yard: buy one in the shop.");
+      return `<span data-tool="${k}" data-tip="${tip}" class="${B.tool === k ? "on" : !have ? "none" : ""}"><kbd>${k}</kbd> ${label}</span>`;
+    };
     const note = performance.now() - B.msgAt < 3500 && B.msg ? B.msg : B.why || "";
-    const html = `<h2>Build mode</h2>${TOOL_KEYS.map(tab).join(" ")}`
-      + `<div class="sub"><kbd>R</kbd> rotate &nbsp; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; wheel zoom &nbsp; <kbd>Esc</kbd> cancel &nbsp; <kbd>B</kbd> back to driving</div>`
-      + `<div class="note">${note}</div>`;
+    const html = `<div class="tools">${TOOL_KEYS.map(tab).join("")}</div><div class="note">${note}</div>`
+      + `<div class="sub">Click to place &nbsp; <kbd>R</kbd> rotate &nbsp; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; wheel zoom &nbsp; <kbd>Esc</kbd> cancel &nbsp; <kbd>B</kbd> drive again</div>`;
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
-  // the shop: what's for sale, what it costs, and what you need to buy first
+  // the shop: what's for sale, what it costs, and what you need to buy first; what each does on hover
   function renderShop() {
     if (!B.on) return;
     const S = F.S;
     const rows = F.SHOP.map((s) => {
       const open = F.shopOpen(s), owned = s.unlock && F.has(s.unlock), afford = S.bank + 1e-6 >= s.price;
-      const tag = owned ? "owned" : !open ? `needs ${s.needs.map((k) => F.SHOP.find((x) => x.id === k).name).join(", ")}` : `${s.price} g`;
-      return `<button data-buy="${s.id}" ${owned || !open || !afford ? "disabled" : ""} class="${owned ? "owned" : open && afford ? "can" : ""}" title="${s.what}">${s.name}<i>${tag}</i></button>`;
+      const tag = owned ? "owned" : !open ? `after: ${s.needs.map((k) => F.SHOP.find((x) => x.id === k).name).join(", ")}` : `${s.price} g`;
+      const tip = `${s.what}${!owned && open && !afford ? ` <b>Needs ${Math.ceil(s.price - S.bank)} g more.</b>` : ""}`;
+      return `<span data-tip="${tip.replace(/"/g, "&quot;")}"><button data-buy="${s.id}" ${owned || !open || !afford ? "disabled" : ""} class="${owned ? "owned" : open && afford ? "can" : ""}">${s.name}<i>${tag}</i></button></span>`;
     }).join("");
-    const html = `<h2>Shop</h2><div class="sub">Crew gold: <b>${S.bank.toFixed(1)} g</b>. Hover for what each does; buying one opens up the next.</div><div class="grid">${rows}</div>`;
+    const html = `<h2>Shop</h2><div class="sub">Prices are in grams of crew gold.</div><div class="grid">${rows}</div>`;
     elShop.style.display = "block";
     if (elShop.dataset.h !== html) { elShop.dataset.h = html; elShop.innerHTML = html; }
   }

@@ -5,89 +5,146 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pay Dirt</title>
 <style>
+  :root { --gold: #ffc928; --crew: #46c46e; --ink: #1b1f24; --muted: #b9c2cc; --bg: rgba(18, 22, 28, .72); }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #9fc4e0; font-family: system-ui, "Segoe UI", sans-serif; color: #fff; }
   canvas { display: block; }
-  .panel { position: fixed; background: rgba(20, 24, 30, .62); border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(4px); font-size: 14px; line-height: 1.5; user-select: none; }
-  .panel h2 { margin: 0 0 4px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #ffc928; }
-  #roster { top: 14px; right: 14px; display: none; }
-  #roster i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
-  #gauges { bottom: 14px; left: 14px; font-variant-numeric: tabular-nums; }
-  #gauges b { font-size: 22px; }
-  #fill { bottom: 132px; left: 50%; transform: translateX(-50%); width: 300px; text-align: center; font-weight: 600; }
-  #fill .track { height: 14px; border-radius: 7px; background: rgba(255,255,255,.16); overflow: hidden; margin-top: 5px; }
-  #fillbar { height: 100%; width: 0; background: #c08a4a; border-radius: 7px; }
-  #prompt { bottom: 196px; left: 50%; transform: translateX(-50%); text-align: center; display: none; }
-  #prompt .hot { color: #ffb4a8; }
-  .panel kbd { background: rgba(255,255,255,.18); border-radius: 4px; padding: 1px 6px; font-family: inherit; font-size: 12px; }
-  #help { bottom: 14px; right: 14px; font-size: 13px; color: #dfe5ec; }
-  #banner { top: 22%; left: 50%; transform: translateX(-50%); text-align: center; font-size: 20px; padding: 18px 30px; display: none; }
-  #banner b { display: block; font-size: 30px; color: #ffc928; }
-  #legend { bottom: 76px; left: 14px; display: none; font-size: 13px; max-width: 46vw; }
+  /* one panel style for everything on screen */
+  .panel { position: fixed; background: var(--bg); border-radius: 10px; padding: 8px 12px; backdrop-filter: blur(4px); font-size: 14px; line-height: 1.45; user-select: none; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+  .panel h2 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+  .sub { color: var(--muted); font-size: 12px; }
+  kbd { display: inline-block; min-width: 1em; text-align: center; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.22); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-family: inherit; font-size: 12px; line-height: 1.5; margin: 0 1px; }
+  button { font: inherit; }
+  .btn { font-size: 13px; padding: 4px 10px; border: 0; border-radius: 6px; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,.24); }
+  .btn.go { background: var(--gold); color: var(--ink); font-weight: 700; }
+  .btn.go:hover:not(:disabled) { background: #ffd65c; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .stars { color: var(--gold); letter-spacing: 1px; }
+  /* nothing of the HUD shows behind the lobby */
+  body:not(.playing) .hud { display: none !important; }
+
+  /* status: date, cash, gold, map, help (top left, always, small) */
+  #status { top: 12px; left: 12px; display: flex; align-items: center; gap: 14px; padding: 6px 10px; z-index: 16; font-variant-numeric: tabular-nums; }
+  #status .date { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+  #status .yb { display: block; width: 92px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.18); overflow: hidden; }
+  #status .yb i { display: block; height: 100%; width: 0; background: var(--gold); }
+  #status .cash { color: #8be28b; font-weight: 700; font-size: 15px; }
+  #status .gold { color: var(--gold); font-weight: 700; font-size: 15px; }
+  #status .btn { padding: 2px 8px; font-size: 12px; }
+  #status .sep { width: 1px; align-self: stretch; background: rgba(255,255,255,.15); }
+
+  /* the goal card: the one thing to do next (top centre) */
+  #hint { top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(520px, 46vw); display: none; padding: 8px 14px; border: 1px solid rgba(255,201,40,.45); }
+  #hint .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+  #hint .lbl.ok { color: #8be28b; }
+  #hint .what { font-size: 16px; font-weight: 700; margin: 1px 0 2px; }
+  #hint .how { font-size: 14px; color: #e6ebf0; }
+  #hint .dist { color: var(--gold); white-space: nowrap; margin-left: 4px; }
+  #hint .say { font-style: italic; color: #dfe5ec; }
+  @media (max-width: 1240px) { #hint { top: 58px; max-width: min(560px, 64vw); } }   /* below the status bar when they'd overlap */
+  @media (max-width: 1000px) { #hint { max-width: 60vw; left: auto; right: 12px; transform: none; top: 64px; } }
+
+  /* context: only the keys that matter here and now (bottom centre) */
+  #ctx { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; }
+  #ctx .panel { position: static; text-align: center; }
+  #prompt { display: none; padding: 6px 12px; }
+  #prompt div { margin: 1px 0; }
+  #prompt .hot { color: #ffb4a8; font-weight: 600; }
+  #fill { width: 220px; padding: 5px 10px; font-size: 13px; font-weight: 600; display: none; }
+  #fill .track { height: 8px; border-radius: 4px; background: rgba(255,255,255,.16); overflow: hidden; margin-top: 4px; }
+  #fillbar { height: 100%; width: 0; background: #c08a4a; border-radius: 4px; }
+  #basics { display: none; font-size: 13px; padding: 6px 12px; }
+  #basics span { margin: 0 6px; white-space: nowrap; }
+
+  #gauges { bottom: 12px; left: 12px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); padding: 5px 10px; }
+  #gauges b { font-size: 18px; color: #fff; }
+  #roster { top: 12px; right: 12px; display: none; padding: 5px 10px; font-size: 13px; cursor: default; }
+  #roster i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 4px; }
+  #roster b { color: var(--gold); letter-spacing: .08em; }
+  #banner { top: 19%; left: 50%; transform: translateX(-50%); text-align: center; font-size: 15px; padding: 12px 22px; display: none; z-index: 30; max-width: min(480px, 90vw); }
+  #banner b { display: block; font-size: 22px; color: var(--gold); margin-bottom: 2px; }
+  #banner .sub { font-size: 13px; }
+  #legend { bottom: 56px; left: 12px; display: none; font-size: 13px; max-width: 46vw; }
   #legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin: 0 4px 0 8px; vertical-align: -1px; }
-  #perf { bottom: 70px; left: 14px; display: none; font-size: 12px; font-variant-numeric: tabular-nums; }
-  #tasks { top: 14px; left: 14px; min-width: 240px; }
-  #tasks .done { color: #8be28b; }
-  #tasks .next { color: #ffe48a; font-weight: 600; }
-  #tasks .steps { margin-top: 4px; font-size: 13px; }
-  #hint { top: 14px; left: 50%; transform: translateX(-50%); max-width: min(620px, 50vw); text-align: center; display: none; font-size: 15px; border: 1px solid rgba(255,201,40,.55); }
-  #hint .who { display: inline-block; background: #ffc928; color: #1b1f24; font-weight: 700; font-size: 12px; border-radius: 999px; padding: 0 8px; margin-right: 4px; vertical-align: 1px; }
-  #hint .sub { display: block; color: #c9d1da; font-size: 13px; margin-top: 2px; }
-  @media (max-width: 1000px) { #hint { top: auto; bottom: 240px; max-width: 88vw; } }
-  body.building #hint { display: none !important; }
-  #intro { top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; max-width: min(560px, 92vw); font-size: 15px; z-index: 20; padding: 18px 24px; }
-  #intro h2 { font-size: 15px; } #intro ol { padding-left: 20px; margin: 8px 0; } #intro li { margin: 5px 0; }
-  #intro button { font: inherit; font-weight: 600; padding: 9px 20px; border: 0; border-radius: 8px; background: #ffc928; color: #1b1f24; cursor: pointer; margin-top: 6px; }
-  #intro .sub { color: #aab3be; font-size: 13px; }
-  #tasks .gold { font-size: 15px; margin-bottom: 4px; } #tasks .gold b { color: #ffc928; }
-  #prompt .sub { color: #c9d1da; font-size: 13px; }
-  #build { bottom: 14px; left: 50%; transform: translateX(-50%); display: none; text-align: center; max-width: 92vw; }
-  #build span { display: inline-block; padding: 3px 8px; border-radius: 6px; margin: 2px; }
-  #build span.on { background: rgba(255,201,40,.22); color: #ffe48a; }
-  #build .sub { color: #c9d1da; font-size: 12px; margin-top: 4px; }
-  body.building #fill, body.building #help, body.building #gauges, body.building #prompt { display: none !important; }
-  #shop { top: 14px; right: 14px; display: none; width: 330px; max-height: calc(100vh - 220px); overflow: auto; }
-  body.building #roster { display: none !important; }
-  #shop .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 6px 0; }
-  #shop button { font: inherit; font-size: 13px; text-align: left; padding: 5px 8px; border: 0; border-radius: 6px; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
-  #shop button i { display: block; font-style: normal; font-size: 11px; color: #c9d1da; }
-  #shop button:disabled { opacity: .4; cursor: default; }
-  #shop button.on, #shop button.can { background: rgba(255,201,40,.22); }
-  #shop button.owned { opacity: .55; }
-  #shop .sub, #tasks .sub { color: #c9d1da; font-size: 12px; }
-  #build span[data-tool] { cursor: pointer; }
-  #build .note { color: #ffe48a; min-height: 1.4em; margin-top: 2px; }
-  #start { inset: 0; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; background: rgba(20, 24, 30, .78); user-select: auto; }
-  #start h1 { margin: 0; font-size: 44px; color: #ffc928; }
+  #perf { bottom: 56px; left: 12px; display: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+  /* hover tooltips: one line */
+  #tip { position: fixed; z-index: 50; display: none; pointer-events: none; background: #11151a; color: #eef2f5; font-size: 13px; line-height: 1.4; padding: 5px 9px; border-radius: 6px; max-width: 280px; box-shadow: 0 3px 12px rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.12); }
+  #tip b { color: var(--gold); }
+
+  /* full help (H) */
+  #help { top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; z-index: 40; width: min(720px, 94vw); max-height: 86vh; overflow: auto; padding: 16px 20px; background: rgba(18, 22, 28, .92); }
+  #help .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; }
+  #help .keys div { margin: 3px 0; font-size: 13px; }
+  #help .keys kbd { margin-right: 2px; }
+  #help .jobs div { margin: 3px 0; font-size: 13px; color: var(--muted); }
+  #help .jobs .done { color: #8be28b; } #help .jobs .next { color: #ffe48a; font-weight: 600; }
+  #help .close { position: absolute; top: 10px; right: 12px; }
+  #help p { margin: 4px 0; font-size: 13px; }
+
+  /* welcome card */
+  #intro { top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; width: min(520px, 92vw); z-index: 20; padding: 18px 22px; text-align: center; background: rgba(18, 22, 28, .88); }
+  #intro h1 { margin: 0 0 4px; font-size: 22px; color: var(--gold); }
+  #intro .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; text-align: left; }
+  #intro .three div { background: rgba(255,255,255,.07); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #dfe5ec; }
+  #intro .three b { display: block; color: var(--gold); font-size: 15px; margin-bottom: 2px; }
+  #intro .btn.go { font-size: 16px; padding: 9px 26px; margin-top: 6px; }
+
+  /* build mode */
+  #build { bottom: 12px; left: 50%; transform: translateX(-50%); display: none; text-align: center; max-width: min(860px, 94vw); }
+  #build .tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+  #build span[data-tool] { cursor: pointer; padding: 3px 8px; border-radius: 6px; font-size: 13px; }
+  #build span[data-tool]:hover { background: rgba(255,255,255,.12); }
+  #build span.on { background: rgba(255,201,40,.25); color: #ffe48a; }
+  #build span.none { opacity: .45; }
+  #build .note { color: #ffe48a; min-height: 1.4em; margin: 4px 0 2px; }
+  #shop { top: 64px; right: 12px; display: none; width: 300px; max-height: calc(100vh - 200px); overflow: auto; }
+  #shop .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 6px 0 2px; }
+  #shop button { font-size: 13px; text-align: left; padding: 5px 8px; border: 0; border-radius: 6px; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+  #shop button i { display: block; font-style: normal; font-size: 11px; color: var(--muted); }
+  #shop button:disabled { opacity: .55; cursor: default; pointer-events: none; }
+  #shop .grid > span { display: block; } #shop .grid button { width: 100%; height: 100%; }
+  .btn:disabled { pointer-events: none; }
+  #shop button.can { background: rgba(255,201,40,.22); }
+  #shop button.can i { color: #ffe48a; }
+  #shop button.owned { opacity: .5; }
+  body.building #hint, body.building #ctx, body.building #gauges, body.building #auction, body.building #legend { display: none !important; }
+
+  /* the land office card: only before and during the auction (right) */
+  #auction { top: 50%; right: 12px; transform: translateY(-50%); width: 220px; display: none; }
+  #auction .lot { margin: 4px 0 6px; }
+  #auction .time { float: right; font-variant-numeric: tabular-nums; color: #ffe48a; font-weight: 700; }
+  #auction .big { font-size: 18px; font-weight: 700; }
+  #auction .btn { width: 100%; margin-top: 6px; }
+  #auction .dots { font-size: 18px; letter-spacing: 2px; }
+
+  /* the full-screen plot map */
+  #plotmap { inset: 0; border-radius: 0; display: none; z-index: 15; background: rgba(14, 18, 22, .92); align-items: center; justify-content: center; gap: 28px; padding: 60px 20px 20px; box-sizing: border-box; box-shadow: none; }
+  #plotmap .side { font-size: 15px; line-height: 1.45; }
+  #plotmap h2 { font-size: 13px; }
+  #plotmap .big { font-size: 32px; font-weight: 800; margin: 2px 0; }
+  #plotmap .clock { font-size: 42px; font-weight: 800; color: #ffe48a; font-variant-numeric: tabular-nums; margin-top: 6px; line-height: 1.1; }
+  #plotmap .bid { font-size: 20px; margin-bottom: 4px; }
+  #plotmap .btn.go { display: block; width: 100%; font-size: 19px; padding: 11px; margin: 8px 0 10px; }
+  #plotmap .row { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0 4px; font-size: 14px; }
+  #plotmap .row i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  #plotmap .news { margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); font-size: 13px; color: #dfe5ec; min-height: 1.4em; }
+  #plotmap canvas { border-radius: 8px; cursor: pointer; box-shadow: 0 4px 30px rgba(0,0,0,.5); }
+  #plotmap .closer { position: absolute; top: 14px; right: 16px; }
+  body.mapping #hint, body.mapping #ctx, body.mapping #gauges, body.mapping #auction, body.mapping #legend { display: none !important; }
+
+  /* lobby */
+  #start { inset: 0; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; background: rgba(20, 24, 30, .78); user-select: auto; box-shadow: none; }
+  #start h1 { margin: 0; font-size: 44px; color: var(--gold); }
   #start p { margin: 0; max-width: 480px; color: #dfe5ec; }
   #start .row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
   #start input { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; width: 170px; }
   #start input#code { width: 90px; text-transform: uppercase; text-align: center; letter-spacing: .15em; }
   #start input::placeholder { color: #aab3be; letter-spacing: 0; text-transform: none; }
-  #start button { font: inherit; font-size: 16px; font-weight: 600; padding: 11px 22px; border: 0; border-radius: 8px; background: #ffc928; color: #1b1f24; cursor: pointer; }
+  #start button { font-size: 16px; font-weight: 600; padding: 11px 22px; border: 0; border-radius: 8px; background: var(--gold); color: var(--ink); cursor: pointer; }
   #start button.alt { background: rgba(255,255,255,.16); color: #fff; }
   #start button:disabled { opacity: .5; cursor: default; }
   #start a { color: #aab3be; font-size: 13px; }
-  #auction { top: 50%; right: 14px; transform: translateY(-50%); width: 230px; display: none; }
-  #auction .cash b { color: #8be28b; font-size: 20px; }
-  #auction .lot { margin: 6px 0; padding: 6px 8px; border: 1px solid rgba(255,201,40,.55); border-radius: 8px; }
-  #auction .time { float: right; font-variant-numeric: tabular-nums; color: #ffe48a; font-weight: 700; }
-  #auction button, #plotmap button { font: inherit; font-size: 13px; padding: 5px 9px; border: 0; border-radius: 6px; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; margin: 4px 4px 0 0; }
-  #auction #bidBtn, #auction #goBtn { background: #ffc928; color: #1b1f24; font-weight: 700; width: 100%; margin-top: 6px; }
-  #auction button:disabled, #plotmap button:disabled { opacity: .45; cursor: default; }
-  #auction .sub, #plotmap .sub { color: #c9d1da; font-size: 12px; }
-  .stars { color: #ffc928; letter-spacing: 1px; }
-  body.building #auction { display: none !important; }
-  #plotmap { inset: 0; border-radius: 0; display: none; z-index: 15; background: rgba(14, 18, 22, .9); align-items: center; justify-content: center; gap: 24px; padding: 20px; box-sizing: border-box; }
-  #plotmap .side { font-size: 16px; line-height: 1.45; }
-  #plotmap h2 { font-size: 15px; }
-  #plotmap .big { font-size: 34px; font-weight: 800; margin: 4px 0; }
-  #plotmap .clock { font-size: 44px; font-weight: 800; color: #ffe48a; font-variant-numeric: tabular-nums; margin-top: 8px; }
-  #plotmap .bid { font-size: 22px; margin-bottom: 6px; }
-  #plotmap button.go { display: block; width: 100%; font-size: 20px; font-weight: 800; padding: 12px; background: #ffc928; color: #1b1f24; margin: 8px 0 14px; }
-  #plotmap .cashbig { font-size: 26px; font-weight: 700; color: #8be28b; margin-bottom: 6px; }
-  #plotmap .who { font-size: 15px; } #plotmap .who i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; }
-  #plotmap canvas { border-radius: 8px; cursor: pointer; box-shadow: 0 4px 30px rgba(0,0,0,.5); }
-  body.mapping #hint, body.mapping #tasks, body.mapping #help, body.mapping #prompt, body.mapping #fill, body.mapping #gauges { display: none !important; }
   #start select { font: inherit; font-size: 15px; padding: 8px; border-radius: 8px; background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); }
   #start option { color: #000; }
   #msg { min-height: 1.5em; color: #ffb4a8; }
@@ -100,31 +157,25 @@
 </script>
 </head>
 <body>
-<div id="tasks" class="panel"></div>
-<div id="hint" class="panel"></div>
+<div id="status" class="panel hud"></div>
+<div id="hint" class="panel hud"></div>
 <div id="intro" class="panel"></div>
-<div id="build" class="panel"></div>
-<div id="shop" class="panel"></div>
-<div id="roster" class="panel"></div>
-<div id="gauges" class="panel"></div>
+<div id="build" class="panel hud"></div>
+<div id="shop" class="panel hud"></div>
+<div id="roster" class="panel hud"></div>
+<div id="gauges" class="panel hud"></div>
 <div id="perf" class="panel"></div>
-<div id="help" class="panel">
-  <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive &nbsp; <kbd>Space</kbd> brake<br>
-  <kbd>&uarr;</kbd><kbd>&darr;</kbd> raise / lower arms (lower into the ground to dig)<br>
-  <kbd>&larr;</kbd><kbd>&rarr;</kbd> curl / dump bucket (truck: lower / raise bed)<br>
-  <kbd>E</kbd> winch hook / unhook &nbsp; <kbd>Q</kbd><kbd>X</kbd> reel in / out &nbsp; <kbd>Z</kbd> unhook a friend's winch from you<br>
-  <kbd>F</kbd> switch vehicle (when stopped) &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>C</kbd> recenter camera<br>
-  <kbd>P</kbd> pan a bucketful by hand at the creek &nbsp; <kbd>B</kbd> build mode and the shop<br>
-  <kbd>N</kbd> bid at the land auction &nbsp; <kbd>M</kbd> plot map<br>
-  <kbd>O</kbd> packing overlay &nbsp; <kbd>H</kbd> hide help &nbsp; <kbd>`</kbd> performance<br>
-  Drag mouse to look, wheel to zoom
+<div id="ctx" class="hud">
+  <div id="basics" class="panel"></div>
+  <div id="fill" class="panel"><span id="filltext">Bucket 0%</span><div class="track"><div id="fillbar"></div></div></div>
+  <div id="prompt" class="panel"></div>
 </div>
-<div id="fill" class="panel"><span id="filltext">Bucket 0%</span><div class="track"><div id="fillbar"></div></div></div>
-<div id="prompt" class="panel"></div>
-<div id="auction" class="panel"></div>
-<div id="plotmap" class="panel"></div>
-<div id="banner" class="panel"></div>
-<div id="legend" class="panel"></div>
+<div id="auction" class="panel hud"></div>
+<div id="plotmap" class="panel hud"></div>
+<div id="help" class="panel hud"></div>
+<div id="banner" class="panel hud"></div>
+<div id="legend" class="panel hud"></div>
+<div id="tip"></div>
 <div id="start" class="panel">
   <h1>Pay Dirt</h1>
   <p>There's gold under Home Creek. Test the ground, win the best plots at auction before the rival outfits do, then dig, pan and wash it with your crew. (Development build.)</p>

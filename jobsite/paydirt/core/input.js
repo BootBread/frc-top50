@@ -11,7 +11,7 @@ export function installInput(ctx) {
   const act = (name) => { const f = ctx.actions[name]; if (f) f(); };
 
   // keyboard: which key does what
-  const KEY_ACTIONS = { KeyR: "reset", KeyC: "recenter", KeyE: "winch", KeyZ: "cutWinches", KeyF: "switchVehicle", KeyO: "overlay", KeyH: "hints", Backquote: "perf", KeyB: "build", KeyP: "pan", KeyN: "bid", KeyM: "map" };
+  const KEY_ACTIONS = { KeyR: "reset", KeyC: "recenter", KeyE: "winch", KeyZ: "cutWinches", KeyF: "switchVehicle", KeyO: "overlay", KeyH: "hints", Backquote: "perf", KeyB: "build", KeyP: "pan", KeyN: "bid", KeyM: "map", Escape: "escape" };
   const building = () => ctx.build && ctx.build.B.on;
   addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") return;

@@ -163,7 +163,8 @@ const build = (ctx.build = installBuild(ctx));
 const { cam } = ctx.io, chassis = V.chassis;
 Object.assign(ctx.actions, {
   reset: V.resetLoader, winch: winch.toggle, cutWinches: winch.cutWinches, switchVehicle: V.switchVehicle,
-  overlay: () => { T.cycleOverlay(); hud.renderLegend(); }, hints: hud.toggleHelp, perf: hud.togglePerf, start: () => begin(),
+  overlay: () => { T.cycleOverlay(); hud.renderLegend(); }, hints: () => hud.toggleHelp(),
+  escape: () => { if (hud.helpOpen()) hud.toggleHelp(false); else if (plots.mapOn) plots.toggleMap(); }, perf: hud.togglePerf, start: () => begin(),
   build: () => build.toggle(), pan: () => panOrClean(), bid: () => plots.bid(), map: () => plots.toggleMap(),
 });
 
@@ -178,12 +179,12 @@ function nearWater(x, z) {
   return false;
 }
 function verdict(g) {
-  return g < 0.5 ? "Barely a speck. Poor ground: try somewhere else." : g < 2 ? "A few colours. Poor pay: keep looking." : g < 5 ? "Decent colour. Workable." : g < 15 ? "Good pay! Mark it and dig here." : "Jackpot! You're on a pocket.";
+  return g < 0.5 ? "Barely a speck. Poor ground." : g < 2 ? "A few colours. Poor pay." : g < 5 ? "Decent colour. Workable." : g < 15 ? "Good pay! Worth a bid." : "Jackpot! A rich pocket.";
 }
 function panOrClean() {
   const t = chassis.translation(), me = V.me, sl = factory.nearestSluice(t.x, t.z);
-  if (me.load < 0.05) return hud.showBanner("<b>Nothing to pan</b>Scoop up a bucketful of dirt first.", 2500);
-  if (!nearWater(t.x, t.z)) return hud.showBanner("<b>Pan at the water</b>Bring the bucketful to the creek's edge.", 2500);
+  if (me.load < 0.05) return hud.showBanner("<b>Nothing to pan</b>Dig a bucketful first.", 2500);
+  if (!nearWater(t.x, t.z)) return hud.showBanner("<b>Pan at the water</b>Take the bucketful to the creek's edge.", 2500);
   const sample = me.sAu > 1e-6 || me.sPlot >= 0, grade = (me.gold + me.sAu) / me.load, flakes = Math.round(grade * PAN_FLAKES), sPlot = me.sPlot;
   const x = me.srcV > 0 ? me.srcX / me.srcV : t.x, z = me.srcV > 0 ? me.srcZ / me.srcV : t.z;
   // panning washes the whole bucketful by hand: you keep PAN_RECOVERY of its gold, and the washed gravel
@@ -191,11 +192,11 @@ function panOrClean() {
   const kept = me.gold * PAN_RECOVERY, h = V.heading(), tx = t.x + Math.sin(h) * 4.5, tz = t.z + Math.cos(h) * 4.5;
   V.splat(tx, tz, me.load, me.loadG, me.gold - kept);
   V.unload(me, me.load);
-  const got = kept < 0.005 ? "nothing at all" : kept < 0.05 ? "a speck of gold" : `<b style="display:inline;font-size:inherit">${kept.toFixed(kept < 10 ? 1 : 0)} g</b> of gold`;
+  const got = kept < 0.005 ? "nothing" : kept < 0.05 ? "a speck" : `${kept.toFixed(kept < 10 ? 1 : 0)} g`;
   const sp = sample && plots.plots[sPlot], left = sp ? Math.max(0, plots.S.tests - 1) : 0;
-  const tail = sp ? `A test of unleased plot ${sp.name}: its gold isn't yours to keep.<br><span style="font-size:14px;color:#c9d1da">${left ? `${left} test${left > 1 ? "s" : ""} left before the auction.` : "That was your last test: auction time!"}</span>`
-    : `You panned out ${got}.<br><span style="font-size:14px;color:#c9d1da">A stake marks where this bucketful came from. A sluice keeps more of the gold.</span>`;
-  hud.showBanner(`<b>${flakes === 0 ? "No colour" : flakes === 1 ? "1 colour" : `${flakes} colours`}</b>About ${grade < 0.1 ? "nothing" : `${grade.toFixed(1)} g a cubic metre`}. ${verdict(grade)}<br>${tail}`, 6000);
+  const tail = sp ? `Test of plot ${sp.name} (gold not kept). ${left ? `${left} test${left > 1 ? "s" : ""} left.` : "Last test: auction time!"}`
+    : `You kept ${got}. A sluice keeps more.`;
+  hud.showBanner(`<b>${grade < 0.1 ? "No colour" : `${grade.toFixed(1)} g/m&sup3;`}</b>${verdict(grade)}<div class="sub">${tail}</div>`, 6000);
   if (net.isHost()) { factory.addSample(x, z, grade); factory.S.bank += kept; factory.S.dirty = true; if (sp) plots.useTest(); }
   else { net.send({ t: "to", to: net.hostId, m: { t: "fx", a: "sample", x, z, g: grade, kept } }); if (sp) net.send({ t: "to", to: net.hostId, m: { t: "fx", a: "try", p: sPlot } }); }
   onEvent("pan", grade);
@@ -217,25 +218,29 @@ ctx.hostRequest = (from, m) => {
 const guide = (ctx.guide = installGuide(ctx, { nearWater }));
 function onEvent(what, arg) { guide.onEvent(what, arg); }
 ctx.onEvent = onEvent;
-// the extra prompt line: what P will do here, and any sample stake underfoot
+// the context rows under your vehicle: only what the thing in front of you does and the keys for it
 function extraPrompt() {
   if (!ctx.running || build.B.on) return "";
-  const t = chassis.translation(), me = V.me, sl = factory.nearestSluice(t.x, t.z), K = ctx.io.K, out = [];
-  if (sl) out.push(`${factory.DEFS[sl.type].name[0].toUpperCase() + factory.DEFS[sl.type].name.slice(1)} (level ${factory.lvlOf(sl)}): ${sl.hop[0] > 0.01 ? `washing, ${sl.hop[0].toFixed(1)} m&sup3; in the hopper` : "tip pay dirt into its hopper"} <span class="sub">(${(sl.earned || 0).toFixed(1)} g so far, banked as it washes)</span>`);
-  if (me.load >= 0.05 && nearWater(t.x, t.z) && sl) out.push(`${K("P")} pan this bucketful by hand`);
-  else if (me.load >= 0.05 && nearWater(t.x, t.z)) out.push(`${K("P")} pan this bucketful`);
+  const t = chassis.translation(), me = V.me, sl = factory.nearestSluice(t.x, t.z), K = ctx.io.K, out = [], loaded = me.load >= 0.05;
+  if (sl) {
+    const name = factory.DEFS[sl.type].name, lvl = factory.lvlOf(sl), earned = (sl.earned || 0).toFixed(1);
+    const title = `<b>${name[0].toUpperCase() + name.slice(1)}</b>`;
+    if (loaded) out.push(`${title} &middot; tip into its hopper: raise ${K("&uarr;")} tip ${K("&rarr;")}`);
+    else out.push(`${title} <span class="sub">level ${lvl}</span> &middot; ${sl.hop[0] > 0.01 ? `washing ${sl.hop[0].toFixed(1)} m&sup3;` : "hopper empty"} <span class="sub">&middot; ${earned} g so far</span>`);
+  }
+  if (loaded && nearWater(t.x, t.z)) out.push(`${K("P")} pan this bucketful${sl ? " by hand" : ""}`);
   const mach = factory.nearest(t.x, t.z, 4, ["trommel", "haul", "split", "excavator"]);
   if (mach && !sl) out.push(factory.status(mach));
   // the gold detector reads the ground under you (give or take a little)
   if (factory.has("detector")) {
     const g = T.grade[T.idxAt(t.x, t.z)] * (0.85 + 0.3 * claim.hash2(Math.round(t.x), Math.round(t.z)));
-    out.push(`Detector: <b style="color:#${factory.gradeColor(g).getHexString()}">about ${g.toFixed(1)} g/m&sup3; (${factory.bandOf(g).name})</b>`);
+    out.push(`Detector: <b style="color:#${factory.gradeColor(g).getHexString()}">about ${g.toFixed(1)} g/m&sup3;</b> <span class="sub">(${factory.bandOf(g).name})</span>`);
   }
-  if (me.blocked && me.cut === 0 && ctx.input.arm < 0) out.push(`<span class="hot">${me.blocked === "rival" ? "A rival holds this plot: you can't dig here." : "No tests left: lease this plot at auction to dig it."}</span>`);
-  const pl = plots.promptLine(t.x, t.z); if (pl) out.push(pl);
+  if (me.blocked && me.cut === 0 && ctx.input.arm < 0) out.push(`<span class="hot">${me.blocked === "rival" ? "A rival holds this plot: no digging here." : "No tests left: win this plot at auction to dig it."}</span>`);
+  else { const pl = plots.promptLine(t.x, t.z); if (pl) out.push(pl); }
   const s = factory.nearestSample(t.x, t.z, 5);
-  if (s) out.push(`Sample here: <b style="color:#${factory.gradeColor(s.g).getHexString()}">${s.g.toFixed(1)} g/m&sup3; (${factory.bandOf(s.g).name})</b>`);
-  return out.join("<br>");
+  if (s) out.push(`<span class="sub">Your test here:</span> <b style="color:#${factory.gradeColor(s.g).getHexString()}">${s.g.toFixed(1)} g/m&sup3;</b>`);
+  return out;
 }
 
 // ---------- loop ----------
@@ -332,7 +337,7 @@ function tick(now) {
   plots.frame(now);
   syncVisuals(dt, now);
   if (now - streamAt > 100) { streamAt = now; const t = chassis.translation(); T.streamMeshes(t.x, t.z, 3); }
-  if (now - hudAt > 250) { hudAt = now; target = !winch.state.on && ctx.running && !build.B.on ? winch.findTarget() : null; ctx.extraPrompt = extraPrompt(); guide.update(); }
+  if (now - hudAt > 250) { hudAt = now; target = !winch.state.on && ctx.running && !build.B.on ? winch.findTarget() : null; ctx.extraPrompt = extraPrompt(); guide.update(); hud.renderStatus(); }
   if (ctx.running && !net.online && now - soloSaveAt > 30000) { soloSaveAt = now; save.saveSolo(); }
   renderer.render(scene, camera);
   hud.perfFrame(dt, physMs);
@@ -359,18 +364,19 @@ const elStart = $("start"), elMsg = $("msg"), elName = $("name"), elCode = $("co
 try { elName.value = localStorage.getItem("jobsite-name") || ""; } catch {}
 function begin(fresh = false) {
   elStart.style.display = "none"; ctx.running = true;
+  document.body.classList.add("playing");
   if (fresh && net.isHost()) plots.setDifficulty($("diff").value);
   plots.renderPanel();
   guide.load();
   try { const kk = localStorage.getItem("paydirt-kind"); if (kk && kk !== "loader" && factory.has(kk)) V.setKind(V.me, kk); } catch {}
-  guide.welcome(() => hud.showBanner(`<b>${claim.name}</b>Follow the yellow hint at the top. Good luck!`, 3500));
+  guide.welcome();
 }
 async function playSolo() {
   elMsg.textContent = "Loading your claim…";
   let n = 0;
   try { n = await save.loadSolo(); } catch (e) { console.warn(e); }
   begin(!n);
-  if (n) hud.showBanner(`<b>Welcome back</b>${n} changed chunks of ${claim.name} restored.`, 3500);
+  if (n) hud.showBanner(`<b>Welcome back</b>${claim.name} is as you left it.`, 3000);
 }
 async function join(room) {
   const name = (elName.value.trim() || "Driver").slice(0, 16);

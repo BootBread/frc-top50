@@ -1,11 +1,11 @@
-// Old Ginston's guide: a checklist of first jobs (top left), a "do this now" hint with the exact keys
-// (top centre), an arrow over your vehicle pointing at where it happens, and a welcome card on a new claim.
+// Old Ginston's guide: one goal card (top centre) with the next job and the exact keys for it, an arrow over
+// your vehicle pointing at where it happens, and a welcome card on a new claim. The full job list is in the help (H).
 // Progress is kept per claim: per room online, and for the solo claim (starting it over resets it).
 export function installGuide(ctx, { nearWater }) {
   const { THREE, scene, T, V, claim } = ctx;
   const F = ctx.factory, K = (k) => ctx.io.K(k);
   const $ = (id) => document.getElementById(id);
-  const elTasks = $("tasks"), elHint = $("hint"), elIntro = $("intro");
+  const elHint = $("hint"), elIntro = $("intro");
   const done = new Set();
   const key = () => `paydirt-guide:${claim.id}:${ctx.net.online ? ctx.net.room : "solo"}`;
   function load() { done.clear(); try { for (const k of JSON.parse(localStorage.getItem(key()) || "[]")) done.add(k); } catch {} }
@@ -38,51 +38,57 @@ export function installGuide(ctx, { nearWater }) {
   const upNext = () => { const P = ctx.plots; if (!P) return null; const ids = [...(P.S.lot ? [P.S.lot.p] : []), ...P.S.queue]; return ids.length ? plotTarget(ids[0], "a plot up for auction") : null; };
   const poorPans = () => F.S.samples.length;
 
-  // ---------- the steps, each with how to do it right now ----------
+  // ---------- the steps, each with how to do it right now (one short line, with the keys) ----------
+  const P = () => ctx.plots;
   const STEPS1 = [
-    { id: "pan", text: "Test a plot: dig a bucketful and pan it", say: "That's how you look for gold: scoop, pan, read the colour. You get 3 tests before each auction.",
-      how: () => !loaded() ? { html: `Dig a bucketful on a plot with an orange flag (it's up for auction): hold ${K("&darr;")} to lower the bucket, then drive into the ground with ${K("W")}. ${K("M")} shows the map.`, target: upNext() }
-        : nearWater(me().x, me().z) ? { html: `Press ${K("P")} to pan this bucketful.` } : { html: `Take it to the creek and press ${K("P")} to pan it.`, target: creekPoint() } },
-    { id: "lease", text: "Win a plot at the land auction", say: "Signed and stamped. That ground is yours to dig: everything you pan or wash from it is the crew's.",
-      how: () => { const P = ctx.plots, L = P.S.lot; return L ? { html: `Plot <b>${P.plots[L.p].name}</b> is up for auction: press ${K("N")} to bid ${P.money(P.nextBid(L))} (the land office panel, right). Rivals bid too; the last bid when the clock runs out wins.`, target: plotTarget(L.p, "the plot on auction") }
-        : { html: `Use your tests on the plots with orange flags (each pan is one test). The auction starts when they're used, or press <b>Start the auction now</b> on the right. Click a plot on the map (${K("M")}) to put it up next.`, target: upNext() }; } },
+    { id: "pan", text: "Test a plot", say: "That's how you look for gold: scoop, pan, read the colour.",
+      how: () => !loaded() ? (!P().S.season && P().S.tests > 0
+        ? { html: `Drive to a plot with an orange flag. Hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.`, target: upNext() }
+        : { html: `Dig a bucketful: hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.` })
+        : nearWater(me().x, me().z) ? { html: `Press ${K("P")} to pan this bucketful.` } : { html: `Take it to the creek, then press ${K("P")} to pan it.`, target: creekPoint() } },
+    { id: "lease", text: "Win a plot at the land auction", say: "Signed and stamped. That ground is yours to dig.",
+      how: () => { const S = P().S, L = S.lot;
+        if (L) return { html: `Plot <b>${P().plots[L.p].name}</b> is up. Press ${K("N")} to bid ${P().money(P().nextBid(L))}.`, target: plotTarget(L.p, "the plot on auction") };
+        if (S.season) return { html: `No new plots until the land auction at the start of Year ${S.year + 2}.` };
+        if (S.phase === "auction") return { html: "The next plot comes up in a moment." };
+        return { html: `Use your other tests (orange flags), or press <b>Start auction</b> on the right.`, target: upNext() }; } },
     { id: "sluice", text: "Build a sluice on the creek", say: "Good spot. Hopper on the bank, tail in the water.",
-      how: () => ({ html: `Press ${K("B")} for build mode, then <kbd>1</kbd> for a small sluice. Its long tail must reach into the creek: the ghost turns <b style="color:#8be28b">green</b> when it fits (<kbd>R</kbd> rotates). Click to build, ${K("B")} to drive again.`, target: creekPoint() }) },
-    { id: "fed", text: "Tip pay dirt into the sluice's hopper", say: "Let it wash. The gold sinks behind the riffles; the gravel goes out the tail.",
-      how: () => !loaded() ? { html: "Fill your bucket with pay from a plot your crew holds (green flag).", target: bestStake() }
-        : { html: `Drive up to the sluice's square hopper (the bank end), raise the arms with ${K("&uarr;")}, then tip the bucket with ${K("&rarr;")}.`, target: at(nearestOf("sluice"), "your sluice") } },
-    { id: "cleaned", text: "Let the sluice wash out your first gold", say: "Your first sluice gold! It goes straight into the crew's gold as it washes.",
-      how: () => ({ html: `The sluice washes while its light is <b style="color:#8be28b">green</b>, and the gold it catches goes straight into the crew's gold. Keep its hopper fed.`, target: at(nearestOf("sluice"), "your sluice") }) },
-    { id: "bank50", text: "Bank 50 g", say: "Fifty grams. You've got the knack. Time to spend some in the shop.",
-      how: () => ({ html: `Keep it going: dig pay and tip it in the sluice. Rich buckets can be panned by hand too (${K("P")} at the creek). <span class="sub">${F.S.bank.toFixed(1)} of 50 g</span>`,
+      how: () => ({ html: `Press ${K("B")} for build mode, then <kbd>1</kbd>. Its tail must reach the creek: the ghost turns <b style="color:#8be28b">green</b> when it fits.`, target: creekPoint() }) },
+    { id: "fed", text: "Tip pay dirt into the sluice", say: "Let it wash. The gold sinks behind the riffles.",
+      how: () => !loaded() ? { html: "Fill your bucket on one of your plots (green flag).", target: bestStake() }
+        : { html: `Drive up to the sluice's hopper, raise the arms ${K("&uarr;")}, tip with ${K("&rarr;")}.`, target: at(nearestOf("sluice"), "your sluice") } },
+    { id: "cleaned", text: "Wash out your first gold", say: "Your first sluice gold! It goes straight to the crew.",
+      how: () => ({ html: `Keep the hopper fed. The gold it catches goes straight to the crew.`, target: at(nearestOf("sluice"), "your sluice") }) },
+    { id: "bank50", text: "Bank 50 g", say: "Fifty grams. You've got the knack. Have a look in the shop.",
+      how: () => ({ html: `Dig your plots and keep the sluice fed. <span class="sub">${F.S.bank.toFixed(1)} of 50 g</span>`,
         target: loaded() ? at(nearestOf("sluice"), "your sluice") : bestStake() }) },
   ];
   // the second hour: spend gold in the shop on bigger and smarter equipment
-  const shopHow = (what, price) => `Press ${K("B")}: the <b>Shop</b> is on the right. Buy the <b>${what}</b> (${price} g; the crew has ${F.S.bank.toFixed(0)} g).`;
-  const earnHow = (price) => `Earn ${Math.max(0, Math.ceil(price - F.S.bank))} g more: dig rich ground and tip it in a sluice.`;
+  const shopHow = (what, price) => `Press ${K("B")} and buy the <b>${what}</b> in the shop (${price} g).`;
+  const earnHow = (price) => `Wash ${Math.max(0, Math.ceil(price - F.S.bank))} g more to afford it.`;
   const STEPS2 = [
-    { id: "bought-bigsluice", text: "Buy a big sluice in the shop", say: "Now we're talking. Four cubic metres a minute.",
+    { id: "bought-bigsluice", text: "Buy a big sluice", say: "Now we're talking. Four cubic metres a minute.",
       how: () => (F.S.bank >= 150 ? { html: shopHow("Big sluice", 150) } : { html: earnHow(150), target: loaded() ? at(nearestOf("sluice"), "your sluice") : bestStake() }) },
-    { id: "built-bigsluice", text: "Place the big sluice on the creek", say: "Wide hopper, easy to hit. Keep it fed.",
+    { id: "built-bigsluice", text: "Place the big sluice", say: "Wide hopper, easy to hit. Keep it fed.",
       how: () => ({ html: `Press ${K("B")}, then <kbd>2</kbd>: hopper on the bank, tail in the creek.`, target: creekPoint() }) },
     { id: "bought-truck", text: "Buy a dump truck", say: "Eighteen cubes a load. Switch to it with F.",
       how: () => (F.S.bank >= 120 ? { html: shopHow("Dump truck", 120) } : { html: earnHow(120), target: bestStake() }) },
-    { id: "built-haul", text: "Buy a haul truck and give it a route", say: "It'll wait there until it's full, then take the load to the hopper by itself.",
+    { id: "built-haul", text: "Give a haul truck a route", say: "It'll wait until it's full, then deliver by itself.",
       how: () => (F.S.yard.haul < 1 ? (F.S.bank >= 300 ? { html: shopHow("Haul truck", 300) } : { html: earnHow(300), target: bestStake() })
-        : { html: `Press ${K("B")}, then <kbd>5</kbd>: click the <b>loading spot</b> next to where you dig, then the <b>dump spot</b> on a sluice's hopper.`, target: bestStake() }) },
-    { id: "hauled", text: "Fill the haul truck and watch it deliver", say: "That's automation, partner. You dig, it hauls.",
-      how: () => ({ html: "Tip bucketfuls of pay into the haul truck's bed. When it's full it backs up to its dump spot and tips, then comes back for more.", target: at(nearestOf("haul"), "the haul truck") }) },
-    { id: "bought-trommel", text: "Buy a trommel", say: "The trommel screens pay by the ton. Run its side chute into a splitter and fan it out to your sluices.",
+        : { html: `Press ${K("B")}, then <kbd>5</kbd>: click a loading spot by your dig, then a sluice's hopper.`, target: bestStake() }) },
+    { id: "hauled", text: "Fill the haul truck", say: "That's automation, partner. You dig, it hauls.",
+      how: () => ({ html: "Tip bucketfuls into its bed. When it's full it delivers by itself.", target: at(nearestOf("haul"), "the haul truck") }) },
+    { id: "bought-trommel", text: "Buy a trommel", say: "The trommel screens pay by the ton.",
       how: () => (F.S.bank >= 400 ? { html: shopHow("Trommel", 400) } : { html: earnHow(400), target: bestStake() }) },
   ];
   const ALL = [...STEPS1, ...STEPS2];
   const list = () => (done.has("bank50") ? STEPS2 : STEPS1);
 
-  function tick(id) {
+  function tick(id, quiet = false) {
     if (done.has(id)) return;
     done.add(id); save();
     const g = ALL.find((x) => x.id === id);
-    if (g) setTimeout(() => ctx.hud.showBanner(`<b>Old Ginston</b>${g.say}`, 5000), 1800);
+    if (g && !quiet) flash = { g, until: performance.now() + 5000 };
   }
   function onEvent(what, arg) {
     if (what === "pan") tick("pan");
@@ -110,43 +116,54 @@ export function installGuide(ctx, { nearWater }) {
     arrow.rotation.y = Math.atan2(target.x - t.x, target.z - t.z);
   }
 
-  // ---------- every quarter second: the list, the hint, the arrow's target ----------
+  // ---------- every quarter second: the goal card and the arrow's target ----------
+  let flash = null;
+  function listHtml() {
+    const L = list(), next = L.find((g) => !done.has(g.id));
+    return L.map((g) => `<div class="${done.has(g.id) ? "done" : g === next ? "next" : ""}">${done.has(g.id) ? "&#10003;" : g === next ? "&#9656;" : "&#9675;"} ${g.text}</div>`).join("")
+      + (next ? "" : `<div class="done">All done! Keep the plant fed and growing.</div>`);
+  }
   function update() {
     const S = F.S, items = S.items;
     if (items.some((i) => i.type === "sluice")) tick("sluice");
+    // the test step can't be done once the tests are gone (skipped with Start auction): move on quietly
+    const PS = P().S;
+    if (PS.season || PS.phase === "auction") tick("pan", true);
+    if (PS.owner.includes(1)) tick("lease", true);              // a loaded game or a friend's win
     if ((S.cleaned || 0) > 0.01) tick("cleaned");            // gold from a sluice clean-up (panning banks gold too, so the bank alone won't do)
     if (S.bank >= 50) tick("bank50");
     for (const k of ["bigsluice", "truck", "trommel"]) if (S.bought.includes(k)) tick("bought-" + k);
     if (items.some((i) => i.type === "bigsluice")) tick("built-bigsluice");
     if (items.some((i) => i.type === "haul")) tick("built-haul");
     const L = list(), open = L.filter((g) => !done.has(g.id)), next = open[0];
-    const rows = L.map((g) => `<div class="${done.has(g.id) ? "done" : g === next ? "next" : ""}">${done.has(g.id) ? "&#10003;" : g === next ? "&#9656;" : "&#9675;"} ${g.text}</div>`).join("");
-    const html = `<h2>${claim.name}</h2><div class="gold">Crew gold: <b>${S.bank.toFixed(1)} g</b></div>`
-      + `<div class="steps">${rows}</div>${open.length ? "" : `<div class="sub">All done! Keep the plant fed and growing.</div>`}`;
-    if (elTasks.dataset.h !== html) { elTasks.dataset.h = html; elTasks.innerHTML = html; }
-    // the hint: how to do the next step, right now
-    let hint = "";
+    // the goal card: just done (Old Ginston's word on it), or the one next job and how to do it now
+    let html = "";
     target = null;
-    if (ctx.running && !ctx.build.B.on && next) {
-      const h = next.how();
-      target = h.target || null;
-      const t = me(), far = target ? Math.hypot(target.x - t.x, target.z - t.z) : 0;
-      hint = `${h.html}${target && far > 9 ? ` <span class="sub">The arrow points to ${target.label} (${Math.round(far)} m).</span>` : ""}`;
+    const now = performance.now();
+    if (flash && now > flash.until) flash = null;
+    if (ctx.running && !ctx.build.B.on && !introOpen()) {
+      if (flash) html = `<div class="lbl ok">&#10003; Done</div><div class="what">${flash.g.text}</div><div class="how say">&ldquo;${flash.g.say}&rdquo; &mdash; Old Ginston</div>`;
+      else if (next) {
+        const h = next.how();
+        target = h.target || null;
+        const t = me(), far = target ? Math.hypot(target.x - t.x, target.z - t.z) : 0;
+        html = `<div class="lbl">Next &middot; ${L.indexOf(next) + 1} of ${L.length}</div><div class="what">${next.text}</div>`
+          + `<div class="how">${h.html}${target && far > 9 ? `<span class="dist" data-tip="Follow the yellow arrow over your vehicle to ${target.label}.">&#10148; ${Math.round(far)} m</span>` : ""}</div>`;
+      }
     }
-    if (elHint.dataset.h !== hint) { elHint.dataset.h = hint; elHint.innerHTML = hint ? `<span class="who">Next</span> ${hint}` : ""; elHint.style.display = hint ? "block" : "none"; }
+    if (elHint.dataset.h !== html) { elHint.dataset.h = html; elHint.innerHTML = html; elHint.style.display = html ? "block" : "none"; }
   }
 
-  // ---------- the welcome card ----------
+  // ---------- the welcome card: three words of how it goes ----------
   function welcome(onClose) {
     if (done.size) return onClose && onClose();
-    elIntro.innerHTML = `<h2>Old Ginston</h2>
-      <p>Welcome to ${claim.name}! There's gold under this valley, but it's buried. Here's how it goes:</p>
-      <ol><li><b>Test:</b> the valley is cut into plots. Before each auction you get 3 tests: dig a bucketful on a plot and pan it at the creek to see how rich it is.</li>
-      <li><b>Bid:</b> win the rich plots before the two rival outfits do. Each year opens with a land auction where every outfit can win 3 plots; then the months tick by until next year's auction. You only keep gold from plots your crew holds.</li>
-      <li><b>Wash it:</b> build a sluice on the creek and tip pay dirt into it. The gold it catches goes straight into the crew's gold.</li>
-      <li><b>Build up:</b> spend your gold in the shop (build mode): bigger sluices, trucks, a haul truck that delivers by itself, a trommel, a gold detector.</li></ol>
-      <p>The <b>yellow hint</b> at the top always says what to do next, the <b>arrow</b> over your loader points where, and your jobs are listed top left.</p>
-      <button id="introGo">Let's dig</button> <span class="sub">(or press Enter)</span>`;
+    elIntro.innerHTML = `<h1>${claim.name}</h1>
+      <div class="sub">There's gold under this valley. Each year goes like this:</div>
+      <div class="three"><div><b>1. Test</b>Dig a bucketful on a plot and pan it at the creek.</div>
+      <div><b>2. Bid</b>Win up to 3 plots at the land auction.</div>
+      <div><b>3. Wash</b>Dig your plots, wash the dirt in a sluice, sell the gold.</div></div>
+      <div class="sub">The card at the top always says what to do next. ${ctx.io.pad.on ? "Menu" : "<kbd>H</kbd>"} shows every key.</div>
+      <button class="btn go" id="introGo">Let's dig</button>`;
     elIntro.style.display = "block";
     const close = () => { elIntro.style.display = "none"; removeEventListener("keydown", onKey); onClose && onClose(); };
     const onKey = (e) => { if (e.code === "Enter" || e.code === "Escape") close(); };
@@ -155,5 +172,5 @@ export function installGuide(ctx, { nearWater }) {
   }
   const introOpen = () => elIntro.style.display === "block";
 
-  return { load, reset, update, frame, onEvent, tick, welcome, introOpen, done };
+  return { load, reset, update, frame, onEvent, tick, welcome, introOpen, listHtml, done };
 }
