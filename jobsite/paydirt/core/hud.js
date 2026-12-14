@@ -77,9 +77,9 @@ export function installHud(ctx) {
     const P = ctx.plots, F = ctx.factory;
     if (!P || !F) return;
     const S = P.S, gold = F.S.bank;
-    setText(stDate.firstChild, S.season ? `Year ${S.year + 1} · ${P.MONTHS[Math.min(11, Math.floor(S.month))]}` : `Year ${S.year + 1} · ${S.phase === "test" ? "testing time" : "land auction"}`);
+    setText(stDate.firstChild, S.season ? `Year ${S.year + 1} · ${P.MONTHS[Math.min(11, Math.floor(S.month))]}` : `Year ${S.year + 1} · land auction`);
     stDate.querySelector(".yb i").style.width = `${Math.min(100, (S.season ? S.month / 12 : 0) * 100).toFixed(1)}%`;
-    setTip(stDate, S.season ? `A month is 2 minutes. The next land auction is at the start of Year ${S.year + 2}.` : "Time stops for the tests and the land auction.");
+    setTip(stDate, S.season ? `A month is 2 minutes. The next land auction is at the start of Year ${S.year + 2}.` : "Time stops for the land auction.");
     setText(stCash, P.money(S.cash));
     setText(stGold, `${gold.toFixed(1)} g`);
     setTip(stGold, `Crew gold: everything your crew has panned or washed. It sells for ${P.money(P.PRICE)} a gram.`);
@@ -117,9 +117,9 @@ export function installHud(ctx) {
       <div class="cols"><div class="keys"><h2>Keys</h2>${keysHtml()}</div>
       <div><h2>Your jobs</h2><div class="jobs">${jobs}</div>
       <h2 style="margin-top:14px">How a year runs</h2>
-      <p><b>Test:</b> each year starts with 3 tests. Dig a bucketful on an unleased plot and pan it at the creek to see its grade.</p>
-      <p><b>Bid:</b> then the land auction: every outfit can win 3 plots. You may only dig your own plots.</p>
+      <p><b>Bid:</b> each year opens with the land auction. A dozen plots are on the board and the outfits take turns, the poorest first: claim a free plot, or outbid whoever holds one (they pick again). When everyone holds a plot, the round ends. Three rounds a year. You may only dig your own plots.</p>
       <p><b>Wash:</b> for the rest of the year, dig your plots and tip the dirt into a sluice. Sell the gold for cash.</p>
+      <p><b>Scout:</b> you get 3 test pans a year. Dig a bucketful on an unleased plot and pan it at the creek to see its grade, before next year's auction.</p>
       <p class="sub">A plot's rating shows once it has been worked for a year.</p></div></div>`;
     $("helpX").onclick = () => toggleHelp(false);
   }

@@ -117,12 +117,41 @@
      The same desk sits beside the full-screen map (big) and, with the map closed, on the land office card (small). */
   .desk { font-variant-numeric: tabular-nums; }
   .desk > div { display: none; }
-  .desk[data-mode=lot] .d-lot, .desk[data-mode=gap] .d-result, .desk[data-mode=test] .d-info, .desk[data-mode=season] .d-info, .desk[data-mode=wait] .d-info { display: block; }
-  .desk[data-mode=lot] .d-seats, .desk[data-mode=gap] .d-seats, .desk[data-mode=wait] .d-seats { display: flex; }
+  .desk[data-mode=turns] .d-head, .desk[data-mode=turns] .d-board, .desk[data-mode=gap] .d-head, .desk[data-mode=gap] .d-result, .desk[data-mode=season] .d-info, .desk .d-foot { display: block; }
+  .desk[data-mode=turns] .d-seats { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .desk[data-mode=gap] .d-result { padding-top: 22px; } .desk[data-mode=gap] .stamp { font-size: 34px; }
+  /* the board auction: whose turn, a seat per outfit (in turn order), then the board's plots as rows */
+  .d-turn { font-size: 16px; font-weight: 700; margin-top: 4px; min-height: 1.3em; }
+  .d-turn .you { color: var(--crew); }
+  .desk.myturn .d-turn { animation: myturn 1.2s ease-in-out infinite alternate; }
+  @keyframes myturn { from { opacity: 1; } to { opacity: .65; } }
+  /* bidders: emblem, name and plots won, money, bid; under it, what they say */
+  .desk .bhead { display: grid; grid-template-columns: 1fr 78px 64px; padding: 0 10px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .desk .bhead span:not(:first-child) { text-align: right; }
+  .desk .seat { display: grid; grid-template-columns: auto 1fr 78px 64px; grid-template-areas: "e w m b" "s s s s"; column-gap: 8px; row-gap: 4px; }
+  .desk .seat > .emb { grid-area: e; } .desk .seat .who { grid-area: w; } .desk .seat .smoney { grid-area: m; text-align: right; font-weight: 700; font-size: 14px; }
+  .desk .seat .sbid { grid-area: b; text-align: right; }
+  .seat .sst { grid-area: s; position: relative; font-size: 13px; color: #e9edf1; background: rgba(255,255,255,.07); border-radius: 8px; padding: 4px 9px; }
+  .seat .sst:empty { display: none; }
+  .seat .sst::before { content: ""; position: absolute; left: 14px; top: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: rgba(255,255,255,.07); }
+  .desk .pick { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(70,196,110,.14); border: 1px solid rgba(70,196,110,.5); font-size: 14px; }
+  .seat.lead .sst { color: #fff; font-weight: 700; }
+  .d-board { margin-top: 10px; max-height: 46vh; overflow-y: auto; }
+  .brow { display: grid; grid-template-columns: 44px 1fr auto; grid-template-areas: "n f h" "n f a"; align-items: center; column-gap: 8px; width: 100%; text-align: left; margin: 0 0 4px; padding: 5px 8px; border-radius: 8px; border: 2px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04); color: inherit; font: inherit; cursor: default; }
+  .brow.held { border-color: color-mix(in srgb, var(--c) 70%, transparent); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .brow.can { cursor: pointer; }
+  .brow.can:hover { background: rgba(255,255,255,.14); border-color: #fff; }
+  .brow .bn { grid-area: n; font-size: 17px; }
+  .brow .bf { grid-area: f; display: flex; flex-wrap: wrap; gap: 3px; } .brow .bf .chip { font-size: 11px; padding: 0 6px; }
+  .brow .bh { grid-area: h; display: flex; align-items: center; gap: 5px; justify-content: flex-end; font-size: 15px; }
+  .brow .ba { grid-area: a; text-align: right; font-size: 12px; color: var(--muted); }
+  .brow.can .ba { color: var(--gold); font-weight: 800; }
+  .brow.mine .ba { color: var(--crew); font-weight: 800; }
+  #auction .d-board .btn { width: 100%; margin-top: 4px; }
+  #auction .d-seats { flex-direction: column !important; } #auction .seat { flex-direction: row !important; padding: 4px 6px !important; } #auction .seat .who b { display: inline !important; font-size: 13px; }
   .d-tag { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   .d-name { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; }
   .d-big { font-size: 24px; font-weight: 800; line-height: 1.15; margin: 2px 0; }
-  .d-big.testing { color: #ff9a3c; }
   .d-info .btn { margin-top: 8px; }
   .d-facts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; min-height: 22px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14); white-space: nowrap; }

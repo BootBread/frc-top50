@@ -208,7 +208,7 @@ function panOrClean() {
   V.unload(me, me.load);
   const got = kept < 0.005 ? "nothing" : kept < 0.05 ? "a speck" : `${kept.toFixed(kept < 10 ? 1 : 0)} g`;
   const sp = sample && plots.plots[sPlot], left = sp ? Math.max(0, plots.S.tests - 1) : 0;
-  const tail = sp ? `Test of plot ${sp.name} (gold not kept). ${left ? `${left} test${left > 1 ? "s" : ""} left.` : "Last test: auction time!"}`
+  const tail = sp ? `Test of plot ${sp.name} (gold not kept). ${left ? `${left} test${left > 1 ? "s" : ""} left this year.` : "That was your last test this year."}`
     : `You kept ${got} (hand-panning loses most of it). A sluice keeps ${Math.round(factory.SLUICES ? factory.SLUICES.sluice.recovery * 100 : 72)}%.`;
   hud.showBanner(`<b>${grade < 0.1 ? "No colour" : `${grade.toFixed(1)} g/m&sup3;`}</b>${verdict(grade)}<div class="sub">${tail}</div>`, 6000);
   if (net.isHost()) { factory.addSample(x, z, grade); factory.S.bank += kept; factory.S.dirty = true; if (sp) plots.useTest(); }
@@ -255,7 +255,7 @@ function extraPrompt() {
     const g = T.grade[T.idxAt(t.x, t.z)] * (0.85 + 0.3 * claim.hash2(Math.round(t.x), Math.round(t.z)));
     out.push(`Detector: <b style="color:#${factory.gradeColor(g).getHexString()}">about ${g.toFixed(1)} g/m&sup3;</b> <span class="sub">(${factory.bandOf(g).name})</span>`);
   }
-  if (me.blocked && me.cut === 0 && ctx.input.arm < 0) out.push(`<span class="hot">${me.blocked === "rival" ? "A rival holds this plot: no digging here." : "No tests left: win this plot at auction to dig it."}</span>`);
+  if (me.blocked && me.cut === 0 && ctx.input.arm < 0) out.push(`<span class="hot">${me.blocked === "rival" ? "A rival holds this plot: no digging here." : (plots.S.season ? "No tests left this year: win this plot at auction to dig it." : "Unleased: win it at the land auction to dig it.")}</span>`);
   else { const pl = plots.promptLine(t.x, t.z); if (pl) out.push(pl); }
   const s = factory.nearestSample(t.x, t.z, 5);
   if (s) out.push(`<span class="sub">Your test here:</span> <b style="color:#${factory.gradeColor(s.g).getHexString()}">${s.g.toFixed(1)} g/m&sup3;</b>`);

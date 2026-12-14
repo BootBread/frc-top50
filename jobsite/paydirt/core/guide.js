@@ -35,7 +35,6 @@ export function installGuide(ctx, { nearWater }) {
   }
   const loaded = () => V.me.load >= 0.05;
   const plotTarget = (id, label) => { const p = ctx.plots && ctx.plots.plots[id]; return p && { x: p.x, z: p.z, label: `${label} (${p.name})` }; };
-  const upNext = () => { const P = ctx.plots; if (!P) return null; const ids = [...(P.S.lot ? [P.S.lot.p] : []), ...P.S.queue]; return ids.length ? plotTarget(ids[0], "a plot up for auction") : null; };
   const poorPans = () => F.S.samples.length;
 
   // ---------- the steps, each with how to do it right now (one short line, with the keys) ----------
@@ -43,18 +42,15 @@ export function installGuide(ctx, { nearWater }) {
   const modeHere = () => (ctx.plots ? ctx.plots.digMode(me().x, me().z) : "own");
   const digHere = () => `You're on it: hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.`;
   const STEPS1 = [
-    { id: "pan", text: "Test a plot", say: "That's how you look for gold: scoop, pan, read the colour.",
-      how: () => !loaded() ? (!P().S.season && P().S.tests > 0 && modeHere() === "sample" ? { html: `Plot you can test. ${digHere()}` }
-        : !P().S.season && P().S.tests > 0
-        ? { html: `Drive to a plot with an orange flag. Hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.`, target: upNext() }
-        : { html: `Dig a bucketful: hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.` })
-        : nearWater(me().x, me().z) ? { html: `Press ${K("P")} to pan this bucketful.` } : { html: `Take it to the creek, then press ${K("P")} to pan it.`, target: creekPoint() } },
     { id: "lease", text: "Win a plot at the land auction", say: "Signed and stamped. That ground is yours to dig.",
-      how: () => { const S = P().S, L = S.lot;
-        if (L) return { html: `Plot <b>${P().plots[L.p].name}</b> is up. Press ${K("N")} to bid ${P().money(P().nextBid(L))}.`, target: plotTarget(L.p, "the plot on auction") };
+      how: () => { const S = P().S;
         if (S.season) return { html: `No new plots until the land auction at the start of Year ${S.year + 2}.` };
-        if (S.phase === "auction") return { html: "The next plot comes up in a moment." };
-        return { html: `Use your other tests (orange flags), or press <b>Start auction</b> on the right.`, target: upNext() }; } },
+        if (P().mayBid(1)) return { html: `Your turn: press ${K("M")} and click a plot on the board to claim or outbid it.` };
+        return { html: "Wait for your turn at the land auction." }; } },
+    { id: "pan", text: "Pan a bucketful", say: "That's how you read the ground: scoop, pan, read the colour.",
+      how: () => !loaded() ? (modeHere() === "own" ? { html: `Your plot. ${digHere()}` } : modeHere() === "sample" ? { html: `Unleased plot: a pan here uses one of your tests. ${digHere()}` }
+        : { html: `Dig a bucketful on your plot (green ground): hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.` })
+        : nearWater(me().x, me().z) ? { html: `Press ${K("P")} to pan this bucketful.` } : { html: `Take it to the creek, then press ${K("P")} to pan it.`, target: creekPoint() } },
     { id: "sluice", text: "Build a sluice on the creek", say: "Good spot. Hopper on the bank, tail in the water.",
       how: () => ({ html: `Press ${K("B")} for build mode, then <kbd>1</kbd>. Its tail must reach the creek: the ghost turns <b style="color:#8be28b">green</b> when it fits.`, target: creekPoint() }) },
     { id: "fed", text: "Tip pay dirt into the sluice", say: "Let it wash. The gold sinks behind the riffles.",
@@ -129,9 +125,7 @@ export function installGuide(ctx, { nearWater }) {
   function update() {
     const S = F.S, items = S.items;
     if (items.some((i) => i.type === "sluice")) tick("sluice");
-    // the test step can't be done once the tests are gone (skipped with Start auction): move on quietly
     const PS = P().S;
-    if (PS.season || PS.phase === "auction") tick("pan", true);
     if (PS.owner.includes(1)) tick("lease", true);              // a loaded game or a friend's win
     if ((S.cleaned || 0) > 0.01) tick("cleaned");            // gold from a sluice clean-up (panning banks gold too, so the bank alone won't do)
     if (S.bank >= 50) tick("bank50");
@@ -162,9 +156,9 @@ export function installGuide(ctx, { nearWater }) {
     if (done.size) return onClose && onClose();
     elIntro.innerHTML = `<h1>${claim.name}</h1>
       <div class="sub">There's gold under this valley. Each year goes like this:</div>
-      <div class="three"><div><b>1. Test</b>Dig a bucketful on a plot and pan it at the creek.</div>
-      <div><b>2. Bid</b>Win up to 3 plots at the land auction.</div>
-      <div><b>3. Wash</b>Dig your plots, wash the dirt in a sluice, sell the gold.</div></div>
+      <div class="three"><div><b>1. Bid</b>The year opens with the land auction: take turns claiming plots against two rival outfits.</div>
+      <div><b>2. Wash</b>Dig your plots, wash the dirt in a sluice, sell the gold.</div>
+      <div><b>3. Scout</b>Test-pan unleased plots, so you know what to bid on next year.</div></div>
       <div class="sub">The card at the top always says what to do next. ${ctx.io.pad.on ? "Menu" : "<kbd>H</kbd>"} shows every key.</div>
       <button class="btn go" id="introGo">Let's dig</button>`;
     elIntro.style.display = "block";
