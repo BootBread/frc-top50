@@ -32,6 +32,9 @@
   #status .gold { color: var(--gold); font-weight: 700; font-size: 15px; }
   #status .btn { padding: 2px 8px; font-size: 12px; }
   #status .sep { width: 1px; align-self: stretch; background: rgba(255,255,255,.15); }
+  #status .music { display: flex; align-items: center; gap: 4px; }
+  #status .music input { width: 60px; margin: 0; accent-color: var(--gold); cursor: pointer; }
+  #stMusic.off { opacity: .5; text-decoration: line-through; }
 
   /* the goal card: the one thing to do next (top centre) */
   #hint { top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(520px, 46vw); display: none; padding: 8px 14px; border: 1px solid rgba(255,201,40,.45); }
@@ -110,27 +113,136 @@
   #shop button.owned { opacity: .5; }
   body.building #hint, body.building #ctx, body.building #gauges, body.building #auction, body.building #legend { display: none !important; }
 
-  /* the land office card: only before and during the auction (right) */
-  #auction { top: 50%; right: 12px; transform: translateY(-50%); width: 220px; display: none; }
-  #auction .lot { margin: 4px 0 6px; }
-  #auction .time { float: right; font-variant-numeric: tabular-nums; color: #ffe48a; font-weight: 700; }
-  #auction .big { font-size: 18px; font-weight: 700; }
-  #auction .btn { width: 100%; margin-top: 6px; }
-  #auction .dots { font-size: 18px; letter-spacing: 2px; }
+  /* the auction desk: the plot on the block, one big price, the clock bar, one big Bid button, a seat per outfit.
+     The same desk sits beside the full-screen map (big) and, with the map closed, on the land office card (small). */
+  .desk { font-variant-numeric: tabular-nums; }
+  .desk > div { display: none; }
+  .desk[data-mode=lot] .d-lot, .desk[data-mode=gap] .d-result, .desk[data-mode=test] .d-info, .desk[data-mode=season] .d-info, .desk[data-mode=wait] .d-info { display: block; }
+  .desk[data-mode=lot] .d-seats, .desk[data-mode=gap] .d-seats, .desk[data-mode=wait] .d-seats { display: flex; }
+  .d-tag { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .d-name { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .d-big { font-size: 24px; font-weight: 800; line-height: 1.15; margin: 2px 0; }
+  .d-big.testing { color: #ff9a3c; }
+  .d-info .btn { margin-top: 8px; }
+  .d-facts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; min-height: 22px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14); white-space: nowrap; }
+  .chip i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #000; }
+  .chip.quiet { color: var(--muted); }
+  .chip.creek { color: #9fd4ff; border-color: rgba(95,168,216,.5); }
+  .chip.mine { color: #8be28b; border-color: rgba(70,196,110,.5); }
+  .d-price { display: grid; grid-template-columns: 1fr auto; align-items: end; margin-top: 10px; }
+  .d-amt { font-size: 54px; font-weight: 900; line-height: 1; color: var(--lead, #fff); justify-self: start; transform-origin: left center; }
+  .d-amt.punch { animation: punch .4s ease-out; }
+  @keyframes punch { 0% { transform: scale(1.22); filter: brightness(1.7); } 100% { transform: none; filter: none; } }
+  .d-secs { font-size: 15px; font-weight: 800; color: var(--muted); padding-bottom: 4px; }
+  .d-lead { grid-column: 1 / -1; font-size: 15px; font-weight: 800; color: var(--lead, var(--muted)); margin-top: 3px; }
+  .d-timer { position: relative; height: 12px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 10px; }
+  .d-timer i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--gold); border-radius: 6px; }
+  .d-timer.warn i { background: #ff9a3c; }
+  .d-timer.hot i { background: #ff5a3c; animation: tick .4s steps(2) infinite; }
+  .d-timer.refill { animation: refill .45s ease-out; }
+  @keyframes refill { 0% { box-shadow: 0 0 0 3px rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+  @keyframes tick { 50% { opacity: .5; } }
+  .d-call { height: 34px; line-height: 34px; font-size: 26px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #ffe48a; white-space: nowrap; transform-origin: left center; }
+  .d-call.bad { color: #ff8a6a; }
+  .d-call.slam { animation: slam .32s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes slam { 0% { transform: scale(1.8); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .desk .d-bid { display: block; width: 100%; font-size: 22px; font-weight: 800; padding: 12px; border-radius: 10px; }
+  .desk .d-bid kbd { color: var(--ink); background: rgba(0,0,0,.1); border-color: rgba(0,0,0,.25); }
+  .desk .d-bid.lead { background: var(--crew); color: #0d1a10; opacity: 1; }
+  .d-lot.slidein { animation: slidein .45s cubic-bezier(.2,.9,.3,1); }
+  @keyframes slidein { from { transform: translateX(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .d-lot.outbid { animation: deskout .5s ease 3; border-radius: 10px; }
+  @keyframes deskout { 0%,100% { background: transparent; } 40% { background: rgba(224,82,63,.3); } }
+  /* the seats */
+  .d-seats { flex-direction: column; gap: 6px; margin-top: 12px; }
+  .seat { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.05); border: 2px solid transparent; transition: background .15s, border-color .15s, opacity .25s, box-shadow .15s; }
+  .seat.lead { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+  .seat.out { opacity: .42; }
+  .seat.pop { animation: seatpop .4s ease-out; }
+  @keyframes seatpop { 0% { transform: scale(1.07); filter: brightness(1.5); } 100% { transform: none; filter: none; } }
+  .emb { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: #12161b; display: inline-grid; place-items: center; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(255,255,255,.15); }
+  .emb svg { width: 21px; height: 21px; }
+  .emb.s { width: 22px; height: 22px; } .emb.s svg { width: 14px; height: 14px; }
+  .seat .who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+  .seat .who b { font-size: 15px; }
+  .pips { display: flex; gap: 3px; margin-top: 4px; }
+  .pips i { width: 15px; height: 6px; border-radius: 2px; background: rgba(255,255,255,.18); }
+  .pips i.on { background: var(--c); }
+  .pips i.new { animation: pipin .8s ease-out; }
+  @keyframes pipin { 0% { transform: scale(2.2); box-shadow: 0 0 10px var(--c); } 100% { transform: none; } }
+  .sbid { font-weight: 800; font-size: 17px; color: var(--c); }
+  .sout { display: none; position: absolute; right: 10px; top: 50%; transform: translateY(-50%) rotate(-7deg); font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; border: 2px solid currentColor; border-radius: 4px; padding: 0 5px; color: #dfe5ec; }
+  .seat.out .sout { display: block; } .seat.out .sbid { visibility: hidden; }
+  .d-foot { margin-top: 10px; text-align: center; }
+  /* between plots: the result */
+  .d-result { text-align: center; padding: 14px 0 4px; }
+  .stamp { display: inline-block; font-size: 40px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--c); border: 4px solid var(--c); border-radius: 8px; padding: 0 14px; transform: rotate(-6deg); animation: stampin .35s cubic-bezier(.2,1.5,.4,1); }
+  .stamp.mine { font-size: 46px; background: color-mix(in srgb, var(--c) 15%, transparent); box-shadow: 0 0 34px color-mix(in srgb, var(--c) 60%, transparent); }
+  @keyframes stampin { 0% { transform: rotate(-6deg) scale(2.4); opacity: 0; } 100% { transform: rotate(-6deg) scale(1); opacity: 1; } }
+  .r-line { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; font-size: 16px; }
+  .r-next { margin-top: 6px; }
+  .coinfly { position: fixed; z-index: 60; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 35% 35%, #fff6c4, var(--gold) 45%, #a8780f); box-shadow: 0 0 0 2px var(--c), 0 0 12px var(--c); }
 
-  /* the full-screen plot map */
-  #plotmap { inset: 0; border-radius: 0; display: none; z-index: 15; background: rgba(14, 18, 22, .92); align-items: center; justify-content: center; gap: 28px; padding: 60px 20px 20px; box-sizing: border-box; box-shadow: none; }
-  #plotmap .side { font-size: 15px; line-height: 1.45; }
-  #plotmap h2 { font-size: 13px; }
-  #plotmap .big { font-size: 32px; font-weight: 800; margin: 2px 0; }
-  #plotmap .clock { font-size: 42px; font-weight: 800; color: #ffe48a; font-variant-numeric: tabular-nums; margin-top: 6px; line-height: 1.1; }
-  #plotmap .bid { font-size: 20px; margin-bottom: 4px; }
-  #plotmap .btn.go { display: block; width: 100%; font-size: 19px; padding: 11px; margin: 8px 0 10px; }
-  #plotmap .row { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0 4px; font-size: 14px; }
-  #plotmap .row i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-  #plotmap .news { margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); font-size: 13px; color: #dfe5ec; min-height: 1.4em; }
-  #plotmap canvas { border-radius: 8px; cursor: pointer; box-shadow: 0 4px 30px rgba(0,0,0,.5); }
-  #plotmap .closer { position: absolute; top: 14px; right: 16px; }
+  /* the land office card (right, when the map is closed): the same desk, small */
+  #auction { top: 50%; right: 12px; transform: translateY(-50%); width: 236px; display: none; }
+  #auction .d-name { font-size: 20px; }
+  #auction .d-big { font-size: 18px; }
+  #auction .d-amt { font-size: 32px; }
+  #auction .d-lead, #auction .d-secs { font-size: 12px; }
+  #auction .d-timer { height: 8px; margin-top: 6px; }
+  #auction .d-call { height: 22px; line-height: 22px; font-size: 16px; }
+  #auction .d-bid { font-size: 16px; padding: 8px; }
+  #auction .d-info .btn { width: 100%; }
+  #auction .d-seats { flex-direction: row; gap: 4px; margin-top: 8px; }
+  #auction .seat { flex: 1; flex-direction: column; gap: 2px; padding: 5px 2px 4px; }
+  #auction .emb { width: 26px; height: 26px; } #auction .emb svg { width: 16px; height: 16px; }
+  #auction .seat .who b { display: none; }
+  #auction .pips { margin-top: 1px; } #auction .pips i { width: 9px; height: 4px; }
+  #auction .sbid { font-size: 11px; min-height: 1.3em; }
+  #auction .sout { top: 34%; right: auto; left: 50%; transform: translate(-50%, -50%) rotate(-7deg); font-size: 9px; background: rgba(18,22,28,.9); }
+  #auction .stamp { font-size: 30px; } #auction .stamp.mine { font-size: 36px; }
+  #auction .r-line { font-size: 13px; }
+  #auction .dots { font-size: 18px; letter-spacing: 2px; }
+  .testdots .dots { font-size: 30px; letter-spacing: 6px; }
+
+  /* the full-screen plot map: top line, the map with its legend, the desk */
+  #plotmap { inset: 0; border-radius: 0; display: none; z-index: 15; background: rgba(14, 18, 22, .94); flex-direction: column; gap: 10px; padding: 12px 18px 12px; box-sizing: border-box; box-shadow: none; }
+  .pm-top { display: flex; align-items: center; gap: 14px; min-height: 40px; }
+  .pm-title { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+  .pm-next { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+  .pm-next .lbl { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+  .nx { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 8px; background: rgba(255,255,255,.08); font-size: 13px; cursor: default; }
+  .nx:hover { background: rgba(255,255,255,.18); }
+  .nx.new { animation: nxnew 1s ease-out; }
+  @keyframes nxnew { 0% { background: rgba(255,201,40,.7); transform: scale(1.1); } 100% { background: rgba(255,255,255,.08); transform: none; } }
+  .loc { position: relative; width: 24px; height: 18px; border-radius: 3px; background: #3d5a35; display: inline-block; }
+  .loc i { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; background: var(--gold); border-radius: 1px; }
+  .tdot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #000; display: inline-block; }
+  .pm-body { flex: 1; min-height: 0; display: flex; gap: 22px; }
+  .pm-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pm-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .pm-wrap canvas { cursor: pointer; }
+  .pm-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 12px; color: var(--muted); min-height: 18px; }
+  .pm-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; font-style: normal; }
+  .pm-legend i.ol { border: 2px dashed #ff9a3c; width: 8px; height: 8px; border-radius: 2px; }
+  .pm-legend i.dot { border-radius: 50%; width: 9px; height: 9px; background: #ff8a1a; border: 1px solid #000; }
+  .pm-legend .hint { color: #dfe5ec; }
+  .pm-legend i.disc { border-radius: 50%; width: 15px; height: 15px; background: #15181c; color: var(--gold); font-size: 10px; font-weight: 800; text-align: center; line-height: 13px; vertical-align: -3px; border: 1px solid rgba(255,255,255,.35); box-sizing: border-box; }
+  #plotmap .desk { width: clamp(270px, 25vw, 380px); flex: none; align-self: center; max-height: 100%; overflow: hidden; background: rgba(255,255,255,.04); border-radius: 14px; padding: 14px 16px; box-sizing: border-box; }
+  @media (max-height: 720px) {
+    #plotmap .d-name { font-size: 24px; } #plotmap .d-amt { font-size: 42px; } #plotmap .d-call { height: 28px; line-height: 28px; font-size: 21px; }
+    #plotmap .d-bid { font-size: 19px; padding: 9px; } #plotmap .seat { padding: 4px 8px; } #plotmap .emb:not(.s) { width: 28px; height: 28px; } #plotmap .d-seats { margin-top: 8px; gap: 4px; }
+    #plotmap .stamp { font-size: 34px; } #plotmap .stamp.mine { font-size: 40px; }
+    #plotmap .d-price { margin-top: 6px; } #plotmap .d-timer { margin-top: 6px; } #plotmap .desk { padding: 10px 14px; }
+  }
+  @media (min-height: 900px) and (min-width: 1400px) {
+    #plotmap .desk { width: 420px; padding: 18px 20px; } #plotmap .d-name { font-size: 36px; } #plotmap .d-amt { font-size: 66px; }
+    #plotmap .d-timer { height: 14px; } #plotmap .d-call { height: 40px; line-height: 40px; font-size: 30px; } #plotmap .d-bid { font-size: 25px; padding: 15px; }
+    #plotmap .seat { padding: 9px 12px; } #plotmap .emb:not(.s) { width: 40px; height: 40px; } #plotmap .seat .who b { font-size: 17px; } #plotmap .sbid { font-size: 19px; }
+    #plotmap .chip { font-size: 13px; } .pm-title { font-size: 15px; } .nx { font-size: 15px; } .pm-legend { font-size: 13px; }
+  }
+  body.mapping #banner { top: auto; bottom: 46px; font-size: 13px; padding: 8px 16px; } body.mapping #banner b { font-size: 16px; }   /* over the map: out of the way, at the foot */
   body.mapping #hint, body.mapping #ctx, body.mapping #gauges, body.mapping #auction, body.mapping #legend { display: none !important; }
 
   /* lobby */

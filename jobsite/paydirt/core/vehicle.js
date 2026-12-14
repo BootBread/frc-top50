@@ -288,6 +288,9 @@ export function installVehicles(ctx) {
     parts.x[o] = px; parts.x[o + 1] = py; parts.x[o + 2] = pz; parts.v[o] = vx; parts.v[o + 1] = vy; parts.v[o + 2] = vz;
     parts.vol[i] = vol; parts.g[i] = gvol; parts.au[i] = au; parts.s[i] = 0.7 + Math.random() * 0.9;
   }
+  // where the dirt leaves the bucket (world), for the hopper funnel and the "tip now" prompt
+  const _lip = new THREE.Vector3();
+  function bucketLip() { return _lip.set(0, 0.12, 1.1).applyMatrix4(_bw); }
   // vol 0 makes clods that are only for show (another player's dirt: their own game moves the ground)
   const _pv = new THREE.Vector3(), _pd = new THREE.Vector3();
   function pourFrom(matrix, vel, vol, gvol = 0, au = 0) {
@@ -366,6 +369,8 @@ export function installVehicles(ctx) {
     // scooped from an unleased plot only shows its grade: it can't be kept
     const mode = ctx.plots ? ctx.plots.digMode(P.x, P.z) : "own";
     me.blocked = mode === "rival" || mode === "spent" ? mode : "";
+    // ground you may not dig: the bucket can't cut it, so it would be a wall in front of the loader. Lift it clear.
+    if (me.blocked && P.y - T.heightAt(P.x, P.z) < 0.6) me.arm = Math.min(L.armMax, me.arm + 0.9 * DT);
     if (!me.blocked && me.tilt > -0.1 && _up.y > 0.35 && P.y - T.heightAt(P.x, P.z) < 3) {      // a bucket tipped to dump doesn't cut
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (const [lx, lz] of [[-1.5, -0.15], [1.5, -0.15], [-1.5, 1.4], [1.5, 1.4]]) {
@@ -402,6 +407,9 @@ export function installVehicles(ctx) {
       const [g, au] = unload(me, out);
       pourAcc += out; pourG += g; pourAu += au;
       const v = chassis.linvel();
+      // over (or near) a hopper: the funnel takes it all; you still see the dirt fall (show-only clods)
+      const lip = bucketLip(), hop = ctx.factory && ctx.factory.funnelAt(lip.x, lip.y, lip.z);
+      if (hop) { ctx.factory.feed(hop, pourAcc, pourG, pourAu); pourFrom(_bw, v, 0); pourAcc = pourG = pourAu = 0; }
       while (pourAcc >= PVOL || (me.load === 0 && pourAcc > 1e-5)) { const vol = Math.min(PVOL, pourAcc), f = vol / pourAcc; pourFrom(_bw, v, vol, pourG * f, pourAu * f); pourAcc -= vol; pourG -= pourG * f; pourAu -= pourAu * f; }
     }
   }
@@ -412,10 +420,13 @@ export function installVehicles(ctx) {
     const t = chassis.translation(), mud = T.mudAt(t.x, t.z), slope = T.slopeAt(t.x, t.z);
     const deep = mud * smooth(0.35, 0.85, (ctx.waterAt ? ctx.waterAt(t.x, t.z) : -9) - T.heightAt(t.x, t.z));    // down in the creek bed, under the water: very sticky
     const m1 = Math.min(1, mud), bog = Math.max(0, mud - 1);            // mud above 1 is swamp: it all but stops a loader
-    V.grip = (1 - 0.88 * smooth(0.42, 0.63, slope)) * (1 - 0.5 * m1 - 0.3 * deep) * (1 - 0.55 * bog);
+    const wet = smooth(-0.3, 0.4, (ctx.waterAt ? ctx.waterAt(t.x, t.z) : -9) - T.heightAt(t.x, t.z));   // in or at the edge of the creek
+    // creek banks: tyres bite on the wet gravel, so a loader can always climb back out of the bed
+    const steep = (0.88 - 0.4 * wet) * smooth(0.42, 0.63, slope);
+    V.grip = (1 - steep) * (1 - 0.5 * m1 - 0.12 * deep) * (1 - 0.55 * bog);
     for (let i = 0; i < 4; i++) vehicle.setWheelFrictionSlip(i, L.slip * V.grip);
     if (mud > 0.05) {
-      const v = chassis.linvel(), j = Math.min(0.5, (4500 * m1 + 17000 * deep + 70000 * bog) * (me.kind === "truck" ? 1 + me.load / 6 : 1) * DT / L.mass) * L.mass;   // a loaded truck sinks
+      const v = chassis.linvel(), j = Math.min(0.5, (4500 * m1 + 5000 * deep + 70000 * bog) * (me.kind === "truck" ? 1 + me.load / 6 : 1) * DT / L.mass) * L.mass;   // a loaded truck sinks
       chassis.applyImpulse({ x: -v.x * j, y: 0, z: -v.z * j }, true);
     }
   }
@@ -561,10 +572,18 @@ export function installVehicles(ctx) {
     chassis.setLinvel({ x: 0, y: 0, z: 0 }, true);
     chassis.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
+  // R: back on your wheels at the nearest dry, gentle spot (out of the creek, off a dug pit)
   function resetLoader() {
     const t = chassis.translation();
     if (ctx.winch) ctx.winch.hookOff();
-    placeLoader(clamp(t.x, -T.HALF + 8, T.HALF - 8), clamp(t.z, -T.HALF + 8, T.HALF - 8), heading());
+    const ok = (x, z) => Math.abs(x) < T.HALF - 8 && Math.abs(z) < T.HALF - 8 && T.slopeAt(x, z) < 0.3 && (ctx.waterAt ? ctx.waterAt(x, z) : -99) < T.heightAt(x, z) - 0.3;
+    let best = { x: clamp(t.x, -T.HALF + 8, T.HALF - 8), z: clamp(t.z, -T.HALF + 8, T.HALF - 8) };
+    search: for (let r = 0; r <= 60; r += 3) for (let a = 0; a < 16; a++) {
+      const x = t.x + Math.cos((a / 16) * Math.PI * 2) * r, z = t.z + Math.sin((a / 16) * Math.PI * 2) * r;
+      if (ok(x, z)) { best = { x, z }; break search; }
+    }
+    placeLoader(best.x, best.z, heading());
+    if (ctx.hud) ctx.hud.showBanner("<b>Back on your wheels</b>Moved to the nearest dry, flat spot.", 2200);
   }
   // the loader is yours from the start; the roller and dump truck are bought in the shop. Switch when nearly stopped.
   const owned = (k) => k === "loader" || (ctx.factory && ctx.factory.has(k));
@@ -614,6 +633,6 @@ export function installVehicles(ctx) {
   return Object.assign(V, {
     L, KINDS, KIND_ORDER, HOOK, COLORS, me, chassis, vehicle, bodyPoint, heading, poseBucket, makeLoader, setKind, disposeLoader,
     cleanLook, lookArr, applyLook, get myLook() { return myLook; }, driveStep, parkStep, updateDirt, placeLoader, resetLoader,
-    switchVehicle, nextKind, addLoad, unload, pendingLoad, truckPour, pourFrom, spawnDirt, splat, crushed, markCrushed, layGravel, syncVehicles, parts,
+    switchVehicle, nextKind, bucketLip, addLoad, unload, pendingLoad, truckPour, pourFrom, spawnDirt, splat, crushed, markCrushed, layGravel, syncVehicles, parts,
   });
 }

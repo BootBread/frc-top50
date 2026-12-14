@@ -59,18 +59,25 @@ export function installHud(ctx) {
   elStatus.innerHTML = `<span class="date" id="stDate"><span></span><i class="yb"><i></i></i></span><span class="sep"></span>`
     + `<span class="cash" id="stCash" data-tip="Crew cash. It pays for plots at the land auction.">$0</span>`
     + `<span class="gold" id="stGold">0.0 g</span><button class="btn" id="stSell">Sell</button><span class="sep"></span>`
-    + `<button class="btn" id="stMap">Map</button><button class="btn" id="stHelp" data-tip="Every key, your jobs, how a year runs (H)">?</button>`;
+    + `<button class="btn" id="stMap">Map</button><button class="btn" id="stHelp" data-tip="Every key, your jobs, how a year runs (H)">?</button><span class="sep"></span>`
+    + `<span class="music"><button class="btn" id="stMusic" aria-label="Music on or off">&#9835;</button><input type="range" id="stVol" min="0" max="100" step="1" aria-label="Music volume" data-tip="Music volume"></span>`;
   const stDate = $("stDate"), stCash = $("stCash"), stGold = $("stGold"), stSell = $("stSell"), stMap = $("stMap");
   stSell.onclick = () => ctx.plots.sell();
   stMap.onclick = () => ctx.plots.toggleMap();
   $("stHelp").onclick = () => toggleHelp();
+  // music: the note button turns it on and off (T), the slider sets its volume; both are remembered
+  const stMusic = $("stMusic"), stVol = $("stVol");
+  stMusic.onclick = () => { ctx.actions.music(); stMusic.blur(); };
+  stVol.value = Math.round(ctx.music.state().vol * 100);
+  stVol.oninput = () => { ctx.music.setVolume(stVol.value / 100); if (!ctx.music.state().on) ctx.music.play(); };
+  for (const ev of ["change", "pointerup"]) stVol.addEventListener(ev, () => stVol.blur());        // give the keys back to the game
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   const setTip = (el, t) => { if (el.dataset.tip !== t) el.dataset.tip = t; };
   function renderStatus() {
     const P = ctx.plots, F = ctx.factory;
     if (!P || !F) return;
     const S = P.S, gold = F.S.bank;
-    setText(stDate.firstChild, S.season ? `Year ${S.year + 1} · ${P.MONTHS[Math.min(11, Math.floor(S.month))]}` : `Year ${S.year + 1} · ${S.phase === "test" ? "tests" : "land auction"}`);
+    setText(stDate.firstChild, S.season ? `Year ${S.year + 1} · ${P.MONTHS[Math.min(11, Math.floor(S.month))]}` : `Year ${S.year + 1} · ${S.phase === "test" ? "testing time" : "land auction"}`);
     stDate.querySelector(".yb i").style.width = `${Math.min(100, (S.season ? S.month / 12 : 0) * 100).toFixed(1)}%`;
     setTip(stDate, S.season ? `A month is 2 minutes. The next land auction is at the start of Year ${S.year + 2}.` : "Time stops for the tests and the land auction.");
     setText(stCash, P.money(S.cash));
@@ -79,6 +86,9 @@ export function installHud(ctx) {
     stSell.style.display = gold >= 0.05 ? "" : "none";
     setTip(stSell, `Sell ${gold.toFixed(1)} g for ${P.money(gold * P.PRICE)}`);
     setTip(stMap, "The plot map: who holds what (M)");
+    const ms = ctx.music.state();
+    stMusic.classList.toggle("off", !ms.on);
+    setTip(stMusic, ms.on ? (ms.playing ? `Playing <b>${ms.playing}</b> <span class="sub">(${ms.src})</span><br>Music off: click or T` : "Music on (it starts with your first click or key). Off: click or T") : "Music off. On: click or T");
   }
 
   // ---------- full help (H, or the ? button; Menu on a controller) ----------
@@ -90,7 +100,7 @@ export function installHud(ctx) {
       row(`<kbd>${PB("RB")}</kbd><kbd>${PB("LB")}</kbd>`, "raise / lower arms (lower into the ground to dig)"), row(`<kbd>${PB("X")}</kbd><kbd>${PB("B")}</kbd>`, "curl / tip the bucket"),
       row(`<kbd>R3</kbd>`, "pan a bucketful at the creek"), row(`<kbd>${PB("Y")}</kbd>`, "winch hook / unhook"), row(`<kbd>D-pad &uarr;</kbd><kbd>&darr;</kbd>`, "reel in / out"),
       row(`<kbd>D-pad &rarr;</kbd>`, "switch vehicle"), row(`<kbd>D-pad &larr;</kbd>`, "unhook a friend's winch from you"), row(`<kbd>${PB("View")}</kbd>`, "reset"),
-      row(`<kbd>Right stick</kbd>`, "look"), row(`<kbd>${PB("Menu")}</kbd>`, "this help"),
+      row(`<kbd>Right stick</kbd>`, "look"), row(`<kbd>${PB("Menu")}</kbd>`, "this help"), row(`<kbd>T</kbd>`, "music on / off (keyboard)"),
       `<div class="sub">Bidding, the map and build mode use the keyboard and mouse.</div>`].join("");
     return [
       row(`<kbd>W</kbd><kbd>S</kbd>`, "drive / reverse"), row(`<kbd>A</kbd><kbd>D</kbd>`, "steer"), row(`<kbd>Space</kbd>`, "brake"),
@@ -98,6 +108,7 @@ export function installHud(ctx) {
       row(`<kbd>P</kbd>`, "pan a bucketful at the creek"), row(`<kbd>N</kbd>`, "bid at the land auction"), row(`<kbd>M</kbd>`, "plot map"), row(`<kbd>B</kbd>`, "build mode and the shop"),
       row(`<kbd>E</kbd>`, "winch hook / unhook"), row(`<kbd>Q</kbd><kbd>X</kbd>`, "reel in / out"), row(`<kbd>Z</kbd>`, "unhook a friend's winch from you"),
       row(`<kbd>F</kbd>`, "switch vehicle (when stopped)"), row(`<kbd>R</kbd>`, "reset"), row(`<kbd>C</kbd>`, "recenter camera"), row(`<kbd>O</kbd>`, "packing overlay"),
+      row(`<kbd>T</kbd>`, "music on / off (volume: the slider top left)"),
       `<div class="sub">Drag the mouse to look, wheel to zoom.</div>`].join("");
   }
   function renderHelp() {

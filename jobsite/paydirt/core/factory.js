@@ -255,7 +255,7 @@ export function installFactory(ctx) {
   function tryRemove(id) {
     const it = byId.get(id);
     if (!it) return "Nothing there.";
-    S.yard[it.type] = (S.yard[it.type] || 0) + lineCost(it);
+    S.yard[it.type] = (S.yard[it.type] || 0) + (DEFS[it.type].line ? lineCost(it) : 1);   // a belt gives its metres back; anything else is one item
     if (isSluice(it)) { S.bank += it.rif; S.cleaned += it.rif; }
     const spill = (p, a) => { if (a[0] > 0) ctx.V.splat(p.x, p.z, a[0], a[1], a[2]); };
     if (isSluice(it) || it.type === "trommel") spill(intake(it), it.hop);
@@ -308,6 +308,18 @@ export function installFactory(ctx) {
       if (Math.abs(x - it.x) > 9 || Math.abs(z - it.z) > 9) continue;
       const P = SLUICES[it.type], { lx, lz } = toLocal(it, x, z), head = P ? P.head : TROMMEL.head, half = P ? P.hop / 2 + 0.05 : 1.25;
       if (Math.abs(lx) < half && Math.abs(lz - head) < half && y < it.hopY + 1.6 && y > it.hopY - 0.8) return (v, g, au) => feed(it, v, g, au);
+    }
+    return null;
+  }
+
+  // the funnel: a bucket tipping from above a hopper (or within a generous reach of it) pours straight in, so
+  // feeding a sluice is about lining up roughly, not to the centimetre. Returns the sluice/trommel or null.
+  function funnelAt(x, y, z) {
+    for (const it of S.items) {
+      if (!(isSluice(it) || it.type === "trommel")) continue;
+      if (Math.abs(x - it.x) > 10 || Math.abs(z - it.z) > 10) continue;
+      const P = SLUICES[it.type], { lx, lz } = toLocal(it, x, z), head = P ? P.head : TROMMEL.head, half = (P ? P.hop / 2 : 1.2) + 1.4;
+      if (Math.abs(lx) < half && Math.abs(lz - head) < half && y > it.hopY - 0.6 && y < it.hopY + 6) return it;
     }
     return null;
   }
@@ -566,7 +578,7 @@ export function installFactory(ctx) {
     if (!st || typeof st !== "object" || !Array.isArray(st.items)) return;
     if (Number.isFinite(st.bank)) S.bank = st.bank;
     if (Number.isFinite(st.cleaned)) S.cleaned = st.cleaned;
-    if (st.yard && typeof st.yard === "object") for (const k of Object.keys(START_YARD)) if (Number.isFinite(st.yard[k])) S.yard[k] = st.yard[k];
+    if (st.yard && typeof st.yard === "object") for (const k of Object.keys(START_YARD)) if (Number.isFinite(st.yard[k])) S.yard[k] = Math.max(0, Math.min(DEFS[k] && DEFS[k].line && k !== "haul" ? 5000 : 12, Math.floor(st.yard[k])));   // (also mends saves hit by the old take-down bug)
     if (Number.isInteger(st.nextId)) S.nextId = st.nextId;
     if (Array.isArray(st.samples)) { S.samples = st.samples.filter((s) => s && [s.x, s.z, s.g].every(Number.isFinite)).slice(-600); drawSamples(); }
     if (Array.isArray(st.bought)) S.bought = st.bought.filter((k) => shopItem(k));
@@ -597,6 +609,6 @@ export function installFactory(ctx) {
   drawSamples();
   applyUnlocks();
   return { S, SLUICE, SLUICES, TROMMEL, BELT, HAUL, DEFS, SHOP, byId, has, isSluice, sluiceCheck, placeCheck, sluicePoints, linePoints, beltPoints: linePoints, toLocal, toWorld, intake,
-    tryBuild, tryRemove, buy, tryUpgrade, upgradeCost, lvlOf, SLUICE_LEVELS, EXCAVATOR, shopOpen, feed, catchAt, step, kinematics, draw, pendingFeed, nearestSluice, nearest, status, cleanUp, addSample, nearestSample,
+    funnelAt, tryBuild, tryRemove, buy, tryUpgrade, upgradeCost, lvlOf, SLUICE_LEVELS, EXCAVATOR, shopOpen, feed, catchAt, step, kinematics, draw, pendingFeed, nearestSluice, nearest, status, cleanUp, addSample, nearestSample,
     getState, setState, lineCost, beltCost: lineCost, gradeColor, bandOf, STAKE_BANDS };
 }

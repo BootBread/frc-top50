@@ -11,17 +11,17 @@ export function installInput(ctx) {
   const act = (name) => { const f = ctx.actions[name]; if (f) f(); };
 
   // keyboard: which key does what
-  const KEY_ACTIONS = { KeyR: "reset", KeyC: "recenter", KeyE: "winch", KeyZ: "cutWinches", KeyF: "switchVehicle", KeyO: "overlay", KeyH: "hints", Backquote: "perf", KeyB: "build", KeyP: "pan", KeyN: "bid", KeyM: "map", Escape: "escape" };
+  const KEY_ACTIONS = { KeyR: "reset", KeyC: "recenter", KeyE: "winch", KeyZ: "cutWinches", KeyF: "switchVehicle", KeyO: "overlay", KeyH: "hints", Backquote: "perf", KeyB: "build", KeyP: "pan", KeyN: "bid", KeyM: "map", KeyT: "music", Escape: "escape" };
   const building = () => ctx.build && ctx.build.B.on;
   addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") return;
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);
-    if (building()) { if (e.code === "Backquote") act("perf"); else ctx.build.key(e.code); return; }      // build mode has its own keys
+    if (building()) { if (e.code === "Backquote") act("perf"); else if (e.code === "KeyT") act("music"); else ctx.build.key(e.code); return; }      // build mode has its own keys
     const a = KEY_ACTIONS[e.code];
     if (a === "recenter") recenter();
-    else if (a && (ctx.running || a === "perf")) act(a);
+    else if (a && (ctx.running || a === "perf" || a === "music")) act(a);
     if (pad.on) { pad.on = false; ctx.hud.refreshHelp(); }          // back on the keyboard: show keyboard keys again
   });
   addEventListener("keyup", (e) => keys.delete(e.code));

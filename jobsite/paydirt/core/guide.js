@@ -40,9 +40,12 @@ export function installGuide(ctx, { nearWater }) {
 
   // ---------- the steps, each with how to do it right now (one short line, with the keys) ----------
   const P = () => ctx.plots;
+  const modeHere = () => (ctx.plots ? ctx.plots.digMode(me().x, me().z) : "own");
+  const digHere = () => `You're on it: hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.`;
   const STEPS1 = [
     { id: "pan", text: "Test a plot", say: "That's how you look for gold: scoop, pan, read the colour.",
-      how: () => !loaded() ? (!P().S.season && P().S.tests > 0
+      how: () => !loaded() ? (!P().S.season && P().S.tests > 0 && modeHere() === "sample" ? { html: `Plot you can test. ${digHere()}` }
+        : !P().S.season && P().S.tests > 0
         ? { html: `Drive to a plot with an orange flag. Hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.`, target: upNext() }
         : { html: `Dig a bucketful: hold ${K("&darr;")} to lower the bucket, then drive in with ${K("W")}.` })
         : nearWater(me().x, me().z) ? { html: `Press ${K("P")} to pan this bucketful.` } : { html: `Take it to the creek, then press ${K("P")} to pan it.`, target: creekPoint() } },
@@ -55,13 +58,13 @@ export function installGuide(ctx, { nearWater }) {
     { id: "sluice", text: "Build a sluice on the creek", say: "Good spot. Hopper on the bank, tail in the water.",
       how: () => ({ html: `Press ${K("B")} for build mode, then <kbd>1</kbd>. Its tail must reach the creek: the ghost turns <b style="color:#8be28b">green</b> when it fits.`, target: creekPoint() }) },
     { id: "fed", text: "Tip pay dirt into the sluice", say: "Let it wash. The gold sinks behind the riffles.",
-      how: () => !loaded() ? { html: "Fill your bucket on one of your plots (green flag).", target: bestStake() }
+      how: () => !loaded() ? (modeHere() === "own" ? { html: `Your plot. ${digHere()}` } : { html: "Fill your bucket on one of your plots (green ground).", target: bestStake() })
         : { html: `Drive up to the sluice's hopper, raise the arms ${K("&uarr;")}, tip with ${K("&rarr;")}.`, target: at(nearestOf("sluice"), "your sluice") } },
     { id: "cleaned", text: "Wash out your first gold", say: "Your first sluice gold! It goes straight to the crew.",
       how: () => ({ html: `Keep the hopper fed. The gold it catches goes straight to the crew.`, target: at(nearestOf("sluice"), "your sluice") }) },
     { id: "bank50", text: "Bank 50 g", say: "Fifty grams. You've got the knack. Have a look in the shop.",
       how: () => ({ html: `Dig your plots and keep the sluice fed. <span class="sub">${F.S.bank.toFixed(1)} of 50 g</span>`,
-        target: loaded() ? at(nearestOf("sluice"), "your sluice") : bestStake() }) },
+        target: loaded() ? at(nearestOf("sluice"), "your sluice") : modeHere() === "own" ? null : bestStake() }) },
   ];
   // the second hour: spend gold in the shop on bigger and smarter equipment
   const shopHow = (what, price) => `Press ${K("B")} and buy the <b>${what}</b> in the shop (${price} g).`;

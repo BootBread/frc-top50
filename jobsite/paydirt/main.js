@@ -9,8 +9,8 @@ await RAPIER.init();
 // the ?t= stamp keeps every module as fresh as this file
 const STAMP = new URL(import.meta.url).search;
 const load = (f) => import(f + STAMP);
-const [U, { installTerrain }, { installVehicles }, { installWinch }, { installInput }, { installHud }, { installNet }, { installSave }, { makeClaim }, { installFactory }, { installBuild }, { installGuide }, { installPlots }] = await Promise.all(
-  ["./core/util.js", "./core/terrain.js", "./core/vehicle.js", "./core/winch.js", "./core/input.js", "./core/hud.js", "./core/net.js", "./core/save.js", "./data/claim.js", "./core/factory.js", "./core/build.js", "./core/guide.js", "./core/plots.js"].map(load));
+const [U, { installTerrain }, { installVehicles }, { installWinch }, { installInput }, { installHud }, { installNet }, { installSave }, { makeClaim }, { installFactory }, { installBuild }, { installGuide }, { installPlots }, M] = await Promise.all(
+  ["./core/util.js", "./core/terrain.js", "./core/vehicle.js", "./core/winch.js", "./core/input.js", "./core/hud.js", "./core/net.js", "./core/save.js", "./data/claim.js", "./core/factory.js", "./core/build.js", "./core/guide.js", "./core/plots.js", "./core/music.js"].map(load));
 const { clamp, mulberry32 } = U;
 
 const params = new URLSearchParams(location.search);
@@ -151,6 +151,12 @@ const props = ctx.props;
 
 // ---------- the modules ----------
 ctx.net = { peers: new Map(), id: 0, online: false };                 // a stand-in until the real one is installed
+// the string band (core/music.js): sound may only start after a click or a key, so the first one starts it
+const music = (ctx.music = M.installMusic(ctx));
+{
+  const unlock = () => { music.unlock(); removeEventListener("pointerdown", unlock, true); removeEventListener("keydown", unlock, true); };
+  addEventListener("pointerdown", unlock, true); addEventListener("keydown", unlock, true);
+}
 const V = (ctx.V = installVehicles(ctx));
 ctx.io = installInput(ctx); ctx.input = ctx.io.input;
 const hud = (ctx.hud = installHud(ctx));
@@ -166,11 +172,14 @@ Object.assign(ctx.actions, {
   overlay: () => { T.cycleOverlay(); hud.renderLegend(); }, hints: () => hud.toggleHelp(),
   escape: () => { if (hud.helpOpen()) hud.toggleHelp(false); else if (plots.mapOn) plots.toggleMap(); }, perf: hud.togglePerf, start: () => begin(),
   build: () => build.toggle(), pan: () => panOrClean(), bid: () => plots.bid(), map: () => plots.toggleMap(),
+  music: () => { const on = music.toggle(); hud.renderStatus(); if (ctx.running) hud.showBanner(`<b>Music ${on ? "on" : "off"}</b>${ctx.io.K("T")} turns it ${on ? "off" : "back on"}; the slider top left sets the volume.`, 1800, "music"); },
 });
 
 // ---------- gold: test pans, sluice clean-ups, and what the host does when a friend asks ----------
 const PAN_FLAKES = 2;                         // colours you see in a pan per g/m3 of grade
-const PAN_RECOVERY = 0.5;                     // share of a bucketful's gold you keep panning it by hand (a sluice keeps 72%)
+const PAN_RECOVERY = 0.15;                    // share of a bucketful's gold you keep panning it by hand (a sluice keeps 72%): panning is for testing
+const PAN_TIME = 6;                           // seconds a hand pan takes; you can't pan again until it's done
+let panBusyUntil = 0;
 function nearWater(x, z) {
   for (const [dx, dz] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [9, 0], [-9, 0], [0, 9], [0, -9]]) {
     const w = claim.waterAt(x + dx, z + dz);
@@ -185,17 +194,22 @@ function panOrClean() {
   const t = chassis.translation(), me = V.me, sl = factory.nearestSluice(t.x, t.z);
   if (me.load < 0.05) return hud.showBanner("<b>Nothing to pan</b>Dig a bucketful first.", 2500);
   if (!nearWater(t.x, t.z)) return hud.showBanner("<b>Pan at the water</b>Take the bucketful to the creek's edge.", 2500);
+  const nowS = performance.now() / 1000;
+  if (nowS < panBusyUntil) return hud.showBanner(`<b>Still panning&hellip;</b>${Math.ceil(panBusyUntil - nowS)} s more. Hand-panning is slow: a sluice does it for you.`, 1500);
+  // a test needs a proper bucketful, or the reading means nothing (and the test would be wasted)
+  if ((me.sAu > 1e-6 || me.sPlot >= 0) && me.load < 0.35 * V.L.capacity) return hud.showBanner(`<b>Not enough for a test</b>Fill the bucket at least a third full (now ${Math.round((me.load / V.L.capacity) * 100)}%), so the test counts.`, 3000);
+  panBusyUntil = nowS + PAN_TIME;
   const sample = me.sAu > 1e-6 || me.sPlot >= 0, grade = (me.gold + me.sAu) / me.load, flakes = Math.round(grade * PAN_FLAKES), sPlot = me.sPlot;
   const x = me.srcV > 0 ? me.srcX / me.srcV : t.x, z = me.srcV > 0 ? me.srcZ / me.srcV : t.z;
   // panning washes the whole bucketful by hand: you keep PAN_RECOVERY of its gold, and the washed gravel
   // (with the gold that got away) goes back on the bank as tailings
   const kept = me.gold * PAN_RECOVERY, h = V.heading(), tx = t.x + Math.sin(h) * 4.5, tz = t.z + Math.cos(h) * 4.5;
-  V.splat(tx, tz, me.load, me.loadG, me.gold - kept);
+  V.splat(tx, tz, me.load, me.loadG, 0);           // the fine gold that gets away washes downstream
   V.unload(me, me.load);
   const got = kept < 0.005 ? "nothing" : kept < 0.05 ? "a speck" : `${kept.toFixed(kept < 10 ? 1 : 0)} g`;
   const sp = sample && plots.plots[sPlot], left = sp ? Math.max(0, plots.S.tests - 1) : 0;
   const tail = sp ? `Test of plot ${sp.name} (gold not kept). ${left ? `${left} test${left > 1 ? "s" : ""} left.` : "Last test: auction time!"}`
-    : `You kept ${got}. A sluice keeps more.`;
+    : `You kept ${got} (hand-panning loses most of it). A sluice keeps ${Math.round(factory.SLUICES ? factory.SLUICES.sluice.recovery * 100 : 72)}%.`;
   hud.showBanner(`<b>${grade < 0.1 ? "No colour" : `${grade.toFixed(1)} g/m&sup3;`}</b>${verdict(grade)}<div class="sub">${tail}</div>`, 6000);
   if (net.isHost()) { factory.addSample(x, z, grade); factory.S.bank += kept; factory.S.dirty = true; if (sp) plots.useTest(); }
   else { net.send({ t: "to", to: net.hostId, m: { t: "fx", a: "sample", x, z, g: grade, kept } }); if (sp) net.send({ t: "to", to: net.hostId, m: { t: "fx", a: "try", p: sPlot } }); }
@@ -225,7 +239,12 @@ function extraPrompt() {
   if (sl) {
     const name = factory.DEFS[sl.type].name, lvl = factory.lvlOf(sl), earned = (sl.earned || 0).toFixed(1);
     const title = `<b>${name[0].toUpperCase() + name.slice(1)}</b>`;
-    if (loaded) out.push(`${title} &middot; tip into its hopper: raise ${K("&uarr;")} tip ${K("&rarr;")}`);
+    if (loaded) {
+      const lip = V.bucketLip(), over = factory.funnelAt(lip.x, lip.y, lip.z) === sl;
+      if (over) out.push(`${title} &middot; <b style="color:#8be28b">lined up!</b> tip ${K("&rarr;")}`);
+      else if (lip.y < sl.hopY - 0.6) out.push(`${title} &middot; raise the arms ${K("&uarr;")} above the hopper`);
+      else out.push(`${title} &middot; drive the bucket over the hopper (the raised box)`);
+    }
     else out.push(`${title} <span class="sub">level ${lvl}</span> &middot; ${sl.hop[0] > 0.01 ? `washing ${sl.hop[0].toFixed(1)} m&sup3;` : "hopper empty"} <span class="sub">&middot; ${earned} g so far</span>`);
   }
   if (loaded && nearWater(t.x, t.z)) out.push(`${K("P")} pan this bucketful${sl ? " by hand" : ""}`);
@@ -337,7 +356,8 @@ function tick(now) {
   plots.frame(now);
   syncVisuals(dt, now);
   if (now - streamAt > 100) { streamAt = now; const t = chassis.translation(); T.streamMeshes(t.x, t.z, 3); }
-  if (now - hudAt > 250) { hudAt = now; target = !winch.state.on && ctx.running && !build.B.on ? winch.findTarget() : null; ctx.extraPrompt = extraPrompt(); guide.update(); hud.renderStatus(); }
+  if (now - hudAt > 250) { hudAt = now; target = !winch.state.on && ctx.running && !build.B.on ? winch.findTarget() : null; ctx.extraPrompt = extraPrompt(); guide.update(); hud.renderStatus();
+    music.setMood(!plots.S.season && plots.S.phase === "auction" ? "lively" : "calm"); }   // reels for the land auction
   if (ctx.running && !net.online && now - soloSaveAt > 30000) { soloSaveAt = now; save.saveSolo(); }
   renderer.render(scene, camera);
   hud.perfFrame(dt, physMs);
@@ -407,4 +427,4 @@ if (params.get("room") && /^[A-Z2-9]{4}$/.test(params.get("room"))) join(params.
 else if (params.get("solo")) playSolo();
 
 // hooks for automated checks: only on a local test server
-if (LOCAL) window.__pd = { ctx, T, V, net, winch, save, plots, factory, physicsStep, tick, begin, claim, run(steps, set = {}) { Object.assign(ctx.input, set); for (let i = 0; i < steps; i++) physicsStep(); syncVisuals(DT, performance.now()); } };
+if (LOCAL) window.__pd = { ctx, T, V, net, winch, save, plots, factory, physicsStep, tick, begin, claim, music, M, run(steps, set = {}) { Object.assign(ctx.input, set); for (let i = 0; i < steps; i++) physicsStep(); syncVisuals(DT, performance.now()); } };
