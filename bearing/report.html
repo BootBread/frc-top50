@@ -138,7 +138,7 @@ function render() {
   const solo = rpOdds(game, lib, [{ arch: archId, tier }], { dockedShare: 0.25 });
   $('#rp').innerHTML = `<tr><th>Ranking point</th><th>Needs</th><th class="n">Odds</th><th>Note</th></tr>
     <tr class="${rp25.activation >= 0.5 ? 'mark' : ''}"><td>Activation</td><td>${ACTIVATION} charge station pts</td><td class="n"><b>${pct(rp25.activation)}</b></td><td>${pct(rp100.activation)} if every failed engage still docks; mean ${f1(rp25.mean)} pts</td></tr>
-    <tr><td>Sustainability</td><td>${rp25.linksNeeded} links</td><td class="n"><b>0%</b></td><td>cones only: ${rp25.maxLinks} links at most</td></tr>`;
+    <tr><td>Sustainability</td><td>${rp25.linksNeeded} links</td><td class="n">–</td><td>every row links (sim rules), up to ${rp25.maxLinks}; see Holes for how often alliances reach 5. The sim awards no ranking points.</td></tr>`;
   const ourBot = rp25.bots[0];
   $('#rprule').textContent = `Alliance: us + two ${partner.name} partners at ${tierTxt(midTier)}. Our engage success ${ourBot.end || ourBot.auto ? `${pct(ourBot.p)} (${ourBot.n} attempts)` : 'n/a (does not balance)'}; ${rp25.autoBot ? `auto engage by ${rp25.autoBot === ourBot ? 'us' : 'a partner'}` : 'nobody engages in auto'}. A quarter of failed engages end docked (research notes). 10,000 sampled matches. Alone we bring ${f1(solo.mean)} charge station pts on average.`;
 
@@ -171,7 +171,7 @@ function render() {
   $('#story').innerHTML = `<ul>
     <li>Build <span class="ans">${esc(rec.a.name)}</span>: ${esc(recWhy)}. ${esc(rec.a.mechanisms.join(', '))}.</li>
     <li>${rec.a.id === archId ? 'That is the robot we picked.' : `Our pick, ${esc(A.name)}, is #${all.indexOf(ours) + 1} at ${ours.med} pts median (${ours.med - rec.med >= 0 ? '+' : ''}${ours.med - rec.med} vs the recommendation).`} ${be.length ? `It meets ${be.length - missed.length} of ${be.length} prototype targets.` : ''}</li>
-    <li>Activation ranking point with two ${esc(tierOf(midTier).desc)} partners: <b>${pct(rp25.activation)}</b>. Sustainability: impossible with cones only.</li>
+    <li>Activation ranking point with two ${esc(tierOf(midTier).desc)} partners: <b>${pct(rp25.activation)}</b>. Sustainability (5 links) is possible now that every row links; see Holes for how often alliances reach it.</li>
   </ul>`;
 }
 $('#tier').onchange = () => busy(render); $('#arch').onchange = () => busy(render);

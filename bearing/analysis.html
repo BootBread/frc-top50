@@ -173,11 +173,11 @@ function renderRP() {
     r.bots.map((b, i) => `<tr><td>${i ? `Partner ${i}` : 'Us'}</td><td>${esc(b.name)}</td><td class="nw">${esc(tierTxt(b.tier))}</td><td class="c">${b.end || b.auto ? `${pct(b.p)} <span class="sub">(${b.n})</span>` : '–'}</td><td class="c">${r.autoBot === b ? 'engages' : b.auto ? 'mobility' : '–'}</td><td class="c">${b.end ? 'engages' : 'parks'}</td></tr>`).join('');
   $('#rp').innerHTML = `<caption>Ranking points</caption><tr><th>Ranking point</th><th>Needs</th><th>Odds</th><th>Why</th></tr>
     <tr class="${r.activation >= 0.5 ? 'mark' : ''}"><td>Activation</td><td class="nw">${ACTIVATION} charge station pts</td><td class="c"><b>${pct(r.activation)}</b></td><td>mean ${f1(r.mean)} pts, best case ${r.maxPts}${r.maxPts < ACTIVATION ? ': out of reach with these robots' : ''}</td></tr>
-    <tr><td>Sustainability</td><td class="nw">${r.linksNeeded} links</td><td class="c"><b>0%</b></td><td>cones only: only the hybrid row links, so ${r.maxLinks} links at most</td></tr>`;
+    <tr><td>Sustainability</td><td class="nw">${r.linksNeeded} links</td><td class="c">–</td><td>every row links under the sim's rules, so up to ${r.maxLinks}; it depends on the cones scored, so see <a href="holes.html">Holes</a> for how often alliances get there. The sim itself awards no ranking points.</td></tr>`;
   const keys = Object.keys(r.counts).map(Number).sort((a, b) => a - b);
   $('#rpdist').innerHTML = `<caption>Charge station points, ${r.n.toLocaleString()} sampled matches</caption><tr><th class="n">Points</th><th class="n">Matches</th><th class="n">Share</th><th></th></tr>` +
     keys.map((k) => `<tr class="${k >= ACTIVATION ? 'mark' : ''}"><td class="n">${k}</td><td class="n">${r.counts[k].toLocaleString()}</td><td class="n">${pct(r.counts[k] / r.n)}</td><td>${k >= ACTIVATION ? 'activation' : ''}</td></tr>`).join('');
-  rpLine = `Activation odds for this alliance: <span class="ans">${pct(r.activation)}</span>${dock === 1 ? ' (counting every failed engage as docked, as the game file does)' : ''}. Sustainability is impossible with cones only (${r.maxLinks} links max).`;
+  rpLine = `Activation odds for this alliance: <span class="ans">${pct(r.activation)}</span>${dock === 1 ? ' (counting every failed engage as docked, as the game file does)' : ''}. Sustainability (5 links) is reachable now that every row links (${r.maxLinks} max).`;
   const li = document.getElementById('rpstory'); if (li) li.innerHTML = rpLine;
 }
 

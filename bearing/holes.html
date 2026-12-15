@@ -36,7 +36,7 @@
   <div><div class="sheet-title">Alliance scores</div><div id="hist"></div></div>
 </div>
 
-<p class="hint" style="margin-top:24px"><b>What this sim leaves out:</b> cubes, links outside the hybrid row, collisions, and alliances that plan together. Defense is modelled as the weakest robot giving up teleop scoring to make the other alliance's drives 30% slower. Robots are planned one at a time, then merged onto the shared grid, so a full row pushes a robot's cones down a row instead of changing its plan. Read these as directions, not odds.</p>
+<p class="hint" style="margin-top:24px"><b>What this sim leaves out:</b> collisions, fouls, and alliances that plan together. It follows the sim's cone rules: 9 cone nodes a row, links in every row (counted as if each row is filled in side-by-side threes), no supercharging, tipped cones only pushed into hybrid bays, and about 22 substation cones per alliance. Defense is modelled as the weakest robot giving up teleop scoring to make the other alliance's drives 30% slower. Robots are planned one at a time, then merged onto the shared grid, so a full row sends a robot's cones to another row it can reach instead of changing its plan. Read these as directions, not odds.</p>
 </main>
 <script type="module">
 import { masthead, footer, loadAll, $, esc, f1, pct, param, setParams, busy } from './lib/ui.js';

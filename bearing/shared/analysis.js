@@ -15,8 +15,10 @@ import { rng } from './rng.js';
 //   every action           a drivetrain (Swerve or Tank drive)
 //   mobility, park         the drivetrain only
 //   balance (auto/end)     the drivetrain, plus the robot is built to balance
-//   staged / floor pickup  Floor intake
-//   shelf / chute pickup   Claw
+//   staged pickup          Floor intake
+//   tipped-cone push       the drivetrain only (tipped cones can't be picked up)
+//   shelf pickup           Claw
+//   chute pickup           Claw, or Floor intake (catches a cone that lands upright)
 //   high node              Elevator + Claw (+ Wrist, when the robot has one)
 //   mid node               Elevator or Arm, + Claw
 //   hybrid node            Claw, or Floor intake when there is no claw
@@ -28,14 +30,15 @@ export function canDo(actionId, mechs, flags = {}) {
   const m = new Set(mechs);
   if (!DRIVES.some((d) => m.has(d))) return false;
   switch (actionId) {
-    case 'mobility': case 'park': return true;
+    case 'mobility': case 'park': case 'push_tipped': return true;
     case 'balance_auto': return !!flags.autoBalance;
     case 'balance_end': return !!flags.endBalance;
-    case 'pickup_staged': case 'pickup_floor': return m.has('Floor intake');
-    case 'pickup_dbl': case 'pickup_sgl': return m.has('Claw');
+    case 'pickup_staged': return m.has('Floor intake');
+    case 'pickup_dbl': return m.has('Claw');
+    case 'pickup_sgl': return m.has('Claw') || m.has('Floor intake');
     case 'score_high': return m.has('Elevator') && m.has('Claw');
     case 'score_mid': return (m.has('Elevator') || m.has('Arm')) && m.has('Claw');
-    case 'score_low': case 'score_super': return m.has('Claw') || m.has('Floor intake');
+    case 'score_low': return m.has('Claw') || m.has('Floor intake');
     default: return false;
   }
 }
@@ -44,11 +47,11 @@ export function deriveCan(game, mechs, flags = {}) {
   return game.actions.map((a) => a.id).filter((id) => canDo(id, mechs, flags));
 }
 export const dofOf = (mechs) => mechs.reduce((s, m) => s + (MECH_DOF[m] ?? 1), 0);
-export const flagsOf = (arch) => ({ autoBalance: arch.can.includes('balance_auto'), endBalance: arch.can.includes('balance_end') });
+export const flagsOf = (arch) => ({ autoBalance: arch.can.includes('balance_auto'), endBalance: arch.can.includes('balance_end'), hold: arch.hold ?? 1 });
 
 // in-memory archetype from ticked mechanisms (never saved)
 export function buildArchetype(game, mechs, flags, id = 'custom', name = 'Your build') {
-  return { id, name, notes: 'Built on the page, not saved.', mechanisms: [...mechs], dof: dofOf(mechs), can: deriveCan(game, mechs, flags) };
+  return { id, name, notes: 'Built on the page, not saved.', mechanisms: [...mechs], dof: dofOf(mechs), hold: Math.max(1, Math.min(3, flags.hold ?? 1)), can: deriveCan(game, mechs, flags) };
 }
 // planMatch looks archetypes up in game.archetypes, so add ours to a copy
 export function withArchetype(game, arch) {
@@ -152,7 +155,7 @@ export function teleCycle(plan) {
 
 // ---------- break-even prototype targets ----------
 // Cycle-level points per second, the same convention as the Cycles page:
-// teleop points, hybrid cones carry a third of a link (5/3).
+// teleop points, each cone carries its share of a link (5/3 × link credit).
 const linkShare = (game, a) => (a.link && game.links ? (game.links.points / game.links.size) * (game.links.credit ?? 1) : 0);
 
 export function breakEven(game, lib, tier, archId) {
@@ -263,12 +266,14 @@ export function histogram(scores, width = 5) {
 // `dockedShare` of failures (1 = always docked, as the game file says; the
 // research notes put real docked-not-level near a quarter of failed attempts);
 // the rest roll off or never get on, 0 charge station points.
-// Sustainability needs 5 links; with cones only an alliance can make at most
-// 3 (the hybrid row), so it is impossible here.
+// Sustainability needs 5 links. Under the sim's rules every row links, so an
+// alliance can make 9 (3 per row); the sim itself awards no ranking points.
 export const ACTIVATION = 26;
+export const SUSTAIN_LINKS = 5;
 export function maxLinks(game) {
-  const low = game.actions.find((a) => a.node === game.links?.node);
-  return game.links ? Math.floor(low.capacity / game.links.size) : 0;
+  if (!game.links) return 0;
+  const rows = game.links.rows || [game.links.node];
+  return game.actions.filter((a) => a.type === 'score' && rows.includes(a.node) && a.capacity).reduce((k, a) => k + Math.floor(a.capacity / game.links.size), 0);
 }
 
 export function rpOdds(game, lib, robots, { n = 10000, seed = 7, dockedShare = 1 } = {}) {
@@ -297,7 +302,7 @@ export function rpOdds(game, lib, robots, { n = 10000, seed = 7, dockedShare = 1
   return {
     bots, autoBot, n, dockedShare, activation: hit / n, mean: totals.reduce((a, b) => a + b, 0) / n,
     counts, maxPts: (autoBot ? A.balance_auto.points.ok : 0) + bots.filter((b) => b.end).length * A.balance_end.points.ok,
-    sustainability: 0, maxLinks: links, linksNeeded: 5,
+    sustainability: null, maxLinks: links, linksNeeded: SUSTAIN_LINKS,
   };
 }
 

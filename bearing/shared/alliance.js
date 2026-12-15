@@ -1,12 +1,13 @@
 // BEARing: 3v3 alliance sim and the game hole report.
 // Each robot is planned on its own (Monte Carlo, sampled times and misses), then
 // the three plans are merged onto one shared grid in time order: a cone that
-// finds its row full drops to a lower row the robot can reach, or is wasted.
-// One auto engage counts per alliance; four staged cones are shared.
-import { planMatch } from './model.js';
+// finds its row full goes to another row the robot can reach, or is wasted
+// (one cone per node, so no supercharging). One auto engage counts per
+// alliance; four staged cones and about 22 substation cones are shared.
+import { planMatch, linkRow } from './model.js';
 import { rng } from './rng.js';
 
-// rough event mix: most robots are near the mean, a few are elite
+// rough event mix: most robots are near the mean, a few are at the top
 export const TIER_MIX = { '+2σ': 0.06, '+1σ': 0.24, mean: 0.45, '-1σ': 0.25 };
 export const DEFENSE_SLOW = 1.3; // drive time × this for an alliance being defended
 
@@ -25,7 +26,8 @@ function playAlliance(game, lib, robots, R, slowed) {
   const cap = Object.fromEntries(game.actions.filter((a) => a.type === 'score' && a.capacity).map((a) => [a.node, a.capacity]));
   const canRow = (arch) => new Set(game.archetypes.find((a) => a.id === arch).can.filter((x) => x.startsWith('score_')).map((x) => game.actions.find((a) => a.id === x).node));
   const events = [];
-  const out = { supercharged: 0, autoPts: 0, autoEngage: 0, mobility: 0, endEngages: 0, endPts: 0, pickups: { pickup_dbl: 0, pickup_sgl: 0, pickup_floor: 0, pickup_staged: 0 }, defense: 0, wasted: 0 };
+  const out = { autoPts: 0, autoEngage: 0, mobility: 0, endEngages: 0, endPts: 0, pickups: { pickup_dbl: 0, pickup_sgl: 0, push_tipped: 0, pickup_staged: 0 }, defense: 0, wasted: 0, noSupply: 0 };
+  const supply = game.supply ? { zones: new Set(game.supply.zones.flatMap((z) => game.actions.filter((a) => a.zone === z).map((a) => a.id))), cones: game.supply.cones } : null;
   let autoBal = 0;
   // split the shared staged cones: best robots first, two each
   const staged = game.actions.find((a) => a.id === 'pickup_staged')?.capacity ?? 0;
@@ -41,10 +43,13 @@ function playAlliance(game, lib, robots, R, slowed) {
       if (r.defend && s.phase === 'teleop') continue; // spent teleop defending
       if (s.seq.includes('balance_auto')) { autoBal = Math.max(autoBal, s.pts - (s.seq.includes('mobility') ? 3 : 0)); continue; }
       if (s.phase === 'endgame') { out.endPts += s.pts; if (s.seq[0] === 'balance_end' && s.pts >= 10) out.endEngages++; continue; }
-      const pick = s.seq.find((id) => id.startsWith('pickup_'));
-      if (pick) out.pickups[pick]++;
-      const sc = s.seq.find((id) => id.startsWith('score_'));
-      if (sc && s.pts > 0) events.push({ t, node: game.actions.find((a) => a.id === sc).node, rows: canRow(r.arch), staged: pick === 'pickup_staged' });
+      // one event per cone placed (an editor robot can place up to 3 in one step)
+      for (const c of s.cones || []) {
+        if (c.pts <= 0) continue;
+        if (c.pick && c.pick in out.pickups) out.pickups[c.pick]++;
+        const pushed = game.actions.find((a) => a.id === c.pick)?.onlyTo;
+        events.push({ t: c.t, node: c.node, rows: pushed ? new Set(pushed.map((id) => game.actions.find((a) => a.id === id).node)) : canRow(r.arch), staged: c.pick === 'pickup_staged', sub: !!supply?.zones.has(c.pick) });
+      }
     }
     if (r.defend) out.defense = 1;
   });
@@ -52,25 +57,23 @@ function playAlliance(game, lib, robots, R, slowed) {
   events.sort((a, b) => a.t - b.t);
   const filled = { high: 0, mid: 0, low: 0 };
   let stagedLeft = game.actions.find((a) => a.id === 'pickup_staged')?.capacity ?? 4;
+  let subLeft = supply ? supply.cones : Infinity;
   let pts = autoBal + out.mobility * 3;
   out.autoPts = autoBal + out.mobility * 3;
   for (const e of events) {
     if (e.staged) { if (stagedLeft <= 0) { out.wasted++; continue; } stagedLeft--; }
+    if (e.sub) { if (subLeft <= 0) { out.noSupply++; continue; } subLeft--; } // the substations ran dry
     // its planned row, else any other row it can reach (a robot just places elsewhere)
     const row = [e.node, ...ROWS].find((n) => cap[n] && e.rows.has(n) && filled[n] < cap[n]);
-    if (!row) {
-      // grid full: supercharge for 3 (teleop only), if the robot can place a cone at all
-      const sup = game.actions.find((x) => x.id === 'score_super');
-      if (sup && e.t >= auto && ROWS.every((n) => filled[n] >= cap[n])) { out.supercharged++; pts += sup.points.teleop; continue; }
-      out.wasted++; continue;
-    }
+    if (!row) { out.wasted++; continue; } // nowhere to go: one cone per node
     filled[row]++;
     const a = game.actions.find((x) => x.type === 'score' && x.node === row);
     const v = e.t < auto ? a.points.auto : a.points.teleop;
     pts += v; if (e.t < auto) out.autoPts += v;
   }
   const L = game.links;
-  const links = L ? Math.floor(filled[L.node] / L.size) : 0;
+  // links in every row (sim rules): an alliance fills each row in side-by-side threes
+  const links = L ? ROWS.filter((n) => linkRow(game, n)).reduce((k, n) => k + Math.floor(filled[n] / L.size), 0) : 0;
   pts += links * (L?.points ?? 0) + out.endPts;
   return { ...out, score: pts, high: filled.high, mid: filled.mid, low: filled.low, links, cones: filled.high + filled.mid + filled.low,
     charge: autoBal + out.endPts, best: Math.max(...robots.map((r) => tierRank(game, r.tier))), worst: Math.min(...robots.map((r) => tierRank(game, r.tier))) };
@@ -104,15 +107,15 @@ export const FEATURES = [
   { part: true, key: 'low', label: 'Hybrid row cones', group: 'Grid' },
   { part: true, key: 'links', label: 'Links', group: 'Grid' },
   { part: true, key: 'cones', label: 'Cones scored', group: 'Grid' },
-  { part: true, key: 'supercharged', label: 'Supercharged cones', group: 'Grid' },
   { key: 'pickup_dbl', label: 'Shelf pickups', group: 'Loading zone', pick: true },
   { key: 'pickup_sgl', label: 'Chute pickups', group: 'Loading zone', pick: true },
-  { key: 'pickup_floor', label: 'Floor pickups', group: 'Loading zone', pick: true },
+  { key: 'push_tipped', label: 'Tipped cones pushed in', group: 'Loading zone', pick: true },
   { key: 'pickup_staged', label: 'Staged cones', group: 'Middle of field', pick: true },
   { key: 'defense', label: 'Played defense', group: 'Strategy' },
   { key: 'best', label: 'Best robot\'s tier', group: 'Alliance' },
   { key: 'worst', label: 'Weakest robot\'s tier', group: 'Alliance' },
   { key: 'wasted', label: 'Cones with nowhere to go', group: 'Grid', lowerBetter: true },
+  { key: 'noSupply', label: 'Cones the substations ran out of', group: 'Loading zone', lowerBetter: true },
 ];
 const val = (al, f) => (f.pick ? al.pickups[f.key] : al[f.key]);
 

@@ -11,10 +11,10 @@ export const MECHS = [
   { key: 'intake_shelf', label: 'Shelf intake', what: 'Grab a cone off the double substation', needs: ['pickup_dbl'], unit: 's per cone' },
   { key: 'intake_chute', label: 'Chute intake', what: 'Catch a cone from the single substation', needs: ['pickup_sgl'], unit: 's per cone' },
   { key: 'intake_floor', label: 'Staged pickup', what: 'Pick up an upright staged cone', needs: ['pickup_staged'], unit: 's per cone' },
-  { key: 'intake_tipped', label: 'Tipped-cone pickup', what: 'Pick up a tipped cone off the loading-zone floor', needs: ['pickup_floor'], unit: 's per cone' },
+  { key: 'push_tipped', label: 'Tipped-cone push', what: 'Get a tipped cone moving from the loading zone (it can only be pushed, into a hybrid bay)', needs: ['push_tipped'], unit: 's per cone' },
   { key: 'place_high', label: 'Place high', what: 'Line up and place a cone high', needs: ['score_high'], unit: 's per cone' },
   { key: 'place_mid', label: 'Place mid', what: 'Line up and place a cone mid', needs: ['score_mid'], unit: 's per cone' },
-  { key: 'place_low', label: 'Place hybrid', what: 'Drop a cone in the hybrid row', needs: ['score_low'], unit: 's per cone' },
+  { key: 'place_low', label: 'Place hybrid', what: 'Drop or push a cone into a hybrid bay', needs: ['score_low'], unit: 's per cone' },
   { key: 'balance', label: 'Charge station', what: 'Dock and engage', needs: ['balance_auto', 'balance_end'], unit: 's per engage' },
 ];
 
@@ -30,9 +30,9 @@ export function measured(lib, mech, tier, archId) {
   return al ? al.median : NaN;
 }
 
-export function mcMean(game, lib, archId, tier, { scale, speed, success, without, n = 120, seed = 5000 } = {}) {
+export function mcMean(game, lib, archId, tier, { scale, speed, success, without, hold, n = 120, seed = 5000 } = {}) {
   let s = 0;
-  for (let i = 0; i < n; i++) s += planMatch(game, lib, archId, tier, { random: rng(seed + i), scale, speed, success, without }).total;
+  for (let i = 0; i < n; i++) s += planMatch(game, lib, archId, tier, { random: rng(seed + i), scale, speed, success, without, hold }).total;
   return s / n;
 }
 

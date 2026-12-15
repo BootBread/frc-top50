@@ -17,7 +17,7 @@
 <h3>The sim day steps</h3>
 <table class="t">
   <tr><th>#</th><th>Step</th><th>Page</th><th>Status</th></tr>
-  <tr><td>1</td><td>Enter the game: zones, pieces, points, capacity, phases</td><td><a href="data/game-2023.json">game file</a></td><td>2023 cones only, loaded (editor in phase 4)</td></tr>
+  <tr><td>1</td><td>Enter the game: zones, pieces, points, capacity, phases</td><td><a href="data/game-2023.json">game file</a></td><td>2023 cones only, sim rules (27 cone nodes, links in every row, no supercharge), loaded (editor in phase 4)</td></tr>
   <tr><td>2</td><td>List every robot action (the black-box list)</td><td><a href="cycles.html">Cycles</a></td><td id="s-actions">–</td></tr>
   <tr><td>3</td><td>Grind sim matches; every action logged with timestamps</td><td><a href="timing.html">Timing</a></td><td id="s-runs">–</td></tr>
   <tr><td>4</td><td>Generate every scoring cycle and rank it by points per second</td><td><a href="cycles.html">Cycles</a></td><td id="s-cycles">–</td></tr>
@@ -44,12 +44,12 @@ const plans = game.archetypes.flatMap((a) => game.tiers.map((t) => ({ a, t, p: p
 $('#s-plans').textContent = `${plans.length} plans (${game.archetypes.length} archetypes × ${game.tiers.length} tiers)`;
 const best = (tier) => plans.filter((x) => x.t.id === tier).sort((x, y) => y.med - x.med || y.p.total - x.p.total)[0];
 const b254 = best('+2σ'), b702 = best('mean');
-const topCycle = cyc.find((c) => c.kind === 'cycle' && !c.pickup.capacity && !c.score.requiresFull); // repeatable: endless pickup, usable node
+const topCycle = cyc.find((c) => c.kind === 'cycle' && !c.pickup.capacity); // repeatable: endless pickup
 $('#story').innerHTML = `<ul>
 <li>Best robot at +2σ: <span class="ans">${b254.a.name}, median ${Math.round(b254.med)} pts</span>. At the mean: ${b702.a.name}, median ${Math.round(b702.med)} pts <span class="sub">(150 sampled matches each)</span>.</li>
-<li>Best repeatable cycle for an elite robot: <b>${topCycle.label}</b>, ${f1(topCycle.time)} s for ${f1(topCycle.points)} pts (${topCycle.pps.toFixed(2)} pts/s).</li>
+<li>Best repeatable one-cone cycle at +2σ: <b>${topCycle.label}</b>, ${f1(topCycle.time)} s for ${f1(topCycle.points)} pts (${topCycle.pps.toFixed(2)} pts/s).</li>
 <li>Charge station: engaging in the endgame is worth ${cyc.find((c) => c.id === 'balance_end').pps.toFixed(2)} pts/s at +2σ, more than any cone cycle.</li>
-<li>An elite cone robot fills ${b254.p.filled.high} of 6 high and ${b254.p.filled.mid} of 6 mid nodes: past that, extra speed only buys 2-point hybrid cones (the capacity wall).</li>
+<li>The best +2σ robot fills ${b254.p.filled.high} of 9 high and ${b254.p.filled.mid} of 9 mid nodes and makes ${b254.p.links} link${b254.p.links === 1 ? '' : 's'}${b254.p.filled.high >= 9 && b254.p.filled.mid >= 9 ? ': past that, extra speed only buys 2-point hybrid cones (the capacity wall)' : ''}.</li>
 </ul>`;
 </script>
 </body>

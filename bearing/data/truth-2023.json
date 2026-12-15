@@ -10,9 +10,9 @@
       "endgameAt": 13,
       "dead": 0.02,
       "pickups": {
-        "pickup_dbl": 81,
-        "pickup_sgl": 8,
-        "pickup_floor": 11
+        "pickup_dbl": 85,
+        "pickup_sgl": 12,
+        "push_tipped": 3
       }
     },
     "+1σ": {
@@ -25,9 +25,9 @@
       "endgameAt": 18,
       "dead": 0.05,
       "pickups": {
-        "pickup_dbl": 73,
-        "pickup_sgl": 12,
-        "pickup_floor": 15
+        "pickup_dbl": 78,
+        "pickup_sgl": 16,
+        "push_tipped": 6
       }
     },
     "mean": {
@@ -40,9 +40,9 @@
       "endgameAt": 22,
       "dead": 0.07,
       "pickups": {
-        "pickup_dbl": 70,
-        "pickup_sgl": 15,
-        "pickup_floor": 15
+        "pickup_dbl": 72,
+        "pickup_sgl": 20,
+        "push_tipped": 8
       }
     },
     "-1σ": {
@@ -55,16 +55,16 @@
       "endgameAt": 30,
       "dead": 0.15,
       "pickups": {
-        "pickup_dbl": 50,
-        "pickup_sgl": 20,
-        "pickup_floor": 30
+        "pickup_dbl": 55,
+        "pickup_sgl": 25,
+        "push_tipped": 20
       }
     }
   },
   "align": {
     "drive": 0,
     "intake_floor": 1,
-    "intake_tipped": 2,
+    "push_tipped": 2.5,
     "intake_shelf": 1,
     "intake_chute": 3,
     "place_high": 1.7,
@@ -75,8 +75,8 @@
   },
   "actionMult": {},
   "actionSuccess": {
-    "pickup_floor": 0.75,
-    "pickup_sgl": 0.85
+    "push_tipped": 0.75,
+    "pickup_sgl": 0.65
   },
   "success": {
     "intake_floor": {
@@ -91,7 +91,7 @@
       "mean": 0.82,
       "-1σ": 0.68
     },
-    "intake_tipped": {
+    "push_tipped": {
       "+2σ": 0.943,
       "+1σ": 0.881,
       "mean": 0.82,
