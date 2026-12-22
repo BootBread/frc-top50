@@ -13,11 +13,19 @@ export const TRIES = 3;
 // expected link points per scored cone, discounted for half-finished links (game.links.credit)
 export const linkValue = (game) => (game.links ? (game.links.points / game.links.size) * (game.links.credit ?? 1) : 0);
 const ONE_TRY = new Set(['auto', 'endgame']); // balance: one attempt, the result sets the points
-// does a cone in this row count toward links? (sim rules: every row)
+// does a cone in this row count toward links? (manual 6.4.1: every row)
 export const linkRow = (game, node) => !!game.links && (game.links.rows ? game.links.rows.includes(node) : game.links.node === node);
-// cones the robot can carry at once: standard robots 1, editor robots up to 3
-export const holdOf = (arch) => Math.max(1, Math.min(3, arch?.hold ?? 1));
-// a pickup that can only feed some scoring actions (a pushed tipped cone: hybrid bays only)
+// cones the robot carries at once, never more than the game allows (manual G403: 2)
+export const holdOf = (arch, game) => Math.max(1, Math.min(game.carry?.max ?? 3, arch?.hold ?? 1));
+// Auto limits: a robot may drive toward the loading zone in auto, but it waits at the
+// center line until teleop (G302). fromX/toX in feet, travel in seconds, t = when it leaves.
+export function autoWait(game, action, fromX, t, travel) {
+  if (!action.teleopOnly || t >= game.match.auto) return 0;
+  const toX = game.zones[action.zone].x, mid = game.field.length / 2;
+  const toLine = toX > mid && fromX < mid ? travel * (mid - fromX) / (toX - fromX) : travel;
+  return Math.max(0, game.match.auto - t - toLine);
+}
+// a pickup that can only feed some scoring actions
 export const feeds = (p, s) => !p.onlyTo || p.onlyTo.includes(s.id);
 
 // Expected cost of one action from a zone: travel + align/execute, with failed
@@ -64,12 +72,12 @@ export function listCycles(game, lib, tier, archId = null) {
   const pickups = A.filter((a) => a.type === 'pickup' && ok(a));
   const scores = A.filter((a) => a.type === 'score' && ok(a));
   const L = game.links;
-  const hold = holdOf(archId ? archById(game, archId) : null);
+  const hold = holdOf(archId ? archById(game, archId) : null, game);
   for (const p of pickups) {
     for (const s of scores) {
       if (!feeds(p, s)) continue;
-      // an editor robot loads `hold` cones at the pickup, then places them all in one trip
-      const k = p.push || p.capacity ? 1 : hold;
+      // a two-cone robot loads `hold` cones at the pickup, then places them all in one trip
+      const k = p.capacity || p.zone === 'lz_floor' ? 1 : hold;
       const toPick = actionCost(lib, p, s.zone, tier, archId);
       const toScore = actionCost(lib, s, p.zone, tier, archId);
       const pickEach = toPick.time - toPick.travel, placeEach = toScore.time - toScore.travel;
@@ -80,11 +88,11 @@ export function listCycles(game, lib, tier, archId = null) {
       const xk = k > 1 ? ` ×${k}` : '';
       out.push({
         id: `${p.id}>${s.id}`, kind: 'cycle', phase: 'teleop', pickup: p, score: s, cones: k,
-        label: `${shortZone(game, p.zone)} → ${p.push ? 'pushed into hybrid' : `cone ${s.node}`}${xk}`,
+        label: `${shortZone(game, p.zone)} → cone ${s.node}${xk}`,
         steps: [
           { label: `Drive to ${game.zones[p.zone].label.toLowerCase()}`, ...toPick, part: 'travel' },
           { label: p.label + xk, ...toPick, align: k * toPick.align, time: toPick.travel + k * pickEach, part: 'align' },
-          { label: p.push ? 'Push it to the grid' : 'Drive to the grid', ...toScore, part: 'travel' },
+          { label: 'Drive to the grid', ...toScore, part: 'travel' },
           { label: s.label + xk, ...toScore, align: k * toScore.align, time: toScore.travel + k * placeEach, part: 'align' },
         ],
         actionCount: 2 + 2 * k, time, points,
@@ -168,7 +176,7 @@ export function planMatch(game, lib, archId, tier, opts = {}) {
   // opts.capacity: an alliance share of a shared piece pool, e.g. { pickup_staged: 2 }
   for (const [id, n] of Object.entries(opts.capacity || {})) left[id] = n;
   const filled = { high: 0, mid: 0, low: 0 };
-  const hold = holdOf(opts.hold ? { hold: opts.hold } : arch); // opts.hold: try a different cone capacity
+  const hold = holdOf(opts.hold ? { hold: opts.hold } : arch, game); // opts.hold: try a different cone capacity
   // held: cones on board (every robot starts with one preload)
   let t = 0, pos = 'start', held = 1, mobility = false, autoBalanced = false, total = 0, links = 0;
   const steps = [];
@@ -201,10 +209,11 @@ export function planMatch(game, lib, archId, tier, opts = {}) {
   };
 
   // run one action for real (plan mode: expected; MC mode: sampled). Returns {dt, ok, p}
-  const run = (a, from) => {
-    const c = cost(a, from);
-    if (!R) return { dt: c.time, ok: true, p: c.p, pDone: c.pDone, travel: c.travel };
+  const run = (a, from, at = t) => {
+    const c = cost(a, from), x = game.zones[from].x;
+    if (!R) return { dt: c.time + autoWait(game, a, x, at, c.travel), ok: true, p: c.p, pDone: c.pDone, travel: c.travel };
     let dt = sampleTravel(from, a.zone);
+    dt += autoWait(game, a, x, at, dt);
     const tries = ONE_TRY.has(a.type) ? 1 : TRIES;
     for (let i = 0; i < tries; i++) {
       dt += sampleAlign(a);
@@ -246,17 +255,21 @@ export function planMatch(game, lib, archId, tier, opts = {}) {
       for (const s of scoreOptions(pos, t)) options.push({ seq: [s.a], time: s.c.time, pts: s.pts, label: `Cone ${s.a.node}` });
     } else {
       for (const p of game.actions.filter((x) => x.type === 'pickup' && has(x.id) && (left[x.id] ?? 1) > 0)) {
-        const cp = cost(p, pos), pickEach = cp.time - cp.travel;
-        const mob = inAuto(game, t + cp.travel) && !mobility && has('mobility') && outside(p.zone) ? A.mobility.points : 0;
-        const most = p.push ? 1 : Math.min(hold, left[p.id] ?? Infinity);
+        const cp = cost(p, pos), pickEach = cp.time - cp.travel, x0 = game.zones[pos].x, x1 = game.zones[p.zone].x;
+        const wait = autoWait(game, p, x0, t, cp.travel);
+        cp.travel += wait; cp.time += wait;
+        // mobility counts once the robot is out of the community, even if the trip ends in teleop
+        const out = x0 < community && x1 > community ? (cp.travel - wait) * (community - x0) / (x1 - x0) : cp.travel;
+        const mob = inAuto(game, t + out) && !mobility && has('mobility') && outside(p.zone) ? A.mobility.points : 0;
+        const most = p.zone === 'lz_floor' ? 1 : Math.min(hold, left[p.id] ?? Infinity);
         if (most === 1) {
           // one cone: every row it could go to is its own option
           for (const s of scoreOptions(p.zone, t + cp.time, left, filled, p)) {
-            options.push({ seq: [p, s.a], time: cp.time + s.c.time, pts: s.pts * cp.pDone + mob, label: `${shortZone(game, p.zone)} → ${p.push ? 'pushed into hybrid' : `cone ${s.a.node}`}`, mob });
+            options.push({ seq: [p, s.a], time: cp.time + s.c.time, pts: s.pts * cp.pDone + mob, label: `${shortZone(game, p.zone)} → cone ${s.a.node}`, mob });
           }
           continue;
         }
-        // an editor robot: load 1..hold cones here, then place them all
+        // a two-cone robot: load 1..hold cones here, then place them all
         for (let n = 1; n <= most; n++) {
           const tPick = cp.travel + n * pickEach;
           const lp = loadPlan(p.zone, t + tPick, n, p);

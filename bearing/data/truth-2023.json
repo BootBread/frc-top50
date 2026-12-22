@@ -12,7 +12,7 @@
       "pickups": {
         "pickup_dbl": 85,
         "pickup_sgl": 12,
-        "push_tipped": 3
+        "pickup_floor": 3
       }
     },
     "+1σ": {
@@ -27,7 +27,7 @@
       "pickups": {
         "pickup_dbl": 78,
         "pickup_sgl": 16,
-        "push_tipped": 6
+        "pickup_floor": 6
       }
     },
     "mean": {
@@ -42,7 +42,7 @@
       "pickups": {
         "pickup_dbl": 72,
         "pickup_sgl": 20,
-        "push_tipped": 8
+        "pickup_floor": 8
       }
     },
     "-1σ": {
@@ -57,14 +57,14 @@
       "pickups": {
         "pickup_dbl": 55,
         "pickup_sgl": 25,
-        "push_tipped": 20
+        "pickup_floor": 20
       }
     }
   },
   "align": {
     "drive": 0,
     "intake_floor": 1,
-    "push_tipped": 2.5,
+    "intake_tipped": 2,
     "intake_shelf": 1,
     "intake_chute": 3,
     "place_high": 1.7,
@@ -75,7 +75,7 @@
   },
   "actionMult": {},
   "actionSuccess": {
-    "push_tipped": 0.75,
+    "pickup_floor": 0.75,
     "pickup_sgl": 0.65
   },
   "success": {
@@ -91,7 +91,7 @@
       "mean": 0.82,
       "-1σ": 0.68
     },
-    "push_tipped": {
+    "intake_tipped": {
       "+2σ": 0.943,
       "+1σ": 0.881,
       "mean": 0.82,

@@ -48,13 +48,13 @@ export function buildRows(game, lib, cat, archId, tier, { n = 100 } = {}) {
   if (has('mobility')) add('Movement', 'mobility', 'Leave the community in auto', without(['mobility']), '3 pts once, if it fits the auto');
 
   // Intake
-  for (const [id, text] of [['pickup_dbl', 'Grab cones from the double substation shelf'], ['pickup_sgl', 'Catch cones from the single substation chute'], ['push_tipped', 'Push tipped cones from the loading zone into hybrid bays'], ['pickup_staged', 'Pick up the staged cones mid-field']]) {
+  for (const [id, text] of [['pickup_dbl', 'Grab cones from the double substation shelf'], ['pickup_sgl', 'Catch cones from the single substation chute'], ['pickup_floor', 'Pick up tipped cones off the loading zone floor'], ['pickup_staged', 'Pick up the staged cones mid-field']]) {
     if (has(id)) add('Intake', id, text, without([id]), 'points lost without it, if the robot keeps its other intakes');
   }
   const hp = ['pickup_dbl', 'pickup_sgl'].filter((id) => has(id));
-  if ((arch.hold ?? 1) < 3 && (has('pickup_dbl') || has('pickup_sgl'))) add('Intake', 'hold3', 'Hold up to 3 cones at once (editor robot)', mcMean(game, lib, archId, tier, { hold: 3, n }) - base, 'load 3 at the substation, place all 3 in one trip');
+  if ((arch.hold ?? 1) < 2 && (has('pickup_dbl') || has('pickup_sgl'))) add('Intake', 'hold2', 'Hold 2 cones at once (the most the manual allows)', mcMean(game, lib, archId, tier, { hold: 2, n }) - base, 'load 2 at the substation, place both in one trip');
   if (hp.length > 1) add('Intake', 'hp_any', 'Take cones from the human player (shelf or chute)', without(hp), 'both stations together: they cover for each other');
-  for (const key of ['intake_shelf', 'intake_floor', 'push_tipped']) {
+  for (const key of ['intake_shelf', 'intake_floor', 'intake_tipped']) {
     const m = mech(key);
     if (!m.needs.some((x) => can.has(x))) continue;
     const now = measured(lib, m, tier, archId);

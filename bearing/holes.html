@@ -36,7 +36,7 @@
   <div><div class="sheet-title">Alliance scores</div><div id="hist"></div></div>
 </div>
 
-<p class="hint" style="margin-top:24px"><b>What this sim leaves out:</b> collisions, fouls, and alliances that plan together. It follows the sim's cone rules: 9 cone nodes a row, links in every row (counted as if each row is filled in side-by-side threes), no supercharging, tipped cones only pushed into hybrid bays, and about 22 substation cones per alliance. Defense is modelled as the weakest robot giving up teleop scoring to make the other alliance's drives 30% slower. Robots are planned one at a time, then merged onto the shared grid, so a full row sends a robot's cones to another row it can reach instead of changing its plan. Read these as directions, not odds.</p>
+<p class="hint" style="margin-top:24px"><b>What this sim leaves out:</b> collisions, fouls, and alliances that plan together. It follows the cones-only game manual: 9 cone nodes a row, links in every row (counted as if each row is filled in side-by-side threes), 3 points for each supercharged node once the grid is full, and 42 human player cones per alliance. Defense is modelled as the weakest robot giving up teleop scoring to make the other alliance's drives 30% slower. Robots are planned one at a time, then merged onto the shared grid, so a full row sends a robot's cones to another row it can reach instead of changing its plan. Read these as directions, not odds.</p>
 </main>
 <script type="module">
 import { masthead, footer, loadAll, $, esc, f1, pct, param, setParams, busy } from './lib/ui.js';
@@ -71,10 +71,12 @@ function render() {
     return `<div><table class="sheet"><caption>${esc(g)}</caption><tr><th>Stat</th><th class="v">Ahead wins</th><th class="v">Differs in</th></tr>${rs.map((r, i) => `<tr class="${i === 0 ? 'mark' : ''}"><td>${esc(r.f.label)}</td><td class="n">${Number.isFinite(r.winPct) ? pct(r.winPct) : '–'}</td><td class="n">${pct(r.decides)}</td></tr>`).join('')}</table></div>`;
   }).join('');
 
+  const RP = game.ranking, sides = M.flatMap((m) => [m.r, m.b]), linkShare = (k) => pct(sides.filter((a) => a.links >= k).length / sides.length);
   const rowName = { high: 'High row', mid: 'Mid row', low: 'Hybrid row' };
   $('#cap').innerHTML = `<caption>Per alliance, per match</caption><tr><th>Row</th><th class="v">Nodes</th><th class="v">Avg filled</th><th class="v">Full</th></tr>` +
     C.filter((c) => c.row !== 'wasted').map((c) => `<tr class="${c.full > 0.4 ? 'mark' : ''}"><td>${rowName[c.row]}</td><td class="n">${c.cap}</td><td class="n">${f1(c.avg)}</td><td class="n">${pct(c.full)}</td></tr>`).join('') +
-    `<tr class="grey"><td>Cones with nowhere to go</td><td></td><td class="n">${f1(C.at(-1).avg)}</td><td class="n">${pct(C.at(-1).full)} <span class="sub">had any</span></td></tr>`;
+    `<tr class="grey"><td>Cones with nowhere to go</td><td></td><td class="n">${f1(C.at(-1).avg)}</td><td class="n">${pct(C.at(-1).full)} <span class="sub">had any</span></td></tr>` +
+    `<tr><td>Reached ${RP.links} links (sustainability)</td><td></td><td></td><td class="n">${linkShare(RP.links)}</td></tr><tr><td>Reached ${RP.linksCoop} links (enough with co-op)</td><td></td><td></td><td class="n">${linkShare(RP.linksCoop)}</td></tr>`;
   const S = scores(M);
   const sorted = [...S].sort((a, b) => a - b), q = (p) => sorted[Math.floor(p * (sorted.length - 1))];
   $('#hist').innerHTML = bars({ bins: histogram(S, 5), color: 'var(--accent)', label: 'alliance score histogram', marks: [{ x: q(0.5), label: 'median' }] }) +

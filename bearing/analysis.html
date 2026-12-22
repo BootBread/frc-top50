@@ -46,7 +46,7 @@
 <div class="sheets narrow" id="hists"></div>
 
 <h3 class="slide">Breakdown – Ranking Point Odds</h3>
-<p class="slide-sub">Activation needs 26 charge station points from the alliance; sustainability needs 5 links.</p>
+<p class="slide-sub">Activation needs 26 charge station points from the alliance; sustainability needs 6 links, or 5 when both alliances earn the co-op bonus.</p>
 <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
   <div>
     <div class="sheet-title">The alliance</div>
@@ -173,11 +173,11 @@ function renderRP() {
     r.bots.map((b, i) => `<tr><td>${i ? `Partner ${i}` : 'Us'}</td><td>${esc(b.name)}</td><td class="nw">${esc(tierTxt(b.tier))}</td><td class="c">${b.end || b.auto ? `${pct(b.p)} <span class="sub">(${b.n})</span>` : '–'}</td><td class="c">${r.autoBot === b ? 'engages' : b.auto ? 'mobility' : '–'}</td><td class="c">${b.end ? 'engages' : 'parks'}</td></tr>`).join('');
   $('#rp').innerHTML = `<caption>Ranking points</caption><tr><th>Ranking point</th><th>Needs</th><th>Odds</th><th>Why</th></tr>
     <tr class="${r.activation >= 0.5 ? 'mark' : ''}"><td>Activation</td><td class="nw">${ACTIVATION} charge station pts</td><td class="c"><b>${pct(r.activation)}</b></td><td>mean ${f1(r.mean)} pts, best case ${r.maxPts}${r.maxPts < ACTIVATION ? ': out of reach with these robots' : ''}</td></tr>
-    <tr><td>Sustainability</td><td class="nw">${r.linksNeeded} links</td><td class="c">–</td><td>every row links under the sim's rules, so up to ${r.maxLinks}; it depends on the cones scored, so see <a href="holes.html">Holes</a> for how often alliances get there. The sim itself awards no ranking points.</td></tr>`;
+    <tr><td>Sustainability</td><td class="nw">${r.linksNeeded} links (${r.linksCoop} with co-op)</td><td class="c">–</td><td>every row links, so up to ${r.maxLinks}; it depends on the cones scored, so see <a href="holes.html#room">Holes</a> for how often alliances get there.</td></tr>`;
   const keys = Object.keys(r.counts).map(Number).sort((a, b) => a - b);
   $('#rpdist').innerHTML = `<caption>Charge station points, ${r.n.toLocaleString()} sampled matches</caption><tr><th class="n">Points</th><th class="n">Matches</th><th class="n">Share</th><th></th></tr>` +
     keys.map((k) => `<tr class="${k >= ACTIVATION ? 'mark' : ''}"><td class="n">${k}</td><td class="n">${r.counts[k].toLocaleString()}</td><td class="n">${pct(r.counts[k] / r.n)}</td><td>${k >= ACTIVATION ? 'activation' : ''}</td></tr>`).join('');
-  rpLine = `Activation odds for this alliance: <span class="ans">${pct(r.activation)}</span>${dock === 1 ? ' (counting every failed engage as docked, as the game file does)' : ''}. Sustainability (5 links) is reachable now that every row links (${r.maxLinks} max).`;
+  rpLine = `Activation odds for this alliance: <span class="ans">${pct(r.activation)}</span>${dock === 1 ? ' (counting every failed engage as docked, as the game file does)' : ''}. Sustainability takes ${r.linksNeeded} links, or ${r.linksCoop} with co-op (${r.maxLinks} is the most a grid can make).`;
   const li = document.getElementById('rpstory'); if (li) li.innerHTML = rpLine;
 }
 

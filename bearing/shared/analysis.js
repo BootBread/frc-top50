@@ -16,7 +16,7 @@ import { rng } from './rng.js';
 //   mobility, park         the drivetrain only
 //   balance (auto/end)     the drivetrain, plus the robot is built to balance
 //   staged pickup          Floor intake
-//   tipped-cone push       the drivetrain only (tipped cones can't be picked up)
+//   tipped-cone pickup     Floor intake
 //   shelf pickup           Claw
 //   chute pickup           Claw, or Floor intake (catches a cone that lands upright)
 //   high node              Elevator + Claw (+ Wrist, when the robot has one)
@@ -30,10 +30,10 @@ export function canDo(actionId, mechs, flags = {}) {
   const m = new Set(mechs);
   if (!DRIVES.some((d) => m.has(d))) return false;
   switch (actionId) {
-    case 'mobility': case 'park': case 'push_tipped': return true;
+    case 'mobility': case 'park': return true;
     case 'balance_auto': return !!flags.autoBalance;
     case 'balance_end': return !!flags.endBalance;
-    case 'pickup_staged': return m.has('Floor intake');
+    case 'pickup_staged': case 'pickup_floor': return m.has('Floor intake');
     case 'pickup_dbl': return m.has('Claw');
     case 'pickup_sgl': return m.has('Claw') || m.has('Floor intake');
     case 'score_high': return m.has('Elevator') && m.has('Claw');
@@ -51,7 +51,7 @@ export const flagsOf = (arch) => ({ autoBalance: arch.can.includes('balance_auto
 
 // in-memory archetype from ticked mechanisms (never saved)
 export function buildArchetype(game, mechs, flags, id = 'custom', name = 'Your build') {
-  return { id, name, notes: 'Built on the page, not saved.', mechanisms: [...mechs], dof: dofOf(mechs), hold: Math.max(1, Math.min(3, flags.hold ?? 1)), can: deriveCan(game, mechs, flags) };
+  return { id, name, notes: 'Built on the page, not saved.', mechanisms: [...mechs], dof: dofOf(mechs), hold: Math.max(1, Math.min(game.carry?.max ?? 3, flags.hold ?? 1)), can: deriveCan(game, mechs, flags) };
 }
 // planMatch looks archetypes up in game.archetypes, so add ours to a copy
 export function withArchetype(game, arch) {
@@ -266,10 +266,9 @@ export function histogram(scores, width = 5) {
 // `dockedShare` of failures (1 = always docked, as the game file says; the
 // research notes put real docked-not-level near a quarter of failed attempts);
 // the rest roll off or never get on, 0 charge station points.
-// Sustainability needs 5 links. Under the sim's rules every row links, so an
-// alliance can make 9 (3 per row); the sim itself awards no ranking points.
+// Sustainability needs 6 links, or 5 when both alliances earn the co-op bonus
+// (game.ranking). Every row links, so an alliance can make 9 (3 per row).
 export const ACTIVATION = 26;
-export const SUSTAIN_LINKS = 5;
 export function maxLinks(game) {
   if (!game.links) return 0;
   const rows = game.links.rows || [game.links.node];
@@ -302,7 +301,7 @@ export function rpOdds(game, lib, robots, { n = 10000, seed = 7, dockedShare = 1
   return {
     bots, autoBot, n, dockedShare, activation: hit / n, mean: totals.reduce((a, b) => a + b, 0) / n,
     counts, maxPts: (autoBot ? A.balance_auto.points.ok : 0) + bots.filter((b) => b.end).length * A.balance_end.points.ok,
-    sustainability: null, maxLinks: links, linksNeeded: SUSTAIN_LINKS,
+    sustainability: null, maxLinks: links, linksNeeded: game.ranking.links, linksCoop: game.ranking.linksCoop,
   };
 }
 

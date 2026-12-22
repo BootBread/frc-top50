@@ -1,8 +1,8 @@
 {
  "id": "2023-cones",
- "version": "cones-2",
+ "version": "cones-3",
  "name": "2023 Charged Up (cones only)",
- "notes": "Follows the sim's Charged Up Cones rules: no cubes, so every node takes a cone (9 high, 9 mid, 9 low per alliance). One cone per node, so there is no supercharging. Any 3 side-by-side scored nodes in a row make a link, in every row. Tipped cones can't be picked up, only pushed into a hybrid bay. Standard robots hold 1 cone; editor robots hold up to 3. About 22 cones per alliance come through the substations. One robot, no defense. Not modelled: fouls, shortened teleop, the 3 s after time when the grid is still counted, and endgame contact credit. Field coordinates in feet from our alliance wall (x) and the scoring-table side (y).",
+ "notes": "Follows the team's cones-only 2023 game manual: every node takes a cone (9 high, 9 mid, 9 low per alliance). Any 3 side-by-side scored nodes in a row make a link, in every row. A robot may carry at most 2 cones between the loading zone and the community (G403). Human players feed cones only in teleop (H504) and robots stay on their half in auto (G302). Tipped cones may be picked up off the floor and count on any node. Once all 27 nodes are full, a second cone in a node scores 3 (supercharged); counted in alliance matches only. Not modelled: fouls, pushing cones along the floor, and the 3 s after time when the grid is still counted. Field coordinates in feet from our alliance wall (x) and the scoring-table side (y).",
  "match": {
   "length": 150,
   "auto": 15
@@ -17,17 +17,17 @@
  "zones": {
   "start": {
    "x": 6.0,
-   "y": 13.0,
+   "y": 9.0,
    "label": "Starting spot (community)"
   },
   "grid": {
    "x": 4.5,
-   "y": 13.0,
+   "y": 9.0,
    "label": "Grid"
   },
   "charge": {
    "x": 12.9,
-   "y": 13.0,
+   "y": 9.0,
    "label": "Charge station"
   },
   "staged": {
@@ -84,14 +84,14 @@
   "intake_floor": {
    "label": "Staged cone pickup (upright, mid-field)"
   },
-  "push_tipped": {
-   "label": "Push a tipped cone (get it moving toward the grid)"
+  "intake_tipped": {
+   "label": "Tipped cone pickup (loading zone floor)"
   },
   "intake_shelf": {
    "label": "Shelf intake (double substation)"
   },
   "intake_chute": {
-   "label": "Chute intake (single substation; a cone that lands tipped is a miss)"
+   "label": "Chute intake (single substation)"
   },
   "place_high": {
    "label": "Place cone high"
@@ -100,7 +100,7 @@
    "label": "Place cone mid"
   },
   "place_low": {
-   "label": "Place or push a cone into a hybrid bay"
+   "label": "Place a cone in a hybrid node"
   },
   "balance": {
    "label": "Dock and engage"
@@ -146,7 +146,8 @@
    "group": "Pickups",
    "type": "pickup",
    "zone": "dbl_sub",
-   "timeClass": "intake_shelf"
+   "timeClass": "intake_shelf",
+   "teleopOnly": true
   },
   {
    "id": "pickup_sgl",
@@ -155,20 +156,18 @@
    "type": "pickup",
    "zone": "sgl_sub",
    "timeClass": "intake_chute",
-   "note": "Chute cones often land tipped. A tipped cone is a miss: the robot waits for another."
+   "note": "Chute cones often land tipped. That counts as a miss here: the robot waits for another.",
+   "teleopOnly": true
   },
   {
-   "id": "push_tipped",
-   "label": "Push a tipped cone from the loading zone",
+   "id": "pickup_floor",
+   "label": "Pick up a tipped cone from the loading zone floor",
    "group": "Pickups",
    "type": "pickup",
    "zone": "lz_floor",
-   "timeClass": "push_tipped",
-   "push": true,
-   "onlyTo": [
-    "score_low"
-   ],
-   "note": "Tipped cones can't be picked up. Any robot can push one; it scores only in a hybrid bay, with no robot of ours touching it."
+   "timeClass": "intake_tipped",
+   "teleopOnly": true,
+   "note": "Slower and less reliable than an upright cone. The cone still scores on any node."
   },
   {
    "id": "score_high",
@@ -202,7 +201,7 @@
   },
   {
    "id": "score_low",
-   "label": "Place or push a cone into a hybrid bay",
+   "label": "Place a cone in a hybrid node",
    "group": "Scoring",
    "type": "score",
    "zone": "grid",
@@ -271,7 +270,7 @@
     "pickup_staged",
     "pickup_dbl",
     "pickup_sgl",
-    "push_tipped",
+    "pickup_floor",
     "score_high",
     "score_mid",
     "score_low",
@@ -282,8 +281,8 @@
   },
   {
    "id": "high_hopper",
-   "name": "Three-cone high scorer (editor robot)",
-   "notes": "Editor build that holds up to 3 cones: loads 3 at the shelf, then places all 3 in one trip to the grid.",
+   "name": "Two-cone high scorer",
+   "notes": "Holds 2 cones, the most the manual allows: loads 2 at the shelf, then places both in one trip to the grid.",
    "mechanisms": [
     "Swerve",
     "Elevator",
@@ -291,13 +290,12 @@
     "Claw"
    ],
    "dof": 4,
-   "hold": 3,
+   "hold": 2,
    "can": [
     "mobility",
     "balance_auto",
     "pickup_dbl",
     "pickup_sgl",
-    "push_tipped",
     "score_high",
     "score_mid",
     "score_low",
@@ -320,7 +318,6 @@
     "balance_auto",
     "pickup_dbl",
     "pickup_sgl",
-    "push_tipped",
     "score_high",
     "score_mid",
     "score_low",
@@ -346,7 +343,7 @@
     "pickup_staged",
     "pickup_dbl",
     "pickup_sgl",
-    "push_tipped",
+    "pickup_floor",
     "score_high",
     "score_mid",
     "score_low",
@@ -369,7 +366,6 @@
     "balance_auto",
     "pickup_dbl",
     "pickup_sgl",
-    "push_tipped",
     "score_mid",
     "score_low",
     "balance_end",
@@ -380,7 +376,7 @@
   {
    "id": "floor_low",
    "name": "Floor-intake hybrid bot",
-   "notes": "Ground intake that drops cones into the hybrid row only: staged cones, chute cones that land upright, and tipped cones pushed in. Simple and fast.",
+   "notes": "Ground intake that drops cones into the hybrid row only: staged cones, tipped cones, and chute cones that land upright. Simple and fast.",
    "mechanisms": [
     "Tank drive",
     "Floor intake"
@@ -391,7 +387,7 @@
     "balance_auto",
     "pickup_staged",
     "pickup_sgl",
-    "push_tipped",
+    "pickup_floor",
     "score_low",
     "balance_end",
     "park"
@@ -402,9 +398,25 @@
  "supply": {
   "zones": [
    "dbl_sub",
-   "sgl_sub"
+   "sgl_sub",
+   "lz_floor"
   ],
-  "cones": 22,
-  "note": "About 22 cones per alliance come in through the double and single substations."
+  "cones": 42,
+  "note": "98 cones, 49 per alliance: 3 preloaded, 4 staged, 42 left for the human players."
+ },
+ "carry": {
+  "max": 2,
+  "foul": 5,
+  "note": "G403: at most 2 cones while completely outside the loading zone and community. Each extra cone is a 5-point foul; carrying 3 continuously can be a yellow card."
+ },
+ "supercharge": {
+  "points": 3,
+  "note": "Only once all 27 nodes are full."
+ },
+ "ranking": {
+  "activation": 26,
+  "links": 6,
+  "linksCoop": 5,
+  "note": "Sustainability needs 6 links, or 5 when both alliances put 3 cones on their co-op grid."
  }
 }

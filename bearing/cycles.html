@@ -84,24 +84,24 @@ function render() {
   for (let i = 0; i < n; i++) {
     const p = pickups[i], s = scores[i];
     c += `<tr>
-      <td class="n">${p ? (p.capacity ?? '∞') : ''}</td><td>${p ? strike(p, game.zones[p.zone].label + (p.push ? ' (tipped: push only, into a hybrid bay)' : '')) : ''}</td>
+      <td class="n">${p ? (p.capacity ?? '∞') : ''}</td><td>${p ? strike(p, game.zones[p.zone].label + (p.id === 'pickup_floor' ? ' (tipped cones)' : p.id === 'pickup_dbl' || p.id === 'pickup_sgl' ? ' (teleop only)' : '')) : ''}</td>
       ${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive to Scoring Location -&gt;</td>` : ''}
       <td class="n">${s ? `${s.points.teleop}${s.link ? '+' : ''}` : ''}</td><td>${s ? strike(s, `${s.node === 'low' ? 'Hybrid' : s.node[0].toUpperCase() + s.node.slice(1)} node (${s.capacity})`) : ''}</td>
       ${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive to Pickup Location -&gt;</td>` : ''}</tr>`;
   }
-  $('#cyclelist').innerHTML = c + `<tr><td colspan="6" class="sub">Left numbers: cones available there (∞ = the human player keeps feeding). Right numbers: teleop points per cone (auto: 6 / 4 / 3). One cone per node, so no supercharging. + = cones also make links: every 3 side by side in any row adds 5. Crossed out = this robot can't.${hold > 1 ? ` This robot holds ${hold} cones, so one cycle is ${hold} pickups and ${hold} places.` : ''}</td></tr>`;
+  $('#cyclelist').innerHTML = c + `<tr><td colspan="6" class="sub">Left numbers: cones available there (∞ = the human player keeps feeding). Right numbers: teleop points per cone (auto: 6 / 4 / 3). One cone per node; once all 27 are full, a second cone in a node adds 3 (supercharged). + = cones also make links: every 3 side by side in any row adds 5. Crossed out = this robot can't.${hold > 1 ? ` This robot holds ${hold} cones, so one cycle is ${hold} pickups and ${hold} places.` : ''}</td></tr>`;
 
   // ---- action count
   const reach = scores.filter((a) => ok(a) && a.capacity);
   const nodes = reach.reduce((s, a) => s + a.capacity, 0);
-  // sim rules: links in every row, 3 per 9-node row
+  // links in every row, 3 per 9-node row
   const maxLinks = reach.filter((a) => a.link).reduce((k, a) => k + Math.floor(a.capacity / game.links.size), 0);
   const reachHigh = ok(A.score_high) ? A.score_high.capacity : 0;
   const cones = (n) => { const cyc = Math.ceil(n / hold); return [`${cyc} – cycles total${hold > 1 ? ` (${hold} cones a trip)` : ''}`, `${cyc * 2 + n * 2} – actions total`, `${n} – pick up a cone`, `${n} – place a cone`]; };
   $('#count').innerHTML = `<div class="sheets narrow">` + [
     actionCount('Action Count: fill the high row', reachHigh ? cones(reachHigh) : ['This robot can not reach the high row']),
     actionCount('Action Count: fill every cone node it can reach', cones(nodes)),
-    actionCount('Action Count: sustainability RP (5 links)', [`${5 * game.links.size} – cones in finished links needed`, `${maxLinks} – most links in the rows this robot reaches`, `<b>${maxLinks >= 5 ? 'Reachable' : 'Needs partners in other rows'}</b> (the sim itself awards no ranking points)`]),
+    actionCount(`Action Count: sustainability RP (${game.ranking.links} links)`, [`${game.ranking.links * game.links.size} – cones in finished links needed (${game.ranking.linksCoop * game.links.size} with co-op)`, `${maxLinks} – most links in the rows this robot reaches`, `<b>${maxLinks >= game.ranking.links ? 'Within reach of the grid' : 'Needs partners in other rows'}</b>, but it takes a whole alliance`]),
     actionCount('Action Count: activation RP (26 charge pts)', [`${(ok(A.balance_auto) ? 12 : 0) + (ok(A.balance_end) ? 10 : 0)} – most one robot can add (12 auto + 10 endgame)`, `2 – actions (dock + engage, twice)`, `<b>Takes partners</b>: e.g. auto engage + 2 endgame engages = 32`]),
   ].join('') + `</div>`;
 
@@ -180,7 +180,7 @@ function render() {
   $('#story').innerHTML = reps.length ? `<ul>
     <li>Best repeatable cycle at +2σ: <span class="ans">${esc(reps[0].label)}, ${f2(reps[0].pps)} pts/s</span>. At the mean: ${esc(b7.label)}, ${f2(b7.pps)} pts/s.</li>
     ${by[top].balance_auto || by[top].balance_end ? `<li>The charge station beats every cone cycle per second: ${[by[top].balance_auto && `${f2(by[top].balance_auto.pps)} pts/s in auto`, by[top].balance_end && `${f2(by[top].balance_end.pps)} in the endgame`].filter(Boolean).join(', ')}.</li>` : '<li>This robot can not use the charge station, the best points per second in the game.</li>'}
-    <li>Links count in every row under the sim's rules: this robot's rows allow up to ${maxLinks}, and sustainability needs 5 (the sim itself awards no ranking points).</li></ul>` : '<p class="hint">This robot has no repeatable cycles.</p>';
+    <li>Links count in every row: this robot's rows allow up to ${maxLinks}. The sustainability ranking point needs ${game.ranking.links}, or ${game.ranking.linksCoop} with the co-op bonus.</li></ul>` : '<p class="hint">This robot has no repeatable cycles.</p>';
 }
 $('#arch').onchange = render; $('#tier').onchange = render;
 render();

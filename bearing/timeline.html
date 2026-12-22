@@ -22,7 +22,7 @@
   <div>
     <div class="sheet-title">The grid at the end</div>
     <div id="grid"></div>
-    <p class="hint">Every node takes a cone under the sim's rules: 9 high, 9 mid, 9 hybrid. Every 3 side by side in a row is a link.</p>
+    <p class="hint">Every node takes a cone: 9 high, 9 mid, 9 hybrid. Every 3 side by side in a row is a link.</p>
   </div>
 </div>
 
@@ -48,7 +48,7 @@ $('#tier').value = param('tier', game.tiers[0].id); if (!$('#tier').value) $('#t
 const LEVEL = Object.fromEntries(game.tiers.map((t) => [t.id, t.level]));
 
 function gridHtml(filled) {
-  // sim rules: every node takes a cone; cones fill side by side, so links are easy to read
+  // every node takes a cone; cones fill side by side, so links are easy to read
   const row = (name, key) => {
     let n = filled[key], cells = '';
     for (let c = 1; c <= 9; c++) { const on = n > 0; if (on) n--; cells += `<div class="node ${on ? 'on' : ''}"></div>`; }

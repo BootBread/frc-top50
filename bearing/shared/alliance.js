@@ -2,8 +2,8 @@
 // Each robot is planned on its own (Monte Carlo, sampled times and misses), then
 // the three plans are merged onto one shared grid in time order: a cone that
 // finds its row full goes to another row the robot can reach, or is wasted
-// (one cone per node, so no supercharging). One auto engage counts per
-// alliance; four staged cones and about 22 substation cones are shared.
+// (one cone per node; once all 27 are full, a second cone supercharges a node). One auto engage counts per
+// alliance; four staged cones and 42 human player cones are shared.
 import { planMatch, linkRow } from './model.js';
 import { rng } from './rng.js';
 
@@ -26,7 +26,7 @@ function playAlliance(game, lib, robots, R, slowed) {
   const cap = Object.fromEntries(game.actions.filter((a) => a.type === 'score' && a.capacity).map((a) => [a.node, a.capacity]));
   const canRow = (arch) => new Set(game.archetypes.find((a) => a.id === arch).can.filter((x) => x.startsWith('score_')).map((x) => game.actions.find((a) => a.id === x).node));
   const events = [];
-  const out = { autoPts: 0, autoEngage: 0, mobility: 0, endEngages: 0, endPts: 0, pickups: { pickup_dbl: 0, pickup_sgl: 0, push_tipped: 0, pickup_staged: 0 }, defense: 0, wasted: 0, noSupply: 0 };
+  const out = { autoPts: 0, autoEngage: 0, mobility: 0, endEngages: 0, endPts: 0, pickups: { pickup_dbl: 0, pickup_sgl: 0, pickup_floor: 0, pickup_staged: 0 }, defense: 0, wasted: 0, supercharged: 0, noSupply: 0 };
   const supply = game.supply ? { zones: new Set(game.supply.zones.flatMap((z) => game.actions.filter((a) => a.zone === z).map((a) => a.id))), cones: game.supply.cones } : null;
   let autoBal = 0;
   // split the shared staged cones: best robots first, two each
@@ -43,7 +43,7 @@ function playAlliance(game, lib, robots, R, slowed) {
       if (r.defend && s.phase === 'teleop') continue; // spent teleop defending
       if (s.seq.includes('balance_auto')) { autoBal = Math.max(autoBal, s.pts - (s.seq.includes('mobility') ? 3 : 0)); continue; }
       if (s.phase === 'endgame') { out.endPts += s.pts; if (s.seq[0] === 'balance_end' && s.pts >= 10) out.endEngages++; continue; }
-      // one event per cone placed (an editor robot can place up to 3 in one step)
+      // one event per cone placed (a two-cone robot can place 2 in one step)
       for (const c of s.cones || []) {
         if (c.pts <= 0) continue;
         if (c.pick && c.pick in out.pickups) out.pickups[c.pick]++;
@@ -65,14 +65,18 @@ function playAlliance(game, lib, robots, R, slowed) {
     if (e.sub) { if (subLeft <= 0) { out.noSupply++; continue; } subLeft--; } // the substations ran dry
     // its planned row, else any other row it can reach (a robot just places elsewhere)
     const row = [e.node, ...ROWS].find((n) => cap[n] && e.rows.has(n) && filled[n] < cap[n]);
-    if (!row) { out.wasted++; continue; } // nowhere to go: one cone per node
+    if (!row) {
+      const full = ROWS.every((n) => !cap[n] || filled[n] >= cap[n]); // a complete grid can be supercharged, teleop points only
+      if (full && game.supercharge && out.supercharged < 27) { out.supercharged++; pts += game.supercharge.points; } else out.wasted++; // nowhere to go
+      continue;
+    }
     filled[row]++;
     const a = game.actions.find((x) => x.type === 'score' && x.node === row);
     const v = e.t < auto ? a.points.auto : a.points.teleop;
     pts += v; if (e.t < auto) out.autoPts += v;
   }
   const L = game.links;
-  // links in every row (sim rules): an alliance fills each row in side-by-side threes
+  // links in every row (manual 6.4.1): an alliance fills each row in side-by-side threes
   const links = L ? ROWS.filter((n) => linkRow(game, n)).reduce((k, n) => k + Math.floor(filled[n] / L.size), 0) : 0;
   pts += links * (L?.points ?? 0) + out.endPts;
   return { ...out, score: pts, high: filled.high, mid: filled.mid, low: filled.low, links, cones: filled.high + filled.mid + filled.low,
@@ -109,7 +113,7 @@ export const FEATURES = [
   { part: true, key: 'cones', label: 'Cones scored', group: 'Grid' },
   { key: 'pickup_dbl', label: 'Shelf pickups', group: 'Loading zone', pick: true },
   { key: 'pickup_sgl', label: 'Chute pickups', group: 'Loading zone', pick: true },
-  { key: 'push_tipped', label: 'Tipped cones pushed in', group: 'Loading zone', pick: true },
+  { key: 'pickup_floor', label: 'Tipped cones picked up', group: 'Loading zone', pick: true },
   { key: 'pickup_staged', label: 'Staged cones', group: 'Middle of field', pick: true },
   { key: 'defense', label: 'Played defense', group: 'Strategy' },
   { key: 'best', label: 'Best robot\'s tier', group: 'Alliance' },
