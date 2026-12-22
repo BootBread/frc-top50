@@ -14,6 +14,19 @@
   table.sheet td.ok { color: var(--ok); font-weight: 600; }
   table.sheet td.no { color: var(--bad); font-weight: 600; }
   table.sheet td.nw { white-space: nowrap; }
+  .speeds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 6px; }
+  .speeds button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 999px; }
+  .speeds button[aria-pressed="true"] { background: var(--hl); color: var(--hl-ink); font-weight: 650; }
+  .race { max-width: 760px; margin: 14px auto; display: grid; gap: 9px; }
+  .race .bot { display: grid; grid-template-columns: 190px minmax(0, 1fr) 150px; gap: 12px; align-items: center; font-size: 15px; }
+  .race .bot.us .nm { font-weight: 650; }
+  .race .track { height: 22px; }
+  .race .fill { height: 100%; border-radius: 0 4px 4px 0; transition: width .35s; }
+  .race .chg { color: var(--muted); font-size: 13px; }
+  .bigline { text-align: center; font-size: 17px; line-height: 1.6; max-width: 760px; margin: 10px auto; }
+  details.more { margin: 18px 0; } details.more summary { cursor: pointer; font-weight: 600; }
+  @media (max-width: 700px) { .race .bot { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; } .race .track { grid-column: 1 / -1; grid-row: 2; height: 16px; } }
+  @media (prefers-reduced-motion: reduce) { .race .fill { transition: none; } }
 </style>
 </head>
 <body>
@@ -26,11 +39,18 @@
 </div>
 <div class="story" id="story"></div>
 
-<h3 class="slide">Breakdown – Competency Sweep</h3>
-<p class="slide-sub" id="sweepsub"></p>
+<h3 class="slide" id="competency-sweep">What If We Were Faster?</h3>
+<p class="slide-sub">Same robots, same match. The only thing that changes is how fast everything gets done. (Strategy people call this a competency sweep.)</p>
+<div class="speeds" id="speeds" role="group" aria-label="How fast are we?"></div>
+<p class="bigline" id="speedline" aria-live="polite"></p>
+<div class="race" id="race"></div>
+<p class="bigline" id="sweepsub"></p>
+<p class="hint">Longer bar = more points in one match. “Normal” is the speed of the tier picked at the top of the page. Faster means faster driving, picking up <i>and</i> placing. Practice and a better mechanism both count.</p>
+<details class="more"><summary>Show every speed (chart and table)</summary>
 <div id="sweep"></div>
-<p class="hint">x multiplies every measured time at the chosen tier (0.5× = twice as fast, 2× = half as fast). Open rings = the plan fills every high and mid node the robot can reach (the capacity wall; hybrid-only robots: the hybrid row). Hover a point for its cones and average cycle.</p>
+<p class="hint">Read the chart left to right: fast robots on the left, slow ones on the right. 0.5× means every job takes half the time (twice as fast). 2× means every job takes double the time. An open ring means the robot is so fast it has filled every high and mid spot it can reach, so going even faster earns much less. Hover a dot for details.</p>
 <div class="scroll"><table class="sheet" id="sweeptable"></table></div>
+</details>
 
 <h3 class="slide" id="abcdtitle">Example: One Robot at Four Competency Levels</h3>
 <p class="slide-sub">The same Cycles/Match sheet, repeated: only the speed changes.</p>
@@ -96,7 +116,14 @@ pick($('#dock'), param('dock', '0.25'), '0.25');
 
 const mcCache = new Map();
 const mc = (a, t) => { const k = `${a}|${t}`; if (!mcCache.has(k)) mcCache.set(k, monteCarlo(game, lib, a, t, (i) => rng(1000 + i), MATCHES)); return mcCache.get(k); };
+// the speeds a student can pick: label, words for the sentence, time multiplier (all are in SWEEP)
+const SPEEDS = [['Half speed', 'at half speed', 2], ['A bit slower', 'a bit slower', 1.4], ['Normal', 'at normal speed', 1], ['A bit faster', 'a bit faster', 0.8], ['Twice as fast', 'twice as fast', 0.5]];
+let speedNow = 1;
 const fx = (m) => `${+m.toFixed(2)}×`;
+
+let drawRace = () => {};
+$('#speeds').innerHTML = SPEEDS.map(([label, , m]) => `<button type="button" data-m="${m}">${label}</button>`).join('');
+$('#speeds').onclick = (e) => { const b = e.target.closest('button'); if (b) { speedNow = +b.dataset.m; drawRace(); } };
 
 function render() {
   const tier = $('#tier').value, archId = $('#arch').value, A = archById(game, archId);
@@ -112,21 +139,52 @@ function render() {
     }) })),
     xTicks: [0.5, 1, 1.5, 2, 2.5, 3], xFmt: fx, xLabel: `time multiplier on ${tierTxt(tier)} times (slower →)`, yLabel: 'expected match points', label: 'Competency sweep',
   });
-  $('#sweeptable').innerHTML = `<tr><th>Archetype</th>${SWEEP.map((m) => `<th class="n">${fx(m)}</th>`).join('')}<th>Wall at</th></tr>` +
+  drawRace = () => {
+    const at = (s, m) => Math.round(s.pts[SWEEP.indexOf(m)].total);
+    const max = Math.max(...sw.flatMap((s) => SPEEDS.map(([, , m]) => at(s, m))));
+    const order = [...sw].sort((x, y) => at(y, 1) - at(x, 1)), top = Math.max(...sw.map((s) => at(s, speedNow)));
+    if ($('#race').dataset.tier !== tier || $('#race').children.length !== order.length) {
+      $('#race').dataset.tier = tier;
+      $('#race').innerHTML = order.map((s) => `<div class="bot" data-id="${esc(s.arch.id)}"><span class="nm">${esc(s.arch.name)}</span><div class="track"><div class="fill" style="background:${archColor(game, s.arch.id)}"></div></div><span class="pts"></span></div>`).join('');
+    }
+    for (const s of order) {
+      const el = $(`#race [data-id="${s.arch.id}"]`), n = at(s, speedNow), d = n - at(s, 1);
+      el.classList.toggle('us', s.arch.id === archId);
+      el.querySelector('.fill').style.width = `${100 * n / max}%`;
+      el.querySelector('.pts').innerHTML = `<b>${n} pts</b> ${speedNow === 1 ? '' : `<span class="chg">${d > 0 ? `+${d}` : d < 0 ? `−${-d}` : 'no change'}</span>`}${n === top && order.filter((x) => at(x, speedNow) === top).length === 1 ? ' <span class="ans">best</span>' : n === top ? ' <span class="ans">tied best</span>' : ''}`;
+    }
+    for (const b of $('#speeds').children) b.setAttribute('aria-pressed', String(+b.dataset.m === speedNow));
+    const me = sw.find((s) => s.arch.id === archId), n = at(me, speedNow), base = at(me, 1), words = SPEEDS.find(([, , m]) => m === speedNow)[1];
+    $('#speedline').innerHTML = speedNow === 1
+      ? `At normal speed, <b>${esc(A.name)}</b> scores about <span class="ans">${base} points</span>. Press a button to see what speed does.`
+      : `If we were ${words.replace(/^at half speed$/, 'only half as fast')}, <b>${esc(A.name)}</b> would score about <span class="ans">${n} points</span> instead of ${base}.`;
+    // the takeaway for the speed that is pressed
+    const has = (s) => s.arch.can.includes('score_high'), bestAt = (list) => list.reduce((x, s) => (at(s, speedNow) > at(x, speedNow) ? s : x));
+    const hi = sw.filter(has), lo = sw.filter((s) => !has(s));
+    if (hi.length && lo.length) {
+      const H = bestAt(hi), L = bestAt(lo), gap = at(H, speedNow) - at(L, speedNow);
+      $('#sweepsub').innerHTML = gap >= 3 ? `<b>What it means:</b> at this speed, reaching the high row is worth it. The best high robot scores ${gap} more points than the best robot that can't reach.`
+        : gap > -3 ? `<b>What it means:</b> at this speed it's about a tie. A simpler robot that can't reach the high row scores about the same, and it's easier to build.`
+        : `<b>What it means:</b> at this speed, simple wins. ${esc(L.arch.name)} beats every high robot by ${-gap} points or more. A fancy robot only pays off if we can run it fast.`;
+    }
+  };
+  drawRace();
+  $('#sweeptable').innerHTML = `<tr><th>Robot</th>${SWEEP.map((m) => `<th class="n">${fx(m)}</th>`).join('')}<th>Fills its spots at</th></tr>` +
     sw.map((s) => `<tr><td class="nw">${esc(s.arch.name)}</td>${s.pts.map((p) => `<td class="n" style="${p.full ? 'background:var(--hl);color:var(--hl-ink)' : ''}">${f1(p.total)}</td>`).join('')}<td class="c">${s.wall == null ? 'never' : s.wall >= 3 ? '≥ 3×' : `≤ ${fx(Math.floor(s.wall * 100) / 100)}`}</td></tr>`).join('') +
-    `<tr><td colspan="${SWEEP.length + 2}" class="sub">Yellow = at the capacity wall. "Wall at" = slowest multiplier that still fills those nodes.</td></tr>`;
+    `<tr><td colspan="${SWEEP.length + 2}" class="sub">Yellow = every high and mid spot it can reach is full (called the capacity wall). Last column: how fast it has to be to do that.</td></tr>`;
   // where does the high node start to pay? compare the best high-cone robot with the best robot without one
   const hasHigh = sw.filter((s) => s.arch.can.includes('score_high')), noHigh = sw.filter((s) => !s.arch.can.includes('score_high'));
   const bestOf = (list, i) => list.reduce((b, s) => (s.pts[i].total > b.pts[i].total ? s : b));
   let payLine = '';
   if (hasHigh.length && noHigh.length) {
     const pays = SWEEP.map((m, i) => bestOf(hasHigh, i).pts[i].total - bestOf(noHigh, i).pts[i].total);
-    const last = pays.reduce((k, d, i) => (d > 0 ? i : k), -1);
-    payLine = last < 0 ? 'A high-cone mechanism never beats the best robot without one at this tier.'
-      : last === SWEEP.length - 1 ? `A high-cone robot beats every robot without one across the whole sweep (by ${f1(pays[SWEEP.indexOf(1)])} pts at 1×).`
-      : `A high-cone mechanism starts to pay at ${fx(SWEEP[last])} the measured times or faster (by ${f1(pays[0])} pts at ${fx(SWEEP[0])}); slower than that a robot without one scores as much.`;
+    // from the fastest speed down: how far does a clear lead (3+ points) last? smaller gaps are a tie
+    const stop = pays.findIndex((d) => d < 3), last = stop < 0 ? SWEEP.length - 1 : stop - 1, lead = Math.round(pays[SWEEP.indexOf(1)]);
+    payLine = last < 0 ? 'Reaching the high row never clearly pays off at this tier: a simpler robot scores about the same.'
+      : last === SWEEP.length - 1 ? `Robots that reach the high row win at every speed we tried, by ${lead} points at normal speed.`
+      : SWEEP[last] < 1 ? 'Reaching the high row only clearly pays off if we are faster than normal for this tier. At normal speed, a simpler robot scores about the same.'
+      : `Reaching the high row is worth ${lead} more points at normal speed. If jobs take more than ${fx(SWEEP[last])} as long, a simpler robot does about as well.`;
   }
-  $('#sweepsub').textContent = payLine;
 
   // ---- A-D sheets
   const LEVELS = [['A', 0.8], ['B', 1], ['C', 1.5], ['D', 2]]; // same levels as Timeline
