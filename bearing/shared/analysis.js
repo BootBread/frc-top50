@@ -153,6 +153,33 @@ export function teleCycle(plan) {
   return s.length ? s.reduce((a, b) => a + b.dt, 0) / s.length : NaN;
 }
 
+// Where an average-pace plan's seconds go. Every step is rebuilt from the same costs the planner used;
+// what is left over (pauses between cycles, the auto wait at midfield, time after the last action) is waiting.
+export function timeSplit(game, lib, plan) {
+  const A = actionById(game), out = { drive: 0, pick: 0, place: 0, charge: 0, wait: 0 };
+  let pos = 'start';
+  for (const st of plan.steps) {
+    let used = 0;
+    for (const id of st.seq) {
+      const a = A[id], c = actionCost(lib, a, pos, plan.tier, plan.arch.id), work = c.time - c.travel;
+      out.drive += c.travel;
+      out[a.type === 'pickup' ? 'pick' : a.type === 'score' ? 'place' : id === 'mobility' ? 'drive' : 'charge'] += work;
+      used += c.time; pos = a.zone;
+    }
+    out.wait += st.dt - used;
+  }
+  out.wait += game.match.length - plan.steps.reduce((k, s) => k + s.dt, 0);
+  return out;
+}
+
+// how often a score from list a beats one from list b, over every pairing
+export function winShare(a, b) {
+  let w = 0, t = 0;
+  for (const x of a) for (const y of b) { if (x > y) w++; else if (x === y) t++; }
+  const n = a.length * b.length, avg = (v) => v.reduce((k, x) => k + x, 0) / v.length;
+  return { a: w / n, tie: t / n, b: 1 - (w + t) / n, avgA: avg(a), avgB: avg(b) };
+}
+
 // ---------- break-even prototype targets ----------
 // Cycle-level points per second, the same convention as the Cycles page:
 // teleop points, each cone carries its share of a link (5/3 × link credit).
@@ -184,7 +211,7 @@ export function breakEven(game, lib, tier, archId) {
         id: `high_vs_${A[vs].node}`, mech: `Elevator: high instead of ${A[vs].node === 'low' ? 'hybrid' : A[vs].node}`,
         target: `place high in ≤ ${fmt(maxAlign)} s`, limit: maxAlign, measured: h.a, unit: 's', met: metBy(h.a, maxAlign), n: h.n,
         alt: minP <= 1 ? `or keep ${fmt(h.a)} s and succeed ≥ ${Math.round(minP * 100)}%` : 'no success rate is enough at the measured time',
-        why: `${A[pickId].label.replace(/^Pick up a cone from the /, '').replace(/^Pick up (a |the )?/, '')} → high (${ptsOf('score_high')} pts) beats → ${A[vs].node === 'low' ? 'hybrid' : A[vs].node} (${fmt(ptsOf(vs))} pts${A[vs].link ? ' with link share' : ''}, ${fmt(other)} s cycle) only while the place takes ≤ ${fmt(maxAlign)} s a try at its ${Math.round(h.p * 100)}% success (up to 3 tries)`,
+        why: `${A[pickId].label.replace(/^Pick up a cone from the /, '').replace(/^Pick up (a |the )?/, '')} → high (${fmt(ptsOf('score_high'))} pts) beats → ${A[vs].node === 'low' ? 'hybrid' : A[vs].node} (${fmt(ptsOf(vs))} pts${A[vs].link ? ' with link share' : ''}, ${fmt(other)} s cycle) only while the place takes ≤ ${fmt(maxAlign)} s a try at its ${Math.round(h.p * 100)}% success (up to 3 tries)`,
       });
     }
   }
@@ -280,7 +307,7 @@ export function rpOdds(game, lib, robots, { n = 10000, seed = 7, dockedShare = 1
   const bots = robots.map((r) => {
     const arch = archById(game, r.arch);
     const al = alignFor(lib, 'balance', r.tier, r.arch);
-    return { ...r, name: arch.name, p: al?.success ?? 0, n: al?.attempts ?? 0, auto: arch.can.includes('balance_auto'), end: arch.can.includes('balance_end') };
+    return { ...r, name: arch.name, p: r.p ?? al?.success ?? 0, n: al?.attempts ?? 0, auto: !r.noAuto && arch.can.includes('balance_auto'), end: arch.can.includes('balance_end') };
   });
   const autoBot = bots.filter((b) => b.auto).sort((x, y) => y.p - x.p)[0] || null;
   const R = rng(seed);

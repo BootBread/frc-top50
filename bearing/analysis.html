@@ -27,6 +27,16 @@
   details.more { margin: 18px 0; } details.more summary { cursor: pointer; font-weight: 600; }
   @media (max-width: 700px) { .race .bot { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; } .race .track { grid-column: 1 / -1; grid-row: 2; height: 16px; } }
   @media (prefers-reduced-motion: reduce) { .race .fill { transition: none; } }
+  .try { border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 18px 14px; margin: 14px 0 20px; }
+  .try h4 { margin: 2px 0 6px; font-size: 17px; }
+  .try .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 8px 0; }
+  .try input[type=number] { width: 5.5em; }
+  .timebar { display: flex; height: 34px; border-radius: 6px; overflow: hidden; margin: 12px 0; gap: 2px; }
+  .sw { display: inline-block; width: 13px; height: 13px; border-radius: 3px; }
+  .chk { margin: 12px 0; } .chk .yes { color: var(--ok); font-weight: 650; } .chk .nope { color: var(--bad); font-weight: 650; }
+  .gauge { position: relative; height: 14px; background: color-mix(in srgb, var(--muted) 18%, transparent); border-radius: 4px; margin: 6px 0 4px; max-width: 620px; }
+  .gauge .fill { height: 100%; border-radius: 4px; } .gauge i { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--ink); }
+  .dots { display: inline-flex; gap: 6px; } .dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--accent); } .dots i.on { background: var(--accent); }
 </style>
 </head>
 <body>
@@ -46,11 +56,18 @@
 <div class="race" id="race"></div>
 <p class="bigline" id="sweepsub"></p>
 <p class="hint">Longer bar = more points in one match. “Normal” is the speed of the tier picked at the top of the page. Faster means faster driving, picking up <i>and</i> placing. Practice and a better mechanism both count.</p>
-<details class="more"><summary>Show every speed (chart and table)</summary>
+<details class="more" open><summary>Every speed (chart and table)</summary>
 <div id="sweep"></div>
 <p class="hint">Read the chart left to right: fast robots on the left, slow ones on the right. 0.5× means every job takes half the time (twice as fast). 2× means every job takes double the time. An open ring means the robot is so fast it has filled every high and mid spot it can reach, so going even faster earns much less. Hover a dot for details.</p>
 <div class="scroll"><table class="sheet" id="sweeptable"></table></div>
 </details>
+
+<h3 class="slide">Where Does the Match Go?</h3>
+<p class="slide-sub">One average match, split into what the robot is busy doing.</p>
+<p class="bigline" id="timeline1"></p>
+<div class="timebar" id="timebar"></div>
+<div class="scroll"><table class="sheet" id="timekey"></table></div>
+<p class="hint">Think about it: a mechanism that places twice as fast only shrinks the “placing” part. If driving is the biggest part, practice may be worth more than a new arm. <a href="targets.html">Targets</a> shows the points each fix is worth.</p>
 
 <h3 class="slide" id="abcdtitle">Example: One Robot at Four Competency Levels</h3>
 <p class="slide-sub">The same Cycles/Match sheet, repeated: only the speed changes.</p>
@@ -58,15 +75,37 @@
 
 <h3 class="slide">Breakdown – Break-Even Targets</h3>
 <p class="slide-sub" id="besub"></p>
+<div class="try"><h4>Are we fast enough?</h4>
+<p class="hint">Every fancy move costs seconds that could go to something simpler. The upright line is the limit: finish before it and the move is worth doing. “Filling every spot” is much harder than the others, and three robots share that job in a real match.</p>
+<div id="checks"></div></div>
+<div class="try"><h4>Try it: test your prototype</h4>
+<p>Built something? Time it with a stopwatch, count how many of 10 tries work, and see what it does to the score.</p>
+<div class="row"><label>Part <select id="tmech"></select></label><label>Seconds for one try <input type="number" id="tsec" min="0.1" max="120" step="0.1"></label>
+<label>Worked <select id="thit"><option value="0">0 of 10</option><option value="1">1 of 10</option><option value="2">2 of 10</option><option value="3">3 of 10</option><option value="4">4 of 10</option><option value="5">5 of 10</option><option value="6">6 of 10</option><option value="7">7 of 10</option><option value="8">8 of 10</option><option value="9">9 of 10</option><option value="10">10 of 10</option></select></label><button type="button" id="treset">Reset</button></div>
+<p class="hint" id="tnow"></p><div id="tout" aria-live="polite"></div></div>
+<h4>The full target table</h4>
 <div class="scroll"><table class="sheet" id="be"></table></div>
-<p class="hint">Targets compare points per second the way the Cycles page does: teleop points, a hybrid cone carries a third of a link (5/3 pts), failed places are retried (time ÷ success). These are the prototype targets: a mechanism that cannot reach its number is not worth its build time at this tier.</p>
+<p class="hint">Targets compare points per second the way the Cycles page does: teleop points, a hybrid cone carries a third of a link, discounted because not every link gets finished (5/3 × 85% ≈ 1.4 pts), failed places are retried (time ÷ success). These are the prototype targets: a mechanism that cannot reach its number is not worth its build time at this tier.</p>
 
 <h3 class="slide">Breakdown – Score Distribution</h3>
 <p class="slide-sub" id="histsub"></p>
+<div class="try"><h4>Try it: play some matches</h4>
+<p id="playtip"></p>
+<div class="row"><button type="button" id="play1">Play 1 match</button><button type="button" id="play25">Play 25 matches</button><button type="button" id="play0">Start over</button></div>
+<div id="playout" aria-live="polite"></div></div>
+<div class="try"><h4>Try it: robot face-off</h4>
+<p>Both robots play a match. Who scores more?</p>
+<div class="row"><select id="duela" aria-label="First robot"></select> vs <select id="duelb" aria-label="Second robot"></select></div>
+<div id="duelout" aria-live="polite"></div></div>
+<h4>Every robot's scores</h4>
 <div class="sheets narrow" id="hists"></div>
 
 <h3 class="slide">Breakdown – Ranking Point Odds</h3>
 <p class="slide-sub">Activation needs 26 charge station points from the alliance; sustainability needs 6 links, or 5 when both alliances earn the co-op bonus.</p>
+<div class="try"><h4>Can our alliance get the charge station point?</h4>
+<p class="hint">A ranking point moves a team up the standings even when it loses the match. Change the three robots below and watch this box.</p>
+<div id="rpdots" aria-live="polite"></div>
+<div class="scroll"><table class="sheet" id="rpways"></table></div><div class="scroll"><table class="sheet" id="rpideas"></table></div></div>
 <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
   <div>
     <div class="sheet-title">The alliance</div>
@@ -89,6 +128,7 @@
 <script type="module">
 import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
 import { timelineSheet } from './lib/sheets.js';
+import { drawTime, drawChecks, setupTester, setupPlay, drawRpHelp } from './lib/student.js';
 import { planMatch, monteCarlo, archById, MATCHES } from './shared/model.js';
 import { rng } from './shared/rng.js';
 import { sweep, SWEEP, teleCycle, breakEven, histogram, bars, lineChart, archColor, rpOdds, ACTIVATION, q } from './shared/analysis.js';
@@ -124,6 +164,10 @@ const fx = (m) => `${+m.toFixed(2)}×`;
 let drawRace = () => {};
 $('#speeds').innerHTML = SPEEDS.map(([label, , m]) => `<button type="button" data-m="${m}">${label}</button>`).join('');
 $('#speeds').onclick = (e) => { const b = e.target.closest('button'); if (b) { speedNow = +b.dataset.m; drawRace(); } };
+
+const picked = () => ({ arch: $('#arch').value, tier: $('#tier').value });
+let curSets = [];
+const tester = setupTester(game, lib, picked), playtime = setupPlay(game, () => curSets, picked);
 
 function render() {
   const tier = $('#tier').value, archId = $('#arch').value, A = archById(game, archId);
@@ -186,6 +230,8 @@ function render() {
       : `Reaching the high row is worth ${lead} more points at normal speed. If jobs take more than ${fx(SWEEP[last])} as long, a simpler robot does about as well.`;
   }
 
+  drawTime(game, lib, archId, tier);
+
   // ---- A-D sheets
   const LEVELS = [['A', 0.8], ['B', 1], ['C', 1.5], ['D', 2]]; // same levels as Timeline
   $('#abcdtitle').textContent = `Example: ${A.name} at Four Competency Levels`;
@@ -201,10 +247,14 @@ function render() {
     (be.length ? be.map((r) => `<tr><td class="nw"><b>${esc(r.mech)}</b></td><td class="nw">${esc(r.target)}</td><td class="nw">${f2(r.measured)} ${r.unit}${r.n ? ` <span class="sub">(${r.n})</span>` : ''}</td><td class="c ${r.met ? 'ok' : 'no'}">${r.met ? 'yes' : 'no'}</td><td>${esc(r.alt)}</td><td>${esc(r.why)}</td></tr>`).join('')
       : `<tr><td colspan="6" class="sub">No targets apply to this robot.</td></tr>`);
 
+  drawChecks(be);
+  tester();
+
   // ---- (c) histograms, same axes for all
   const sets = game.archetypes.map((a) => ({ a, s: mc(a.id, tier) }));
   const lo = Math.floor(Math.min(...sets.map((x) => x.s[0])) / 5) * 5, hi = Math.ceil((Math.max(...sets.map((x) => x.s.at(-1))) + 1) / 5) * 5;
   const binsOf = (s) => { const b = []; for (let x = lo; x < hi; x += 5) b.push({ x0: x, x1: x + 5, n: 0 }); for (const v of s) b[Math.min(b.length - 1, Math.floor((v - lo) / 5))].n++; return b; };
+  curSets = sets; playtime(lo, hi);
   const yMax = Math.max(...sets.map((x) => Math.max(...binsOf(x.s).map((b) => b.n))));
   $('#histsub').textContent = `${MATCHES} sampled matches per robot at ${tierTxt(tier)}: sampled times, real misses, and each match borrows one real run's form and idle share. Same axes on every chart.`;
   $('#hists').innerHTML = sets.map(({ a, s }) => `<div class="hist"><div class="sheet-title">${esc(a.name)}</div><div class="sub">median ${q(s, 0.5)} · 10th–90th ${q(s, 0.1)}–${q(s, 0.9)} · ${a.dof} DOF</div>${bars({ bins: binsOf(s), color: archColor(game, a.id), x0: lo, x1: hi, yMax, marks: [{ x: q(s, 0.5), label: 'median' }], label: `${a.name} score histogram` })}</div>`).join('');
@@ -227,6 +277,7 @@ function renderRP() {
   const dock = +$('#dock').value;
   setParams({ r1: `${robots[0].arch}:${robots[0].tier}`, r2: `${robots[1].arch}:${robots[1].tier}`, r3: `${robots[2].arch}:${robots[2].tier}`, dock });
   const r = rpOdds(game, lib, robots, { dockedShare: dock });
+  drawRpHelp(game, lib, robots, dock);
   $('#rpbots').innerHTML = `<caption>Charge station by robot</caption><tr><th></th><th>Robot</th><th>Tier</th><th>Engage success</th><th>Auto</th><th>Endgame</th></tr>` +
     r.bots.map((b, i) => `<tr><td>${i ? `Partner ${i}` : 'Us'}</td><td>${esc(b.name)}</td><td class="nw">${esc(tierTxt(b.tier))}</td><td class="c">${b.end || b.auto ? `${pct(b.p)} <span class="sub">(${b.n})</span>` : '–'}</td><td class="c">${r.autoBot === b ? 'engages' : b.auto ? 'mobility' : '–'}</td><td class="c">${b.end ? 'engages' : 'parks'}</td></tr>`).join('');
   $('#rp').innerHTML = `<caption>Ranking points</caption><tr><th>Ranking point</th><th>Needs</th><th>Odds</th><th>Why</th></tr>
