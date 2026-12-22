@@ -68,7 +68,7 @@
 <script type="module">
 import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
 import { timelineSheet } from './lib/sheets.js';
-import { planMatch, monteCarlo, archById } from './shared/model.js';
+import { planMatch, monteCarlo, archById, MATCHES } from './shared/model.js';
 import { rng } from './shared/rng.js';
 import { sweep, SWEEP, teleCycle, breakEven, histogram, bars, lineChart, archColor, rpOdds, q } from './shared/analysis.js';
 masthead('analysis.html'); footer();
@@ -94,7 +94,7 @@ $('#alliance').innerHTML = [1, 2, 3].map((i) => `<span class="who">${i === 1 ? '
 pick($('#dock'), param('dock', '1'), '1');
 
 const mcCache = new Map();
-const mc = (a, t) => { const k = `${a}|${t}`; if (!mcCache.has(k)) mcCache.set(k, monteCarlo(game, lib, a, t, (i) => rng(1000 + i), 200)); return mcCache.get(k); };
+const mc = (a, t) => { const k = `${a}|${t}`; if (!mcCache.has(k)) mcCache.set(k, monteCarlo(game, lib, a, t, (i) => rng(1000 + i), MATCHES)); return mcCache.get(k); };
 const fx = (m) => `${+m.toFixed(2)}×`;
 
 function render() {

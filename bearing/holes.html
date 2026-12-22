@@ -36,7 +36,7 @@
   <div><div class="sheet-title">Squad scores</div><div id="hist"></div></div>
 </div>
 
-<p class="hint" style="margin-top:24px"><b>What this sim leaves out:</b> collisions, fouls, pins, and squads that plan together (each robot plans greedily, but it sees the board as partners and opponents leave it). Six robots share one clock: the robot furthest behind always moves next, and a trip's pieces count when the trip is chosen, a few seconds early. Defense is modelled as the weakest robot giving up teleop scoring to make the other squad's drives 30% slower. The 15 floor bubbles and 5 wall panels are per squad; the human players never run out. Field positions are read off the CAD to about a foot. Read these as directions, not odds.</p>
+<p class="hint" style="margin-top:24px"><b>What this sim leaves out:</b> collisions, fouls, pins, and squads that plan together (each robot plans greedily, but it sees the board as partners and opponents leave it). Six robots share one clock: the robot furthest behind always moves next, and a trip's pieces count when the trip is chosen, a few seconds early. Defense is modelled as the weakest robot giving up teleop scoring to make the other squad's drives 30% slower (less near protected zones, and never in auto). The 15 floor bubbles and 5 wall panels are per squad; each squad's human players hold 7 more panels and 15 more bubbles, and scored pieces come back to them about 10 s later (our estimate). Field positions are measured from the CAD. Read these as directions, not odds.</p>
 </main>
 <script type="module">
 import { masthead, footer, loadAll, $, esc, f1, pct, param, setParams, busy } from './lib/ui.js';
@@ -69,7 +69,7 @@ function render() {
   const groups = [...new Set(H.rows.map((r) => r.f.group))];
   $('#places').innerHTML = groups.map((g) => {
     const rs = H.rows.filter((r) => r.f.group === g);
-    return `<div><table class="sheet"><caption>${esc(g)}</caption><tr><th>Stat</th><th class="v">Ahead wins</th><th class="v">Differs in</th></tr>${rs.map((r, i) => `<tr class="${i === 0 ? 'mark' : ''}"><td>${esc(r.f.label)}</td><td class="n">${pct(r.winPct)}</td><td class="n">${pct(r.decides)}</td></tr>`).join('')}</table></div>`;
+    return `<div><table class="sheet"><caption>${esc(g)}</caption><tr><th>Stat</th><th class="v">Ahead wins</th><th class="v">Differs in</th></tr>${rs.map((r, i) => `<tr class="${i === 0 ? 'mark' : ''}"><td>${esc(r.f.label)}</td><td class="n">${Number.isFinite(r.winPct) ? pct(r.winPct) : '–'}</td><td class="n">${pct(r.decides)}</td></tr>`).join('')}</table></div>`;
   }).join('');
 
   const groupName = { uptown: 'Uptown', downtown: 'Downtown', west: 'West foothills', east: 'East foothills' };
@@ -93,7 +93,7 @@ function render() {
     <li>Districts change hands: a squad knocks back ${f1(mean('flips'))} opponent districts a match on average, and ends with ${f1(mean('full'))} fully and ${f1(mean('partial'))} partly owned. ${r.flips.winPct < 0.5 ? `The squad ahead on knock-backs wins only ${pct(r.flips.winPct)}: knocking districts back is what a squad that's behind does, so it isn't a winning plan on its own.` : `The squad ahead on knock-backs wins ${pct(r.flips.winPct)}.`}</li>
     <li>The squad with the better weakest robot wins ${pct(r.worst.winPct)}: a third robot that can't score drags the whole squad down.</li>
     <li>Ranking points: the districts RP lands ${pct(RP.districts)} of the time and the tower RP ${pct(RP.tower)}.</li>
-    ${defense > 0 ? `<li>Defense: squads being defended averaged ${f1(hit)} pts against ${f1(free)} pts otherwise.</li>` : ''}
+    ${defense > 0 ? `<li>Defense: squads being defended averaged ${f1(hit)} pts against ${f1(free)} pts otherwise. ${hit > free ? 'Being defended looks good here because the other squad gave up a scoring robot to do it, so it takes back fewer districts.' : ''}</li>` : ''}
   </ul>`;
 }
 function go() { busy(render, 'Playing matches…'); }

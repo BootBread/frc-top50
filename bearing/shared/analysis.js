@@ -180,7 +180,7 @@ export function breakEven(game, lib, tier, archId) {
       id: up, mech: `${A[up].label} instead of ${A[down].label.toLowerCase()}`,
       target: `climb in ≤ ${fmt(maxAlign)} s`, limit: maxAlign, measured: cu.align, unit: 's', met: metBy(cu.align, maxAlign), n: cu.alignN,
       alt: minP <= 0 ? 'any success rate pays at the measured time' : minP <= 1 ? `or keep ${fmt(cu.align)} s and succeed ≥ ${Math.round(minP * 100)}%` : 'no success rate is enough at the measured time',
-      why: `worth ${fmt(gain)} pts more on average (${A[up].points.ok} × ${Math.round(cu.p * 100)}%); the best trip (${best.label}) earns ${fmt(best.pps)} pts/s, so the extra ${fmt(cu.time - cd.time)} s must stay under ${fmt(gain / best.pps)} s`,
+      why: `worth ${fmt(gain)} pts more on average (${A[up].points.ok} × ${Math.round(cu.p * 100)}%); the best trip (${best.label}) earns ${fmt(best.pps)} pts/s, ${cu.time <= cd.time ? 'and it takes no longer, so it always pays' : `so the extra ${fmt(cu.time - cd.time)} s must stay under ${fmt(gain / best.pps)} s`}`,
     });
   }
 

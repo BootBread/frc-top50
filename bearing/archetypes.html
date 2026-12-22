@@ -17,7 +17,7 @@
   .picker { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 8px 0 4px; font-size: 14px; }
   .picker fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px 8px; margin: 0; }
   .picker legend { color: var(--muted); font-size: 12.5px; padding: 0 4px; }
-  .picker label { margin-right: 12px; white-space: nowrap; }
+  .picker label { margin-right: 12px; }
   pre.json { font: 12px var(--mono); background: var(--surface); padding: 10px 12px; border-radius: var(--radius); overflow-x: auto; }
   table.sheet td.dim { color: var(--sheet-sub); }
   table.sheet tr.mark td.keep { background: var(--sheet-bg); color: var(--ink); font-weight: 400; }
@@ -35,7 +35,7 @@
 <div class="story" id="story"></div>
 
 <h3 class="slide">Breakdown – Every Archetype at Every Tier</h3>
-<p class="slide-sub">The score is the median of 150 sampled matches (each borrows one real run's form and idle time), with the 10th–90th range. “Plan” is the single match played at average pace: it runs higher, because slow matches lose more than fast ones gain.</p>
+<p class="slide-sub">The score is the median of 200 sampled matches (each borrows one real run's form and idle time), with the 10th–90th range. “Plan” is the single match played at average pace: it runs higher, because slow matches lose more than fast ones gain.</p>
 <div class="scroll"><table class="sheet" id="compare"></table></div>
 <h3 class="slide">How Sure Is This?</h3>
 <div class="scroll"><table class="sheet" id="worlds"></table></div><p class="hint" id="worldsnote"></p>
@@ -71,7 +71,7 @@
 <script type="module">
 import { masthead, footer, loadAll, loadWorlds, worldsHtml, worldsNote, $, esc, f1, param, setParams, busy } from './lib/ui.js';
 import { timelineSheet } from './lib/sheets.js';
-import { planMatch } from './shared/model.js';
+import { planMatch, MATCHES } from './shared/model.js';
 import { loadDrives, configs as driveConfigs, driveScale, reference as driveRef, label as driveLabel } from './shared/drive.js';
 import { compareAll, riskGrid, LEVELS, DRIVES, PARTS, buildArchetype, withArchetype, scatter, tierColor } from './shared/analysis.js';
 masthead('archetypes.html'); footer();
@@ -87,7 +87,7 @@ pick('#tier', param('tier', tiers[0].id), tiers[0].id);
 pick('#arch', param('arch', game.archetypes[0].id), game.archetypes[0].id);
 
 // ---- the one big table (computed once, it doesn't depend on the controls)
-const rows = compareAll(game, lib, 150);
+const rows = compareAll(game, lib, MATCHES);
 const bestAt = Object.fromEntries(tiers.map((t) => [t.id, Math.max(...rows.filter((r) => r.tier === t.id).map((r) => r.median))]));
 const endOf = (p) => { const s = p.steps.at(-1); return s && s.phase === 'endgame' ? s.label.replace(' in the tower zone', '') : '–'; };
 $('#compare').innerHTML = `<tr><th>Archetype</th><th>DOF</th><th>Mechanisms</th><th>Tier</th><th>Median pts</th><th>10th–90th</th><th>Plan <span class="sub">(avg pace)</span></th><th>Panels + bubbles</th><th>Full / partial</th><th>Endgame</th></tr>` +

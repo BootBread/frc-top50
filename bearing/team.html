@@ -52,6 +52,7 @@ const note = document.getElementById('datanote');
 if (note) note.innerHTML = `<b>Real robot</b> ${T.team} ${esc(T.name)} · match13 and match video`;
 
 const sig = (n) => (n - 1500) / 250;
+const ord = (p) => { const n = Math.round(p), d = n % 10; return n + (n % 100 > 10 && n % 100 < 14 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); };
 const sTxt = (z) => `${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(2)}σ`;
 const fmt = (x) => (Math.round(x * 10) / 10).toFixed(1);
 const S = T.seasons, last = S[S.length - 1];
@@ -75,11 +76,11 @@ $('#seasontbl').innerHTML = '<tr><th>Season</th><th class="n">σ</th><th>On the 
 
 const zs = S.map((s) => sig(s.normXp)), avg = zs.reduce((a, b) => a + b, 0) / zs.length, zl = zs[zs.length - 1];
 $('#goals').innerHTML = `<b>Where 9408 lands, and goals for next season</b><ul>
-<li>9408 has landed between +1σ and +2σ every season: <span class="ans">${zs.map(sTxt).join(' → ')}</span> (${S.map((s) => s.pct.toFixed(0) + 'th').join(', ')} percentile; ranked ${S.map((s) => s.rank).join(' → ')}). The average is ${sTxt(avg)}, and it has gone up every year.</li>
-<li><b>Floor:</b> stay at or above <b>+1.5σ</b> (93rd percentile). All three seasons were above it.</li>
+<li>9408 has landed between +1σ and +2σ every season: <span class="ans">${zs.map(sTxt).join(' → ')}</span> (${S.map((s) => ord(s.pct)).join(', ')} percentile; ranked ${S.map((s) => s.rank).join(' → ')}). The average is ${sTxt(avg)}, and it has gone up every year.</li>
+<li><b>Floor:</b> stay at or above <b>+1.5σ</b> (93rd percentile). ${zs.every((z) => z >= 1.5) ? 'Every season so far has met it.' : 'Not every season has met it.'}</li>
 <li><b>Target:</b> <b>+2σ</b> (normXp 2000, 97.7th percentile, about the top 85 teams). ${last.year} finished ${(2 - zl).toFixed(2)}σ short, ${Math.round((2 - zl) * 250)} normXp.</li>
 <li><b>Stretch:</b> <b>+2.5σ</b> (normXp 2125, 99.4th percentile, about the top 23 teams): ${(2.5 - zl).toFixed(2)}σ above ${last.year}.</li>
-<li><b>Hold the peak:</b> in ${last.year} the rating reached ${fmt(Math.max(...T.events2026.map((e) => e.end)))} xP after San Gabriel Valley, then fell to ${fmt(last.xp)} by the end. The season ended about 47 xP below that peak: holding the week-4 level through Championship is the clearest route to +2σ.</li>
+<li><b>Avoid the mid-season dip:</b> in ${last.year} the rating reached ${fmt(T.events2026[1].end)} xP after San Gabriel Valley, dropped to ${fmt(T.events2026[2].end)} at the state championship, then recovered to ${fmt(T.events2026[3].end)} at Newton. It ended ${fmt(T.events2026[1].end - T.events2026[3].end)} xP below that peak.</li>
 <li><b>Practice target from 2025 video:</b> the coral station pickup (2–3 s) and time at the reef (3–4 s) are both slower than the Mean tier. +1σ is about 1.1 s and 2.2 s.</li></ul>`;
 
 // ----- 2026 events

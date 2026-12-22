@@ -13,6 +13,7 @@ import { alignFor, travelFor } from './stats.js';
 export const actionById = (game) => Object.fromEntries(game.actions.map((a) => [a.id, a]));
 export const archById = (game, id) => game.archetypes.find((a) => a.id === id);
 export const classOf = (game, arch) => game.classes[arch.class];
+export const MATCHES = 200; // sampled matches behind every headline score, so all pages show the same number
 export const TRIES = 3; // a panel delivery or pickup is retried up to 3 times; a missed shot loses that bubble
 const ONE_TRY = new Set(['auto', 'endgame']);
 
@@ -228,9 +229,18 @@ export function* planner(game, lib, archId, tier, opts = {}) {
   // starts or ends in a protected zone, and not at all on the way to our tower in the last 20 s (G14).
   const safe = (z) => z === 'panel_slide' || z === 'bubble_chute' || game.districts.some((d) => d.id === z && d.group === 'east');
   const kD = (from, to) => { const k = opts.defended ?? 1; return k === 1 || t < AUTO || (to === 'tower' && t >= END - game.match.endgame) ? 1 : safe(from) || safe(to) ? 1 + (k - 1) / 2 : k; };
+  const costs = new Map(); // one match's action costs, by action, from, to and how much defense slows the drive
   const cost = (a, from, to) => {
+    const k = kD(from, to);
+    let byFrom = costs.get(a); if (!byFrom) costs.set(a, byFrom = new Map());
+    let byTo = byFrom.get(from); if (!byTo) byFrom.set(from, byTo = new Map());
+    const hit = byTo.get(to); if (hit && hit.k === k) return hit.c;
+    const c = freshCost(a, from, to, k); byTo.set(to, { k, c });
+    return c;
+  };
+  const freshCost = (a, from, to, k) => {
     const c = actionCost(lib, a, from, to, tier, archId);
-    const travel = c.travel * speed * kT * kD(from, to), align = c.align * speed * kA(a.timeClass);
+    const travel = c.travel * speed * kT * k, align = c.align * speed * kA(a.timeClass);
     const p = opts.success?.[a.timeClass] ?? c.p;
     const retry = !ONE_TRY.has(a.type) && a.id !== 'shoot_bubble' && p > 0, pDone = retry ? 1 - (1 - p) ** TRIES : p;
     return { ...c, travel, align, p, pDone, time: travel + (retry ? tryTime(align, p, lib.realign) : align) };

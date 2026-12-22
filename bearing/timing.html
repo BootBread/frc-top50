@@ -79,9 +79,9 @@ ${mm ? `<table class="t"><tr><th>Time class</th><th>Tier</th><th class="n">Sim</
 const sh = lib.align['shoot_bubble|+2σ'], sh7 = lib.align['shoot_bubble|mean'], v = lib.video['shoot_bubble|+2σ'];
 $('#story').innerHTML = `<ul>
 <li>A speech bubble shot takes <span class="ans">${f2(sh.median)} s</span> to aim and shoot at +2σ and ${f2(sh7.median)} s at the mean, and goes in ${pct(sh.success)} vs ${pct(sh7.success)} of the time.</li>
-${v ? `<li>Video spot checks say elite shots go in ${pct(v.success)} of the time, against ${pct(sh.success)} in the sim: the cartoon robot never jams.</li>` : ''}
+${v ? `<li>Video spot checks${data.meta?.fake ? ' (also made up for now)' : ''} say elite shots go in ${pct(v.success)} of the time, against ${pct(sh.success)} in the sim: a sim robot never jams.</li>` : ''}
 <li>Times are first attempts only; a retry in place takes about ${f2(lib.realign)}× a first attempt, learned from the runs. ${c.outliers.length ? `${c.outliers.length} jammed attempts are held back so they don't skew the medians.` : 'No attempt runs over 3× its median: faults show up as gaps between actions (idle time), not as slow attempts.'}</li>
-<li>These runs are fake: built from past FRC seasons (history) and calibrated to their cycle times until the team's 3D sim logs real ones.</li>
+<li>These runs are fake: built from past FRC seasons (history) and set so robots score as many pieces a match as real 2025 robots did, until the team's 3D sim logs real ones.</li>
 </ul>`;
 
 // ----- import

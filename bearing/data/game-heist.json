@@ -789,7 +789,7 @@
    "id": "commander_tall",
    "class": "commander",
    "name": "Commander, tall 3-panel hauler (parks)",
-   "notes": "Same hauler with a tall elevator instead of a climber: the only robot that reaches every mailbox, including the upper foothills (107 in). Parks at the end.",
+   "notes": "Same hauler with a tall elevator instead of a climber: the only robot that reaches every mailbox, including the upper foothills (110 in). Parks at the end.",
    "mechanisms": [
     "Swerve",
     "Panel gripper",

@@ -296,3 +296,16 @@ footer.quote .who { font-style: normal; font-family: var(--sans); font-size: .9e
   nav.top a, nav.top b, nav.top .soon { min-height: 44px; }
   nav.top .right { margin-left: 0; }
 }
+
+/* Phones: long highlights wrap, and a wide table scrolls inside itself instead of dragging the page sideways. */
+@media screen and (max-width: 700px) {
+  .ans { white-space: normal; }
+  main table { display: block; max-width: 100%; overflow-x: auto; }
+  main table table { display: table; }
+  main div, main section, main fieldset { min-width: 0; }
+  main select { max-width: 100%; }
+  main label { white-space: normal; }
+  main .two { grid-template-columns: minmax(0, 1fr) !important; }
+  main .alliance { grid-template-columns: minmax(0, 1fr) !important; }
+  main .alliance select { width: 100%; }
+}

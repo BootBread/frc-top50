@@ -10,9 +10,17 @@
 <body>
 <main>
 <h2>Sim day, in one place</h2>
-<p>BEARing turns runs from the 3D sim into the answers a team needs on kickoff weekend: which cycles are worth doing, which robot scores the most, and how fast each mechanism has to be. It follows a strategic design method (rules → robot actions → cycles → points per second → match plan), with the sim supplying the cycle times instead of old match video.</p>
+<p>BEARing turns runs from the 3D sim into the answers a team needs on kickoff weekend: which cycles are worth doing, which robot scores the most, and how fast each mechanism has to be. It follows a strategic design method (rules → robot actions → cycles → points per second → match plan), with the sim supplying the cycle times. Until the team's sim logs real runs, practice data built from past seasons stands in.</p>
 
 <div class="story" id="story"><p class="hint">Working it out…</p></div>
+
+<h3>New here? Start with this</h3>
+<ul>
+  <li><b>What it is:</b> a tool for deciding what robot to build. It plays the game on paper thousands of times and shows what scores.</li>
+  <li><b>The numbers are practice data.</b> They're built from past FRC seasons, not from our robot. Use them to compare ideas and to learn the method. Real sim runs will replace them.</li>
+  <li><b>Read in this order:</b> <a href="cycles.html">Cycles</a> (what is each trip worth?), <a href="timeline.html">Timeline</a> (what does a match look like?), <a href="archetypes.html">Archetypes</a> (which robot?), <a href="report.html">Report</a> (the short answer).</li>
+  <li><b>Words:</b> <b>median</b> = the middle result, half of matches score more. <b>DOF</b> = degrees of freedom, how many separate motions the robot has. <b>RP</b> = ranking point.</li>
+</ul>
 
 <h3>The sim day steps</h3>
 <table class="t">
@@ -22,8 +30,8 @@
   <tr><td>3</td><td>Grind sim matches; every action logged with timestamps</td><td><a href="timing.html">Timing</a></td><td id="s-runs">–</td></tr>
   <tr><td>4</td><td>Generate every scoring cycle and rank it by points per second</td><td><a href="cycles.html">Cycles</a></td><td id="s-cycles">–</td></tr>
   <tr><td>5</td><td>Plan a full match for each archetype at each tier</td><td><a href="timeline.html">Timeline</a></td><td id="s-plans">–</td></tr>
-  <tr><td>6</td><td>Compare archetypes, sweep competency, score spread, ranking points</td><td class="hint">Archetypes, Analysis</td><td>Next phases</td></tr>
-  <tr><td>7</td><td>Print the report for the day-2 meeting</td><td class="hint">Report</td><td>Phase 5</td></tr>
+  <tr><td>6</td><td>Compare archetypes, sweep competency, score spread, ranking points</td><td><a href="archetypes.html">Archetypes</a>, <a href="analysis.html">Analysis</a></td><td>Ready</td></tr>
+  <tr><td>7</td><td>Print the report for the day-2 meeting</td><td><a href="report.html">Report</a></td><td>Ready</td></tr>
 </table>
 
 <h3>Tiers</h3>
@@ -31,7 +39,7 @@
 </main>
 <script type="module">
 import { masthead, footer, loadAll, $, f1 } from './lib/ui.js';
-import { listCycles, planMatch, monteCarlo } from './shared/model.js';
+import { listCycles, planMatch, monteCarlo, MATCHES } from './shared/model.js';
 import { rng } from './shared/rng.js';
 masthead('index.html'); footer();
 const { game, data, lib } = await loadAll();
@@ -40,17 +48,17 @@ $('#s-actions').textContent = `${game.actions.length} actions`;
 $('#s-runs').textContent = `${sims.length} sim runs, ${data.actions.length.toLocaleString()} action rows`;
 const cyc = game.archetypes.flatMap((a) => listCycles(game, lib, '+2σ', a.id).map((c) => ({ ...c, arch: a })));
 $('#s-cycles').textContent = `${cyc.length} trips found`;
-const plans = game.archetypes.flatMap((a) => game.tiers.map((t) => ({ a, t, p: planMatch(game, lib, a.id, t.id), med: monteCarlo(game, lib, a.id, t.id, (i) => rng(1000 + i), 100)[50] })));
+const plans = game.archetypes.flatMap((a) => game.tiers.map((t) => ({ a, t, p: planMatch(game, lib, a.id, t.id), med: ['+2σ', 'mean'].includes(t.id) ? monteCarlo(game, lib, a.id, t.id, (i) => rng(1000 + i), MATCHES)[MATCHES / 2] : null })));
 $('#s-plans').textContent = `${plans.length} plans (${game.archetypes.length} archetypes × ${game.tiers.length} tiers)`;
 const best = (tier) => plans.filter((x) => x.t.id === tier).sort((x, y) => y.med - x.med || y.p.total - x.p.total)[0];
 const b254 = best('+2σ'), b702 = best('mean');
 const top = (piece) => cyc.filter((c) => c.kind === 'cycle' && c.pickup.piece === piece).sort((x, y) => y.pps - x.pps)[0];
 const tb = top('bubble'), tp = top('panel');
 $('#story').innerHTML = `<ul>
-<li>Best robot at +2σ on its own: <span class="ans">${b254.a.name}, median ${Math.round(b254.med)} pts</span>. At the mean: ${b702.a.name}, median ${Math.round(b702.med)} pts <span class="sub">(100 sampled matches each, empty field: no opponents)</span>.</li>
+<li>Best robot at +2σ on its own: <span class="ans">${b254.a.name}, median ${Math.round(b254.med)} pts</span>. At the mean: ${b702.a.name}, median ${Math.round(b702.med)} pts <span class="sub">(${MATCHES} sampled matches each, empty field: no opponents)</span>.</li>
 <li>Best panel trip at +2σ: <b>${tp.label}</b> (${tp.arch.name}), ${f1(tp.time)} s for ${f1(tp.points)} pts of ownership. Best bubble trip: <b>${tb.label}</b> (${tb.arch.name}), ${f1(tb.time)} s for ${f1(tb.points)} pts.</li>
 <li>Ownership is the game: two panels turn a neutral district into a 25-point full district, and bubbles alone stop at partial (10 pts). An opponent's panel knocks a district back by 4, so in a real match districts change hands: see <a href="holes.html">Holes</a> for the 3v3 sim.</li>
-<li>The best +2σ robot fully owns ${b254.p.owned.full} and partly owns ${b254.p.owned.partial} of 20 districts on an empty field, and ends with ${(b254.p.endAction || 'nothing').replace('_', ' ')}.</li>
+<li>The best +2σ robot fully owns ${b254.p.owned.full} and partly owns ${b254.p.owned.partial} of 20 districts on an empty field, and ends with ${b254.p.endAction ? `a ${game.actions.find((a) => a.id === b254.p.endAction).label.toLowerCase()}` : 'no endgame'}.</li>
 </ul>`;
 </script>
 </body>

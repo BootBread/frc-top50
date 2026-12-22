@@ -83,7 +83,7 @@
 </main>
 <script type="module">
 import { masthead, footer, loadAll, loadWorlds, worldsHtml, worldsNote, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
-import { planMatch, monteCarlo, archById } from './shared/model.js';
+import { planMatch, monteCarlo, archById, MATCHES } from './shared/model.js';
 import { alignFor, badge } from './shared/stats.js';
 import { rng } from './shared/rng.js';
 import { breakEven, rpOdds, riskGrid, runsUsed, LEVELS, q } from './shared/analysis.js';
@@ -100,7 +100,7 @@ pick($('#tier'), param('tier', tiers[0].id), tiers[0].id);
 pick($('#arch'), param('arch', game.archetypes[0].id), game.archetypes[0].id);
 $('#print').onclick = () => window.print();
 
-const MC_N = 200, CLOSE = 0.10; // recommend the simplest robot within 10% of the best median
+const MC_N = MATCHES, CLOSE = 0.10; // recommend the simplest robot within 10% of the best median
 const mcCache = new Map();
 const mc = (a, t) => { const k = `${a}|${t}`; if (!mcCache.has(k)) mcCache.set(k, monteCarlo(game, lib, a, t, (i) => rng(1000 + i), MC_N)); return mcCache.get(k); };
 const midTier = tiers[Math.floor(tiers.length / 2)].id;
@@ -160,7 +160,7 @@ function render() {
   const thin = [...used].map((tc) => ({ tc, al: alignFor(lib, tc, tier, archId) })).filter((x) => x.al && badge(x.al.attempts) === 'guess' && x.tc !== 'drive');
   if (thin.length) items.push(`<li><b>Thin data</b>: ${thin.map((x) => `${esc(game.timeClasses[x.tc].label.toLowerCase())} (${x.al.attempts} attempts)`).join(', ')} at this tier: under 10 attempts is a guess.</li>`);
   const mism = lib.checks.mismatches.filter((m) => m.key.endsWith(`|${tier}`) && used.has(m.key.split('|')[0]));
-  for (const m of mism) items.push(`<li><b>Sim vs video</b>: ${esc(game.timeClasses[m.key.split('|')[0]].label.toLowerCase())} success ${pct(m.sim.success)} in the sim vs ${pct(m.video.success)} on video, median ${f2(m.sim.median)} s vs ${f2(m.video.median)} s. The plan uses the sim number.</li>`);
+  for (const m of mism) items.push(`<li><b>Sim vs video</b>${data.meta?.fake ? ' (practice data)' : ''}: ${esc(game.timeClasses[m.key.split('|')[0]].label.toLowerCase())} success ${pct(m.sim.success)} in the sim vs ${pct(m.video.success)} on video, median ${f2(m.sim.median)} s vs ${f2(m.video.median)} s. The plan uses the sim number.</li>`);
   const missed = be.filter((r) => !r.met);
   if (missed.length) items.push(`<li><b>Targets not met at this tier</b>: ${missed.map((r) => esc(r.mech)).join(', ')}.</li>`);
   $('#risks').innerHTML = items.length ? items.join('') : '<li>Nothing in the top-right of the risk grid and no thin data for this robot at this tier.</li>';

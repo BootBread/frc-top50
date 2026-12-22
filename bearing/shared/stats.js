@@ -189,7 +189,16 @@ const lean = (lib, timeClass, tier, x) => {
   return { ...x, rawSuccess: x.success, success: (x.okN + 4 * pool) / (x.attempts + 4) };
 };
 
-export function alignFor(lib, timeClass, tier, arch) {
+// The planner asks for the same few numbers millions of times. A library never changes once built, so remember the answers.
+const memo = new WeakMap();
+const remember = (lib, key, make) => {
+  let m = memo.get(lib); if (!m) memo.set(lib, m = new Map());
+  let x = m.get(key); if (x === undefined) m.set(key, x = make());
+  return x;
+};
+
+export const alignFor = (lib, timeClass, tier, arch) => remember(lib, `a|${timeClass}|${tier}|${arch ?? ''}`, () => findAlign(lib, timeClass, tier, arch));
+function findAlign(lib, timeClass, tier, arch) {
   const own = arch && lib.align[`${timeClass}|${tier}|${arch}`];
   if (own && own.attempts >= ARCH_MIN) return { ...lean(lib, timeClass, tier, own), scope: 'archetype' };
   const all = lib.align[`${timeClass}|${tier}`];
@@ -197,7 +206,8 @@ export function alignFor(lib, timeClass, tier, arch) {
 }
 
 // Median travel seconds between two zones at a tier.
-export function travelFor(lib, a, b, tier) {
+export const travelFor = (lib, a, b, tier) => remember(lib, `t|${a}|${b}|${tier}`, () => findTravel(lib, a, b, tier));
+function findTravel(lib, a, b, tier) {
   if (a === b) return { median: 0, n: 0, scope: 'same' };
   const s = lib.travel[`${pairKey(a, b)}|${tier}`];
   if (s && s.n >= 3) return { ...s, scope: 'runs' };
