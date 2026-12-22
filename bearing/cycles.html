@@ -25,7 +25,7 @@
 
 <h3 class="slide">Breakdown – Identifying All Scoring Cycles</h3>
 <p class="slide-sub">A robot Scoring Cycle is any series of Actions that results in a change of match points.</p>
-<div class="sheet-title">Scoring Cycle List <small>(points / cycle)</small></div>
+<div class="sheet-title">Scoring Cycle List <small>(what each piece does)</small></div>
 <div class="scroll"><table class="sheet" id="cyclelist"></table></div>
 <div id="count" style="margin-top:18px"></div>
 
@@ -60,12 +60,14 @@ $('#arch').innerHTML = `<option value="">Any robot (every action)</option>` + ga
 $('#tier').innerHTML = game.tiers.map((t) => `<option value="${t.id}">${t.label} (${t.desc})</option>`).join('');
 $('#arch').value = param('arch', ''); $('#tier').value = param('tier', game.tiers[0].id); if (!$('#tier').value) $('#tier').value = game.tiers[0].id;
 
+const cls = (a) => game.classes[a.class];
+const holdText = (c) => [c.hold.panel && `${c.hold.panel} panel${c.hold.panel > 1 ? 's' : ''}`, c.hold.bubble && `${c.hold.bubble} bubbles`].filter(Boolean).join(' + ') + (c.holdOnly ? ` (or ${c.holdOnly.panel} panels / ${c.holdOnly.bubble} bubbles alone)` : '');
 function render() {
   const archId = $('#arch').value || null, tier = $('#tier').value;
   setParams({ arch: $('#arch').value, tier });
-  const can = archId ? new Set(archById(game, archId).can) : null;
+  const arch = archId ? archById(game, archId) : null;
+  const can = arch ? new Set(arch.can) : null;
   const ok = (a) => !can || can.has(a.id);
-  const hold = archId ? (archById(game, archId).hold ?? 1) : 1;
   const strike = (a, text) => ok(a) ? esc(text) : `<s class="sub">${esc(text)}</s>`;
 
   // ---- robot action list, one column per group
@@ -76,56 +78,54 @@ function render() {
   for (let i = 0; i < depth; i++) h += `<tr>${cols.map((c) => `<td>${c[i] ? strike(c[i], c[i].label) : ''}</td>`).join('')}</tr>`;
   $('#actions').innerHTML = h;
 
-  // ---- scoring cycle list: starting location -> drive -> ending position -> drive
-  const pickups = game.actions.filter((a) => a.type === 'pickup');
-  const scores = game.actions.filter((a) => a.type === 'score');
-  const n = Math.max(pickups.length, scores.length);
-  let c = `<tr><th></th><th>Cone Starting Location</th><th></th><th></th><th>Cone Ending Position</th><th></th></tr>`;
+  // ---- scoring cycle list: where a piece starts -> drive -> what it does to a district
+  const P = game.pieces, O = game.ownership;
+  const startRows = game.actions.filter((a) => a.type === 'pickup').map((a) => [a, `${game.zones[a.zone].label}: ${P[a.piece].label.toLowerCase()}${a.capacity ? ` (${a.capacity} on the field)` : ' (human player keeps feeding)'}`]);
+  const endRows = [
+    [A.shoot_bubble, `Bubble into a neutral district: ${P.bubble.points.neutral.teleop} pt (${P.bubble.points.neutral.auto} auto), ownership +1`],
+    [A.shoot_bubble, `Bubble into our owned district: ${P.bubble.points.owned.teleop} pts (${P.bubble.points.owned.auto} auto), no change`],
+    [A.shoot_bubble, `Bubble into an opponent district: 0 pts, their ownership −1`],
+    [A.deliver_slot, `Panel into a neutral or our partial district: ownership +2`],
+    [A.deliver_slot, `Panel into an opponent district: their ownership −4`],
+  ];
+  const n = Math.max(startRows.length, endRows.length);
+  let c = `<tr><th>Piece Starting Location</th><th></th><th>What it does</th><th></th></tr>`;
   for (let i = 0; i < n; i++) {
-    const p = pickups[i], s = scores[i];
-    c += `<tr>
-      <td class="n">${p ? (p.capacity ?? '∞') : ''}</td><td>${p ? strike(p, game.zones[p.zone].label + (p.push ? ' (tipped: push only, into a hybrid bay)' : '')) : ''}</td>
-      ${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive to Scoring Location -&gt;</td>` : ''}
-      <td class="n">${s ? `${s.points.teleop}${s.link ? '+' : ''}` : ''}</td><td>${s ? strike(s, `${s.node === 'low' ? 'Hybrid' : s.node[0].toUpperCase() + s.node.slice(1)} node (${s.capacity})`) : ''}</td>
-      ${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive to Pickup Location -&gt;</td>` : ''}</tr>`;
+    const p = startRows[i], e = endRows[i];
+    c += `<tr><td>${p ? strike(p[0], p[1]) : ''}</td>${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive to a launch zone or mailbox -&gt;</td>` : ''}<td>${e ? (can && !(can.has('shoot_bubble') && e[0].id === 'shoot_bubble') && !(e[0].id === 'deliver_slot' && (can.has('deliver_slot') || can.has('deliver_top'))) ? `<s class="sub">${esc(e[1])}</s>` : esc(e[1])) : ''}</td>${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive back to a pickup -&gt;</td>` : ''}</tr>`;
   }
-  $('#cyclelist').innerHTML = c + `<tr><td colspan="6" class="sub">Left numbers: cones available there (∞ = the human player keeps feeding). Right numbers: teleop points per cone (auto: 6 / 4 / 3). One cone per node, so no supercharging. + = cones also make links: every 3 side by side in any row adds 5. Crossed out = this robot can't.${hold > 1 ? ` This robot holds ${hold} cones, so one cycle is ${hold} pickups and ${hold} places.` : ''}</td></tr>`;
+  $('#cyclelist').innerHTML = c + `<tr><td colspan="4" class="sub">Ownership 2-3 = partly owned, ${O.points.partial} pts while it lasts; 4 = fully owned, ${O.points.full} pts (replaces the ${O.points.partial}); +${O.autoFullBonus} once if a district reaches full in auto. Points first, then the ownership change. Bubbles are shot from a launch zone only; panels are never launched. Crossed out = this robot can't.${arch ? ` ${arch.name} is a ${cls(arch).label}: holds ${holdText(cls(arch))}.` : ''}</td></tr>`;
 
   // ---- action count
-  const reach = scores.filter((a) => ok(a) && a.capacity);
-  const nodes = reach.reduce((s, a) => s + a.capacity, 0);
-  // sim rules: links in every row, 3 per 9-node row
-  const maxLinks = reach.filter((a) => a.link).reduce((k, a) => k + Math.floor(a.capacity / game.links.size), 0);
-  const reachHigh = ok(A.score_high) ? A.score_high.capacity : 0;
-  const cones = (n) => { const cyc = Math.ceil(n / hold); return [`${cyc} – cycles total${hold > 1 ? ` (${hold} cones a trip)` : ''}`, `${cyc * 2 + n * 2} – actions total`, `${n} – pick up a cone`, `${n} – place a cone`]; };
+  const lines = (pieces, kind) => [`${pieces} – ${kind}`, `${pieces * 2} – actions (pick up + score each)`];
+  const hold = arch ? cls(arch) : game.classes.commander;
+  const panelTrips = (k) => Math.ceil(k / Math.max(1, hold.holdOnly?.panel ?? hold.hold.panel));
   $('#count').innerHTML = `<div class="sheets narrow">` + [
-    actionCount('Action Count: fill the high row', reachHigh ? cones(reachHigh) : ['This robot can not reach the high row']),
-    actionCount('Action Count: fill every cone node it can reach', cones(nodes)),
-    actionCount('Action Count: sustainability RP (5 links)', [`${5 * game.links.size} – cones in finished links needed`, `${maxLinks} – most links in the rows this robot reaches`, `<b>${maxLinks >= 5 ? 'Reachable' : 'Needs partners in other rows'}</b> (the sim itself awards no ranking points)`]),
-    actionCount('Action Count: activation RP (26 charge pts)', [`${(ok(A.balance_auto) ? 12 : 0) + (ok(A.balance_end) ? 10 : 0)} – most one robot can add (12 auto + 10 endgame)`, `2 – actions (dock + engage, twice)`, `<b>Takes partners</b>: e.g. auto engage + 2 endgame engages = 32`]),
+    actionCount('Action Count: fully own one neutral district', !can || can.has('deliver_slot') || can.has('deliver_top') ? [...lines(2, 'story panels'), `${panelTrips(2)} – trip${panelTrips(2) > 1 ? 's' : ''} for this robot`] : ['Bubbles alone stop at partial (2 bubbles): this robot needs a panel partner']),
+    actionCount('Action Count: partly own one neutral district', [...lines(2, 'speech bubbles, or 1 story panel')]),
+    actionCount(`Action Count: districts RP (${game.rp.districts.partial} partial or ${game.rp.districts.full} full)`, [`${game.rp.districts.partial * 2} – bubbles (or ${game.rp.districts.partial} panels) for 8 partial`, `${game.rp.districts.full * 2} – panels for 5 full`, '<b>Takes the squad</b>, and opponents knock districts back']),
+    actionCount(`Action Count: tower RP (${game.rp.tower.points} tower pts)`, [`50 + 5 + 5 = 60 – one high climb and two parks`, `20 + 20 + 20 = 60 – three low climbs`, '<b>Takes the squad</b>: every robot counts']),
   ].join('') + `</div>`;
 
-  // ---- points per second, all tiers
-  const by = Object.fromEntries(tiers.map((t) => [t, Object.fromEntries(listCycles(game, lib, t, archId).map((x) => [x.id, x]))]));
-  // rows grouped by game period, best first within each period
+  // ---- points per second, all tiers (any robot: every archetype's trips, labelled)
+  const archs = arch ? [arch] : game.archetypes;
+  const by = Object.fromEntries(tiers.map((t) => [t, Object.fromEntries(archs.flatMap((a) => listCycles(game, lib, t, a.id).map((x) => [`${a.id}|${x.id}`, { ...x, label: arch ? x.label : `${x.label} · ${a.name.split(',')[0]}`, archId: a.id }])))]));
   const PERIODS = [['auto', 'Auto'], ['teleop', 'Teleop'], ['endgame', 'Endgame']];
   const top = tiers[0];
-  const periods = PERIODS.map(([ph, name]) => [ph, name, Object.values(by[top]).filter((x) => x.phase === ph).sort((p, q) => q.pps - p.pps)]).filter(([, , g]) => g.length);
-  const rows = Object.values(by[top]).sort((p, q) => q.pps - p.pps);
-  // repeatable = an endless pickup (not the 4 staged cones) into a node
-  const rep = (x) => x.kind === 'cycle' && !x.pickup.capacity;
+  const dedupe = (list) => arch ? list : list.filter((x, i) => list.findIndex((y) => y.id === x.id && y.phase !== 'teleop') === i || x.phase === 'teleop');
+  const periods = PERIODS.map(([ph, name]) => [ph, name, dedupe(Object.entries(by[top]).filter(([, x]) => x.phase === ph).sort(([, p], [, q]) => q.pps - p.pps)).map(([k, x]) => ({ ...x, key: k }))]).filter(([, , g]) => g.length);
+  const rep = (x) => x.kind === 'cycle';
   const bestPps = Object.fromEntries(tiers.map((t) => [t, Math.max(...Object.values(by[t]).filter(rep).map((x) => x.pps))]));
-  // conditional formatting: pts/sec shaded within its period and tier column; points as a data bar
   const range = {};
-  for (const [ph, , g] of periods) for (const t of tiers) { const v = g.map((x) => by[t][x.id].pps); range[ph + t] = [Math.min(...v), Math.max(...v)]; }
+  for (const [ph, , g] of periods) for (const t of tiers) { const v = g.map((x) => by[t][x.key].pps); range[ph + t] = [Math.min(...v), Math.max(...v)]; }
   const maxPts = Math.max(...Object.values(by[top]).map((x) => x.points));
   const shade = (v, [lo, hi]) => { const k = hi > lo ? (v - lo) / (hi - lo) : 1; return `background:color-mix(in srgb, var(--accent) ${Math.round(6 + 44 * k)}%, transparent)`; };
   const bar = (v) => `background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) ${Math.round(100 * v / maxPts)}%, transparent 0)`;
   const head = `<tr><th rowspan="2" colspan="2">Points / Sec Evaluations</th><th rowspan="2" class="v">Points</th>${tiers.map((t) => `<th colspan="2" class="c" style="text-align:center">${t}</th>`).join('')}</tr><tr>${tiers.map(() => `<th class="v">Time</th><th class="v">Pts/sec</th>`).join('')}</tr>`;
-  $('#pps').innerHTML = head + periods.map(([ph, name, g]) => g.map((x, i) => `<tr class="click ${ph === 'auto' ? 'auto' : ph === 'endgame' ? 'grey' : ''}" data-id="${x.id}" data-ph="${ph}">` +
+  $('#pps').innerHTML = head + periods.map(([ph, name, g]) => g.map((x, i) => `<tr class="click ${ph === 'auto' ? 'auto' : ph === 'endgame' ? 'grey' : ''}" data-id="${x.key}" data-ph="${ph}">` +
     (i === 0 ? `<th rowspan="${g.length}" class="period" data-ph="${ph}" style="writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-weight:600;letter-spacing:.06em;padding:6px 4px;white-space:nowrap">${name}</th>` : '') +
     `<td>${esc(x.label)}</td><td class="n" title="${esc(x.pointsNote)}" style="${bar(x.points)}">${f1(x.points)}</td>` +
-    tiers.map((t) => { const c = by[t][x.id], best = c.pps === bestPps[t] && rep(x);
+    tiers.map((t) => { const c = by[t][x.key], best = c.pps === bestPps[t] && rep(x);
       return `<td class="n sub-n">${f1(c.time)}</td><td class="n" style="${shade(c.pps, range[ph + t])}${best ? ';box-shadow:inset 0 0 0 2px var(--accent);font-weight:700' : ''}">${f2(c.pps)}</td>`; }).join('') + `</tr>`).join('')).join('');
   $('#pps').onclick = (e) => {
     const tr = e.target.closest('tr.click'); if (!tr) return;
@@ -134,53 +134,52 @@ function render() {
     if (next?.classList.contains('detail')) { next.remove(); cell.rowSpan--; return; }
     cell.rowSpan++;
     const x = by[tier][tr.dataset.id];
-    const parts = x.steps.map((st) => `<tr><td>${esc(st.label)}</td><td class="n">${st.part === 'travel' ? `${f2(st.travel)} s` : `${f2(st.align * st.pDone / st.p)} s`}</td><td class="sub">${st.part === 'travel' ? (st.travelScope === 'runs' ? `${st.travelN} sim trips` : 'estimated') : `${f2(st.align)} s a try, ${pct(st.p)} success, up to 3 tries · ${st.alignN} sim attempts`}</td></tr>`).join('');
-    tr.insertAdjacentHTML('afterend', `<tr class="detail" data-ph="${tr.dataset.ph}"><td colspan="${2 + tiers.length * 2}"><table class="sheet"><caption>${esc(x.label)} at ${tier} level</caption>${parts}<tr class="total"><td>Cycle time</td><td class="n">${f1(x.time)} s</td><td></td></tr></table><span class="hint">A missed cone gets up to 3 tries, then is dropped; pts/s counts the chance it lands. Points: ${esc(x.pointsNote)}.</span></td></tr>`);
+    const parts = x.steps.map((st) => `<tr><td>${esc(st.label)}</td><td class="n">${f2(st.part === 'travel' ? st.travel : (st.time ?? st.align))} s</td><td class="sub">${st.part === 'travel' ? (st.travelScope === 'runs' ? `${st.travelN} sim trips` : 'from distance and measured speed') : st.p != null ? `${f2(st.align / (x.cones || 1))} s a try, ${pct(st.p)} success · ${st.alignN} sim attempts` : 'placing and shooting, all pieces'}</td></tr>`).join('');
+    tr.insertAdjacentHTML('afterend', `<tr class="detail" data-ph="${tr.dataset.ph}"><td colspan="${2 + tiers.length * 2}"><table class="sheet"><caption>${esc(x.label)} at ${tier} level</caption>${parts}<tr class="total"><td>Trip time</td><td class="n">${f1(x.time)} s</td><td></td></tr></table><span class="hint">Pickups and panel deliveries get up to 3 tries; a missed shot loses that bubble. Points: ${esc(x.pointsNote)}.</span></td></tr>`);
   };
 
   // ---- sim reference material
   const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d' && !r.practice && (!archId || r.archetype === archId) && r.tier === tier).length;
-  const al = (tc) => actionCost(lib, { zone: 'grid', timeClass: tc, type: 'score' }, 'grid', tier, archId);
-  const tr = (a, b) => actionCost(lib, { zone: b, timeClass: 'park', type: 'endgame' }, a, tier, archId).travel;
+  const al = (tc) => actionCost(lib, { zone: 'launch_mid', timeClass: tc, type: 'score' }, 'launch_mid', 'launch_mid', tier, archId);
+  const tr = (a, b) => actionCost(lib, { zone: b, timeClass: 'park', type: 'endgame' }, a, b, tier, archId).travel;
   $('#ref').innerHTML = [
     [`Sim runs (${tier}${archId ? ', this robot' : ''})`, sims, 'runs'],
-    ['Place cone high', f2(al('place_high').align), 'sec'],
-    ['High cone success', pct(al('place_high').p), ''],
-    ['Place cone mid', f2(al('place_mid').align), 'sec'],
-    ['Place cone hybrid', f2(al('place_low').align), 'sec'],
-    ['Shelf intake', f2(al('intake_shelf').align), 'sec'],
-    ['Grid ↔ double substation', f2(tr('grid', 'dbl_sub')), 'sec'],
-    ['Grid ↔ staged cones', f2(tr('grid', 'staged')), 'sec'],
-    ['Dock and engage', f2(al('balance').align), 'sec'],
-    ['Engage success', pct(al('balance').p), ''],
+    ['Shoot a bubble', f2(al('shoot_bubble').align), 'sec'],
+    ['Shot success', pct(al('shoot_bubble').p), ''],
+    ['Bubble off the floor', f2(al('intake_bubble_floor').align), 'sec'],
+    ['Bubble from the human player', f2(al('intake_bubble_hp').align), 'sec'],
+    ['Panel from the human player', f2(al('intake_panel_hp').align), 'sec'],
+    ['Panel into a slot mailbox', f2(al('deliver_slot').align), 'sec'],
+    ['Human player ↔ launch zone', f2(tr('collector', 'launch_mid')), 'sec'],
+    ['Launch zone → tower', f2(tr('launch_mid', 'tower')), 'sec'],
+    ['Medium climb', f2(al('climb_mid').align), 'sec'],
+    ['Medium climb success', pct(al('climb_mid').p), ''],
   ].map(([k, v, u]) => `<tr><td>${k}</td><td class="n">${v}</td><td>${u}</td></tr>`).join('');
 
   // ---- the same points/sec sheet for each scoring type
-  const fastest = (scoreId, t) => Math.min(...Object.values(by[t]).filter((x) => x.kind === 'cycle' && x.score.id === scoreId).map((x) => x.time / (x.cones || 1))); // seconds per cone
   const meas = (fn) => Object.fromEntries(tiers.map((t) => [t, fn(t)]).filter(([, v]) => Number.isFinite(v)));
-  const L = game.links;
-  // chance the fastest measured cycle into this node lands (pickup and place), so measured rows match the main table
-  const landed = (scoreId, t) => { const c = Object.values(by[t]).filter((x) => x.kind === 'cycle' && x.score.id === scoreId).sort((a, b) => a.time - b.time)[0]; return c ? c.steps[1].pDone * c.steps[3].pDone : NaN; };
+  const perPiece = (piece, t) => Math.min(...Object.values(by[t]).filter((x) => x.kind === 'cycle' && x.pickup.piece === piece).map((x) => x.time / (x.cones || 1)));
   const sheetsOut = [];
-  const coneTimes = [8, 10, 12, 14, 16, 18, 20];
-  for (const [id, name] of [['score_high', 'Scoring cone high'], ['score_mid', 'Scoring cone mid'], ['score_low', 'Scoring cone hybrid']]) {
-    if (!ok(A[id])) continue;
-    const pts = A[id].points.teleop + (A[id].link ? (L.points / L.size) * (L.credit ?? 1) : 0);
-    sheetsOut.push(ppsSheet(`${name.replace('Scoring ', '')} <span class="sub">(${A[id].points.teleop}${A[id].link ? ` + ${L.points}/${L.size} link × ${Math.round((L.credit ?? 1) * 100)}%` : ''} pts, teleop)</span>`, ladderRows(name, +pts.toFixed(2), coneTimes, meas((t) => fastest(id, t)), meas((t) => landed(id, t)))));
+  const pieceTimes = [3, 4, 6, 8, 10, 12, 15];
+  if (ok(A.shoot_bubble)) {
+    sheetsOut.push(ppsSheet(`Bubble into a neutral district <span class="sub">(1 pt + half of a partial's 10: 6 pts a bubble, teleop)</span>`, ladderRows('Bubble, neutral', 6, pieceTimes, meas((t) => perPiece('bubble', t)))));
+    sheetsOut.push(ppsSheet(`Bubble into our owned district <span class="sub">(3 pts, teleop)</span>`, ladderRows('Bubble, owned', 3, pieceTimes, meas((t) => perPiece('bubble', t)))));
   }
-  for (const [id, name, times] of [['balance_auto', 'Engaging in auto', [2, 3, 5, 8, 10]], ['balance_end', 'Engaging at the end', [2, 3, 5, 8, 10]], ['mobility', 'Leaving the community', [1, 2, 3, 5]]]) {
+  if (ok(A.deliver_slot) || ok(A.deliver_top)) sheetsOut.push(ppsSheet(`Panel into a neutral district <span class="sub">(half of a full district's 25: 12.5 pts a panel)</span>`, ladderRows('Panel, neutral', 12.5, [6, 8, 10, 12, 15, 20, 25], meas((t) => perPiece('panel', t)))));
+  for (const id of ['climb_high', 'climb_mid', 'climb_low', 'park']) {
     if (!ok(A[id])) continue;
-    const pts = typeof A[id].points === 'number' ? A[id].points : A[id].points.ok;
-    sheetsOut.push(ppsSheet(`${name.replace(/ing /, 'e ').replace('Engage in', 'Engage in')} <span class="sub">(${pts} pts, once)</span>`, ladderRows(name, pts, times, meas((t) => by[t][id]?.time)).map((r) => ({ ...r, grey: !r.mark }))));
+    const pts = A[id].points.ok, key = Object.keys(by[top]).find((k) => k.endsWith(`|${id}`));
+    sheetsOut.push(ppsSheet(`${A[id].label} <span class="sub">(${pts} pts, once)</span>`, ladderRows(A[id].label, pts, [3, 5, 8, 10, 15], meas((t) => by[t][key]?.time)).map((r) => ({ ...r, grey: !r.mark }))));
   }
   $('#ladders').innerHTML = sheetsOut.map((x) => `<div>${x}</div>`).join('');
 
-  const reps = rows.filter(rep);
+  const reps = Object.values(by[top]).filter(rep).sort((p, q) => q.pps - p.pps);
   const b7 = Object.values(by['mean']).filter(rep).sort((p, q) => q.pps - p.pps)[0];
+  const ends = Object.values(by[top]).filter((x) => x.phase === 'endgame').sort((p, q) => q.pps - p.pps);
   $('#story').innerHTML = reps.length ? `<ul>
-    <li>Best repeatable cycle at +2σ: <span class="ans">${esc(reps[0].label)}, ${f2(reps[0].pps)} pts/s</span>. At the mean: ${esc(b7.label)}, ${f2(b7.pps)} pts/s.</li>
-    ${by[top].balance_auto || by[top].balance_end ? `<li>The charge station beats every cone cycle per second: ${[by[top].balance_auto && `${f2(by[top].balance_auto.pps)} pts/s in auto`, by[top].balance_end && `${f2(by[top].balance_end.pps)} in the endgame`].filter(Boolean).join(', ')}.</li>` : '<li>This robot can not use the charge station, the best points per second in the game.</li>'}
-    <li>Links count in every row under the sim's rules: this robot's rows allow up to ${maxLinks}, and sustainability needs 5 (the sim itself awards no ranking points).</li></ul>` : '<p class="hint">This robot has no repeatable cycles.</p>';
+    <li>Best repeatable trip at +2σ: <span class="ans">${esc(reps[0].label)}, ${f2(reps[0].pps)} pts/s</span>. At the mean: ${esc(b7.label)}, ${f2(b7.pps)} pts/s.</li>
+    ${ends.length ? `<li>Climbing beats every trip per second: ${esc(ends[0].label.toLowerCase())} earns ${f2(ends[0].pps)} pts/s at +2σ.</li>` : ''}
+    <li>Trip points here assume empty neutral districts. In a real match the best district changes as both squads score: see <a href="timeline.html">Timeline</a> and <a href="holes.html">Holes</a>.</li></ul>` : '<p class="hint">This robot has no repeatable trips.</p>';
 }
 $('#arch').onchange = render; $('#tier').onchange = render;
 render();

@@ -77,24 +77,37 @@ export function buildLibrary(data, game) {
   }
 
   // align + execute summaries, outliers held back
+  // Times come from first attempts only: a retry (row.retry > 0) re-aligns in place and is quicker,
+  // so mixing them in would pull the median down wherever robots miss a lot. Retries still count
+  // for success, and their time is learned separately as lib.realign.
   const summarizeGroup = (rows, k, recordOutliers) => {
     const times = rows.map((r) => r.t_end - r.t_arrive);
-    const med = quantile([...times].sort((x, y) => x - y), 0.5);
+    const first = (r) => !r.buzzer && !r.retry;
+    const med = quantile(times.filter((_, i) => first(rows[i])).sort((x, y) => x - y), 0.5);
     const kept = [];
     rows.forEach((r, i) => {
+      if (!first(r)) return; // a retry, or cut off by the buzzer (counts as an attempt, time incomplete)
       if (med > 0 && times[i] > OUTLIER_X * med) { if (recordOutliers) checks.outliers.push({ key: k, row: r, time: times[i], median: med }); }
       else kept.push(times[i]);
     });
     const ok = rows.filter((r) => r.result === 'ok').length;
-    return summarize(kept, ok, rows.length);
+    return summarize(kept, ok, rows.filter((r) => !r.buzzer).length); // buzzer cut-offs say nothing about skill
   };
   const align = {}, video = {};
   for (const [k, rows] of groups.sim) align[k] = summarizeGroup(rows, k, k.split('|').length === 2);
   for (const [k, rows] of groups.video) video[k] = summarizeGroup(rows, k, false);
+  // retry time as a share of a first attempt, pooled over every group with enough retries
+  const ratios = [];
+  for (const [k, rows] of groups.sim) {
+    if (k.split('|').length !== 2) continue;
+    const re = rows.filter((r) => r.retry && !r.buzzer).map((r) => r.t_end - r.t_arrive).sort((x, y) => x - y);
+    if (re.length >= 10 && align[k].median > 0) ratios.push(quantile(re, 0.5) / align[k].median);
+  }
+  const realign = ratios.length ? quantile(ratios.sort((x, y) => x - y), 0.5) : 1;
 
   // video vs sim: flag > 25% difference in median time or > 5 points of success
   for (const [k, v] of Object.entries(video)) {
-    if (k.split('|').length !== 2 || !align[k]) continue;
+    if (k.split('|').length !== 2 || !align[k] || v.attempts < 5) continue; // too few video attempts to call a mismatch
     const s = align[k];
     const dt = s.median > 0 ? (v.median - s.median) / s.median : 0;
     const ds = (v.success ?? 1) - (s.success ?? 1);
@@ -125,7 +138,8 @@ export function buildLibrary(data, game) {
   }
 
   // per run: how much of teleop the robot wasn't cycling (gaps between rows),
-  // and its form (how much slower or faster than its tier's medians it ran)
+  // its form (how much slower or faster than its tier's medians it ran: driver form and robot
+  // together), and when it died if it did; Monte Carlo borrows a whole run's form, idle and death
   const byRun = new Map();
   for (const a of actions) { const r = runOf(a); if (r.practice || r.source !== 'sim3d') continue; push(byRun, a.run_id, a); }
   const runStats = {};
@@ -139,10 +153,10 @@ export function buildLibrary(data, game) {
     }
     for (const r of rows) {
       const s = align[`${r.time_class}|${run.tier}`], t = r.t_end - r.t_arrive;
-      if (s && s.median > 0.2 && t > 0 && t < OUTLIER_X * s.median) { logs += Math.log(t / s.median); k++; }
+      if (s && !r.retry && !r.buzzer && s.median > 0.2 && t > 0 && t < OUTLIER_X * s.median) { logs += Math.log(t / s.median); k++; }
     }
     const span = rows.at(-1).t_end - game.match.auto;
-    (runStats[run.tier] ||= []).push({ id, idle: span > 30 ? Math.min(0.9, gap / span) : 0, form: k ? Math.exp(logs / k) : 1 });
+    (runStats[run.tier] ||= []).push({ id, idle: span > 30 ? Math.min(0.9, gap / span) : 0, form: k ? Math.exp(logs / k) : 1, ...(run.died_at ? { deadAt: run.died_at } : {}) });
   }
   const idle = {}, form = {};
   for (const [tier, list] of Object.entries(runStats)) {
@@ -151,7 +165,7 @@ export function buildLibrary(data, game) {
   }
   checks.idle = idle;
 
-  return { align, video, travel: trav, speed, checks, game, idle, form, runStats };
+  return { align, video, travel: trav, speed, checks, game, idle, form, runStats, realign };
 }
 
 // The align+execute summary to use for a time class: the archetype's own row

@@ -1,0 +1,771 @@
+{
+ "id": "2025-heist",
+ "name": "WCP Hero Heist (2025 CADathon)",
+ "notes": "Two squads of three robots deliver STORY PANELS to MAILBOXES and shoot SPEECH BUBBLES into CITY BLOCKS to take OWNERSHIP of 20 DISTRICTS, then climb their TOWER. Ownership is one meter per district, 0 to 4 toward one squad: 0-1 neutral, 2-3 partial (10 pts), 4 full (25 pts, plus 10 once if reached in auto). Points are applied before the ownership change. Coordinates in feet: x from our (blue) squad wall, y from the uptown wall; red uses the mirror image. Not modelled: fouls, pins, human-player feed rate.",
+ "source": {
+  "manual": "https://docs.google.com/document/d/1nNpAchUD-hpe1uz8j9genUILXjWeNt5UqWTSC6C7gyg/edit",
+  "fieldCad": "https://cad.onshape.com/documents/72ab84c17eaad5eb0db7fb43/w/b0a20be2e499269ecbe62338/e/ea33118b43086c8deb622d02",
+  "scoreCalculator": "https://docs.google.com/spreadsheets/d/1_9hIPckxMzatyUShYeBjd_Ofs1SYfmzQ8WsadYTD4og/edit",
+  "positions": "measured from the field CAD top view, about ±1 ft"
+ },
+ "match": {
+  "length": 135,
+  "auto": 15,
+  "endgame": 20,
+  "scoresFinalAfter": 5
+ },
+ "field": {
+  "length": 54,
+  "width": 27
+ },
+ "tiers": [
+  {
+   "id": "+2σ",
+   "label": "+2σ",
+   "desc": "elite",
+   "level": "Championship contender, 97.7th pct"
+  },
+  {
+   "id": "+1σ",
+   "label": "+1σ",
+   "desc": "strong",
+   "level": "Playoff pick, 84th pct"
+  },
+  {
+   "id": "mean",
+   "label": "Mean",
+   "desc": "typical",
+   "level": "Qualification level, 50th pct"
+  },
+  {
+   "id": "-1σ",
+   "label": "−1σ",
+   "desc": "struggling",
+   "level": "Bottom of quals, 16th pct"
+  }
+ ],
+ "zones": {
+  "start": {
+   "x": 14.7,
+   "y": 13.5,
+   "label": "Tower zone (start)"
+  },
+  "tower": {
+   "x": 14.7,
+   "y": 13.3,
+   "label": "Our tower (climb pads)"
+  },
+  "collector": {
+   "x": 6.0,
+   "y": 24.5,
+   "label": "Collector zone (distribution center)"
+  },
+  "panel_wall": {
+   "x": 1.5,
+   "y": 13.0,
+   "label": "Story panels along our squad wall"
+  },
+  "bubble_grid": {
+   "x": 21.0,
+   "y": 13.5,
+   "label": "Speech bubble grid (our side)"
+  },
+  "launch_mid": {
+   "x": 22.0,
+   "y": 13.5,
+   "label": "Launch zone, middle (aim uptown / downtown)"
+  },
+  "launch_w": {
+   "x": 6.0,
+   "y": 7.0,
+   "label": "Launch zone, our end (aim west foothills)"
+  },
+  "launch_e": {
+   "x": 48.0,
+   "y": 7.0,
+   "label": "Launch zone, far end (aim east foothills)"
+  },
+  "U1": {
+   "x": 17.0,
+   "y": 2.5,
+   "label": "District U1 (uptown)"
+  },
+  "U2": {
+   "x": 21.0,
+   "y": 2.5,
+   "label": "District U2 (uptown)"
+  },
+  "U3": {
+   "x": 24.9,
+   "y": 2.5,
+   "label": "District U3 (uptown)"
+  },
+  "U4": {
+   "x": 28.9,
+   "y": 2.5,
+   "label": "District U4 (uptown)"
+  },
+  "U5": {
+   "x": 32.9,
+   "y": 2.5,
+   "label": "District U5 (uptown)"
+  },
+  "U6": {
+   "x": 36.8,
+   "y": 2.5,
+   "label": "District U6 (uptown)"
+  },
+  "D1": {
+   "x": 17.0,
+   "y": 24.5,
+   "label": "District D1 (downtown)"
+  },
+  "D2": {
+   "x": 21.0,
+   "y": 24.5,
+   "label": "District D2 (downtown)"
+  },
+  "D3": {
+   "x": 24.9,
+   "y": 24.5,
+   "label": "District D3 (downtown)"
+  },
+  "D4": {
+   "x": 28.9,
+   "y": 24.5,
+   "label": "District D4 (downtown)"
+  },
+  "D5": {
+   "x": 32.9,
+   "y": 24.5,
+   "label": "District D5 (downtown)"
+  },
+  "D6": {
+   "x": 36.8,
+   "y": 24.5,
+   "label": "District D6 (downtown)"
+  },
+  "W1": {
+   "x": 4.0,
+   "y": 3.5,
+   "label": "District W1 (west)"
+  },
+  "W2": {
+   "x": 4.0,
+   "y": 3.5,
+   "label": "District W2 (west)"
+  },
+  "W3": {
+   "x": 4.0,
+   "y": 3.5,
+   "label": "District W3 (west)"
+  },
+  "W4": {
+   "x": 4.0,
+   "y": 3.5,
+   "label": "District W4 (west)"
+  },
+  "E1": {
+   "x": 50.0,
+   "y": 3.5,
+   "label": "District E1 (east)"
+  },
+  "E2": {
+   "x": 50.0,
+   "y": 3.5,
+   "label": "District E2 (east)"
+  },
+  "E3": {
+   "x": 50.0,
+   "y": 3.5,
+   "label": "District E3 (east)"
+  },
+  "E4": {
+   "x": 50.0,
+   "y": 3.5,
+   "label": "District E4 (east)"
+  }
+ },
+ "districts": [
+  {
+   "id": "U1",
+   "group": "uptown",
+   "x": 17.0,
+   "y": 2.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "U2",
+   "group": "uptown",
+   "x": 21.0,
+   "y": 2.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "U3",
+   "group": "uptown",
+   "x": 24.9,
+   "y": 2.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "U4",
+   "group": "uptown",
+   "x": 28.9,
+   "y": 2.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "U5",
+   "group": "uptown",
+   "x": 32.9,
+   "y": 2.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "U6",
+   "group": "uptown",
+   "x": 36.8,
+   "y": 2.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "D1",
+   "group": "downtown",
+   "x": 17.0,
+   "y": 24.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "D2",
+   "group": "downtown",
+   "x": 21.0,
+   "y": 24.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "D3",
+   "group": "downtown",
+   "x": 24.9,
+   "y": 24.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "D4",
+   "group": "downtown",
+   "x": 28.9,
+   "y": 24.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "D5",
+   "group": "downtown",
+   "x": 32.9,
+   "y": 24.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "D6",
+   "group": "downtown",
+   "x": 36.8,
+   "y": 24.5,
+   "shootFrom": "launch_mid",
+   "mailbox": "slot"
+  },
+  {
+   "id": "W1",
+   "group": "west",
+   "x": 4.0,
+   "y": 3.5,
+   "shootFrom": "launch_w",
+   "mailbox": "top"
+  },
+  {
+   "id": "W2",
+   "group": "west",
+   "x": 4.0,
+   "y": 3.5,
+   "shootFrom": "launch_w",
+   "mailbox": "top"
+  },
+  {
+   "id": "W3",
+   "group": "west",
+   "x": 4.0,
+   "y": 3.5,
+   "shootFrom": "launch_w",
+   "mailbox": "top"
+  },
+  {
+   "id": "W4",
+   "group": "west",
+   "x": 4.0,
+   "y": 3.5,
+   "shootFrom": "launch_w",
+   "mailbox": "top"
+  },
+  {
+   "id": "E1",
+   "group": "east",
+   "x": 50.0,
+   "y": 3.5,
+   "shootFrom": "launch_e",
+   "mailbox": "top"
+  },
+  {
+   "id": "E2",
+   "group": "east",
+   "x": 50.0,
+   "y": 3.5,
+   "shootFrom": "launch_e",
+   "mailbox": "top"
+  },
+  {
+   "id": "E3",
+   "group": "east",
+   "x": 50.0,
+   "y": 3.5,
+   "shootFrom": "launch_e",
+   "mailbox": "top"
+  },
+  {
+   "id": "E4",
+   "group": "east",
+   "x": 50.0,
+   "y": 3.5,
+   "shootFrom": "launch_e",
+   "mailbox": "top"
+  }
+ ],
+ "mirror": {
+  "U1": "U6",
+  "D1": "D6",
+  "U2": "U5",
+  "D2": "D5",
+  "U3": "U4",
+  "D3": "D4",
+  "U4": "U3",
+  "D4": "D3",
+  "U5": "U2",
+  "D5": "D2",
+  "U6": "U1",
+  "D6": "D1",
+  "W1": "E1",
+  "E1": "W1",
+  "W2": "E2",
+  "E2": "W2",
+  "W3": "E3",
+  "E3": "W3",
+  "W4": "E4",
+  "E4": "W4"
+ },
+ "ownership": {
+  "max": 4,
+  "partialAt": 2,
+  "fullAt": 4,
+  "points": {
+   "partial": 10,
+   "full": 25
+  },
+  "autoFullBonus": 10
+ },
+ "pieces": {
+  "panel": {
+   "label": "Story panel",
+   "size": "24 in disc, 1/2 in thick, 2.75 lb",
+   "perSquad": 12,
+   "onField": {
+    "panel_wall": 5
+   },
+   "points": null,
+   "ownership": {
+    "neutralOrOwnPartial": 2,
+    "opponentOwned": -4,
+    "ownFull": 0
+   }
+  },
+  "bubble": {
+   "label": "Speech bubble",
+   "size": "7 in foam ball, 5 oz",
+   "perSquad": 30,
+   "onField": {
+    "bubble_grid": 15
+   },
+   "points": {
+    "owned": {
+     "auto": 6,
+     "teleop": 3
+    },
+    "neutral": {
+     "auto": 2,
+     "teleop": 1
+    },
+    "opponentOwned": {
+     "auto": 0,
+     "teleop": 0
+    }
+   },
+   "ownership": {
+    "neutral": 1,
+    "opponentOwned": -1,
+    "owned": 0
+   },
+   "launchOnly": "Bubbles may only be launched from fully inside a launch zone (G21)."
+  }
+ },
+ "timeClasses": {
+  "drive": {
+   "label": "Drive only"
+  },
+  "intake_bubble_floor": {
+   "label": "Bubble pickup off the floor (grid)"
+  },
+  "intake_bubble_hp": {
+   "label": "Bubble from the human player chute"
+  },
+  "intake_panel_hp": {
+   "label": "Story panel from the human player slide"
+  },
+  "intake_panel_floor": {
+   "label": "Story panel off the floor (along our wall)"
+  },
+  "shoot_bubble": {
+   "label": "Aim and shoot one bubble"
+  },
+  "deliver_slot": {
+   "label": "Deliver a panel into a slot mailbox (uptown / downtown rollers)"
+  },
+  "deliver_top": {
+   "label": "Deliver a panel through the top of a foothill mailbox"
+  },
+  "climb_low": {
+   "label": "Low climb (on a pad)"
+  },
+  "climb_mid": {
+   "label": "Medium climb (35 in)"
+  },
+  "climb_high": {
+   "label": "High climb (45 in)"
+  },
+  "park": {
+   "label": "Park in the tower zone"
+  }
+ },
+ "actions": [
+  {
+   "id": "leave_tower",
+   "label": "Leave the tower zone in auto",
+   "group": "Auto",
+   "type": "auto",
+   "zone": "bubble_grid",
+   "timeClass": "drive",
+   "points": 0,
+   "note": "No points; all three robots leaving is a ranking point."
+  },
+  {
+   "id": "pickup_bubble_floor",
+   "label": "Pick up a bubble from the grid",
+   "group": "Pickups",
+   "type": "pickup",
+   "piece": "bubble",
+   "zone": "bubble_grid",
+   "timeClass": "intake_bubble_floor",
+   "capacity": 15
+  },
+  {
+   "id": "pickup_bubble_hp",
+   "label": "Take a bubble from the human player chute",
+   "group": "Pickups",
+   "type": "pickup",
+   "piece": "bubble",
+   "zone": "collector",
+   "timeClass": "intake_bubble_hp"
+  },
+  {
+   "id": "pickup_panel_hp",
+   "label": "Take a story panel from the human player slide",
+   "group": "Pickups",
+   "type": "pickup",
+   "piece": "panel",
+   "zone": "collector",
+   "timeClass": "intake_panel_hp"
+  },
+  {
+   "id": "pickup_panel_floor",
+   "label": "Pick up a story panel along our wall",
+   "group": "Pickups",
+   "type": "pickup",
+   "piece": "panel",
+   "zone": "panel_wall",
+   "timeClass": "intake_panel_floor",
+   "capacity": 5
+  },
+  {
+   "id": "shoot_bubble",
+   "label": "Shoot a bubble into a city block",
+   "group": "Scoring",
+   "type": "score",
+   "piece": "bubble",
+   "timeClass": "shoot_bubble",
+   "target": "district",
+   "from": "shootFrom"
+  },
+  {
+   "id": "deliver_slot",
+   "label": "Deliver a story panel to an uptown / downtown mailbox",
+   "group": "Scoring",
+   "type": "score",
+   "piece": "panel",
+   "timeClass": "deliver_slot",
+   "target": "district",
+   "mailbox": "slot"
+  },
+  {
+   "id": "deliver_top",
+   "label": "Deliver a story panel to a foothill mailbox",
+   "group": "Scoring",
+   "type": "score",
+   "piece": "panel",
+   "timeClass": "deliver_top",
+   "target": "district",
+   "mailbox": "top"
+  },
+  {
+   "id": "climb_high",
+   "label": "High climb (45 in)",
+   "group": "Endgame",
+   "type": "endgame",
+   "zone": "tower",
+   "timeClass": "climb_high",
+   "points": {
+    "ok": 50,
+    "fail": 5
+   }
+  },
+  {
+   "id": "climb_mid",
+   "label": "Medium climb (35 in)",
+   "group": "Endgame",
+   "type": "endgame",
+   "zone": "tower",
+   "timeClass": "climb_mid",
+   "points": {
+    "ok": 35,
+    "fail": 5
+   }
+  },
+  {
+   "id": "climb_low",
+   "label": "Low climb",
+   "group": "Endgame",
+   "type": "endgame",
+   "zone": "tower",
+   "timeClass": "climb_low",
+   "points": {
+    "ok": 20,
+    "fail": 5
+   }
+  },
+  {
+   "id": "park",
+   "label": "Park in the tower zone",
+   "group": "Endgame",
+   "type": "endgame",
+   "zone": "tower",
+   "timeClass": "park",
+   "points": {
+    "ok": 5,
+    "fail": 0
+   }
+  }
+ ],
+ "classes": {
+  "commander": {
+   "label": "Commander",
+   "perimeter": 120,
+   "weight": 125,
+   "startHeight": 60,
+   "maxHeight": 120,
+   "hold": {
+    "panel": 3,
+    "bubble": 0
+   },
+   "preload": {
+    "panel": 1
+   }
+  },
+  "mystic": {
+   "label": "Mystic",
+   "perimeter": 104,
+   "weight": 100,
+   "startHeight": 42,
+   "maxHeight": 42,
+   "hold": {
+    "panel": 0,
+    "bubble": 6
+   },
+   "preload": {
+    "bubble": 3
+   }
+  },
+  "gadgeteer": {
+   "label": "Gadgeteer",
+   "perimeter": 120,
+   "weight": 100,
+   "startHeight": 30,
+   "maxHeight": 60,
+   "hold": {
+    "panel": 1,
+    "bubble": 3
+   },
+   "holdOnly": {
+    "panel": 2,
+    "bubble": 4
+   },
+   "preload": {
+    "panel": 1,
+    "bubble": 3
+   }
+  }
+ },
+ "rp": {
+  "win": 3,
+  "tie": 1,
+  "allLeaveAuto": 1,
+  "districts": {
+   "partial": 8,
+   "full": 5,
+   "rp": 1
+  },
+  "tower": {
+   "points": 60,
+   "rp": 1
+  }
+ },
+ "archetypes": [
+  {
+   "id": "commander_high",
+   "class": "commander",
+   "name": "Commander, 3-panel hauler + high climb",
+   "notes": "Carries 3 story panels: two flip a neutral district to full, the third starts another. Tall enough for a high climb.",
+   "mechanisms": [
+    "Swerve",
+    "Panel gripper",
+    "Elevator",
+    "Climber"
+   ],
+   "dof": 4,
+   "can": [
+    "leave_tower",
+    "pickup_panel_hp",
+    "pickup_panel_floor",
+    "deliver_slot",
+    "deliver_top",
+    "climb_high",
+    "climb_mid",
+    "climb_low",
+    "park"
+   ]
+  },
+  {
+   "id": "commander_low",
+   "class": "commander",
+   "name": "Commander, panels + low climb",
+   "notes": "Same hauler without the tall climber: low climb only.",
+   "mechanisms": [
+    "Swerve",
+    "Panel gripper",
+    "Elevator"
+   ],
+   "dof": 3,
+   "can": [
+    "leave_tower",
+    "pickup_panel_hp",
+    "pickup_panel_floor",
+    "deliver_slot",
+    "deliver_top",
+    "climb_low",
+    "park"
+   ]
+  },
+  {
+   "id": "mystic_shooter",
+   "class": "mystic",
+   "name": "Mystic, 6-bubble shooter",
+   "notes": "Fast, short robot with a hopper and a shooter. Shoots from the launch zones; medium climb.",
+   "mechanisms": [
+    "Swerve",
+    "Ball intake",
+    "Shooter",
+    "Climber"
+   ],
+   "dof": 4,
+   "can": [
+    "leave_tower",
+    "pickup_bubble_floor",
+    "pickup_bubble_hp",
+    "shoot_bubble",
+    "climb_mid",
+    "climb_low",
+    "park"
+   ]
+  },
+  {
+   "id": "mystic_tank",
+   "class": "mystic",
+   "name": "Mystic, tank shooter (low climb)",
+   "notes": "Simple tank-drive shooter that drives onto a climb pad at the end.",
+   "mechanisms": [
+    "Tank drive",
+    "Ball intake",
+    "Shooter"
+   ],
+   "dof": 2,
+   "can": [
+    "leave_tower",
+    "pickup_bubble_floor",
+    "pickup_bubble_hp",
+    "shoot_bubble",
+    "climb_low",
+    "park"
+   ]
+  },
+  {
+   "id": "gadgeteer_flex",
+   "class": "gadgeteer",
+   "name": "Gadgeteer, panel + bubbles",
+   "notes": "Carries 1 panel and 3 bubbles (or 2 panels / 4 bubbles alone): flips a district with the panel, then holds it with bubbles. No elevator, so slot mailboxes only. Medium climb.",
+   "mechanisms": [
+    "Swerve",
+    "Panel gripper",
+    "Ball intake",
+    "Shooter",
+    "Climber"
+   ],
+   "dof": 5,
+   "can": [
+    "leave_tower",
+    "pickup_bubble_floor",
+    "pickup_bubble_hp",
+    "pickup_panel_hp",
+    "pickup_panel_floor",
+    "shoot_bubble",
+    "deliver_slot",
+    "climb_mid",
+    "climb_low",
+    "park"
+   ]
+  }
+ ]
+}

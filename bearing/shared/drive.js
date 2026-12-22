@@ -30,10 +30,11 @@ export function tripTime(d, fps, type) {
   return t + TURN[type];
 }
 
-// the trips that matter for a cones cycle: grid <-> shelf and grid <-> staged cones
+// the trips that matter in Hero Heist: human player <-> launch zone, bubble grid <-> launch zone,
+// human player <-> a downtown mailbox, and launch zone -> tower for the endgame
 function tripDists(game) {
   const z = game.zones, dist = (a, b) => Math.hypot(z[a].x - z[b].x, z[a].y - z[b].y);
-  return [dist('grid', 'dbl_sub'), dist('grid', 'staged'), dist('grid', 'charge')];
+  return [dist('collector', 'launch_mid'), dist('bubble_grid', 'launch_mid'), dist('collector', 'D3'), dist('launch_mid', 'tower')];
 }
 
 export const reference = (cat) => configs(cat).find((c) => c.key === `${cat.reference.id}|${cat.reference.ratio}`);

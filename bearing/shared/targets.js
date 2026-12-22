@@ -7,32 +7,34 @@ import { rng } from './rng.js';
 
 // mechanism -> what it speeds up
 export const MECHS = [
-  { key: 'drive', label: 'Driving (travel)', what: 'Grid ↔ shelf drive: mostly driver practice and path, since WCP gearing changes it by about 1%', needs: [], unit: 's per trip' },
-  { key: 'intake_shelf', label: 'Shelf intake', what: 'Grab a cone off the double substation', needs: ['pickup_dbl'], unit: 's per cone' },
-  { key: 'intake_chute', label: 'Chute intake', what: 'Catch a cone from the single substation', needs: ['pickup_sgl'], unit: 's per cone' },
-  { key: 'intake_floor', label: 'Staged pickup', what: 'Pick up an upright staged cone', needs: ['pickup_staged'], unit: 's per cone' },
-  { key: 'push_tipped', label: 'Tipped-cone push', what: 'Get a tipped cone moving from the loading zone (it can only be pushed, into a hybrid bay)', needs: ['push_tipped'], unit: 's per cone' },
-  { key: 'place_high', label: 'Place high', what: 'Line up and place a cone high', needs: ['score_high'], unit: 's per cone' },
-  { key: 'place_mid', label: 'Place mid', what: 'Line up and place a cone mid', needs: ['score_mid'], unit: 's per cone' },
-  { key: 'place_low', label: 'Place hybrid', what: 'Drop or push a cone into a hybrid bay', needs: ['score_low'], unit: 's per cone' },
-  { key: 'balance', label: 'Charge station', what: 'Dock and engage', needs: ['balance_auto', 'balance_end'], unit: 's per engage' },
+  { key: 'drive', label: 'Driving (travel)', what: 'Human player ↔ launch zone drive: mostly driver practice and path, since WCP gearing changes it by about 1%', needs: [], unit: 's per trip' },
+  { key: 'intake_bubble_floor', label: 'Bubble floor intake', what: 'Pick a speech bubble off the grid', needs: ['pickup_bubble_floor'], unit: 's per bubble' },
+  { key: 'intake_bubble_hp', label: 'Bubble from the human player', what: 'Take a bubble from the chute', needs: ['pickup_bubble_hp'], unit: 's per bubble' },
+  { key: 'shoot_bubble', label: 'Shooter', what: 'Aim and shoot one bubble into a city block', needs: ['shoot_bubble'], unit: 's per bubble' },
+  { key: 'intake_panel_hp', label: 'Panel from the human player', what: 'Take a story panel from the slide', needs: ['pickup_panel_hp'], unit: 's per panel' },
+  { key: 'intake_panel_floor', label: 'Panel off the floor', what: 'Grab a story panel lying along the wall', needs: ['pickup_panel_floor'], unit: 's per panel' },
+  { key: 'deliver_slot', label: 'Slot mailbox', what: 'Line up and feed a panel into an uptown / downtown mailbox', needs: ['deliver_slot'], unit: 's per panel' },
+  { key: 'deliver_top', label: 'Foothill mailbox', what: 'Lift a panel over the top of a foothill mailbox', needs: ['deliver_top'], unit: 's per panel' },
+  { key: 'climb_high', label: 'High climb', what: 'Climb to 45 in', needs: ['climb_high'], unit: 's per climb' },
+  { key: 'climb_mid', label: 'Medium climb', what: 'Climb to 35 in', needs: ['climb_mid'], unit: 's per climb', notIf: 'climb_high' },
+  { key: 'climb_low', label: 'Low climb', what: 'Get onto a climb pad', needs: ['climb_low'], unit: 's per climb', notIf: 'climb_mid' },
 ];
 
 export function mechsFor(game, archId) {
   const can = new Set(archById(game, archId).can);
-  return MECHS.filter((m) => !m.needs.length || m.needs.some((id) => can.has(id)));
+  return MECHS.filter((m) => (!m.needs.length || m.needs.some((id) => can.has(id))) && !(m.notIf && can.has(m.notIf))); // only the climb it actually goes for
 }
 
 // the measured time for a mechanism at a tier (what the scale multiplies)
 export function measured(lib, mech, tier, archId) {
-  if (mech.key === 'drive') return travelFor(lib, 'grid', 'dbl_sub', tier).median;
+  if (mech.key === 'drive') return travelFor(lib, 'collector', 'launch_mid', tier).median;
   const al = alignFor(lib, mech.key, tier, archId);
   return al ? al.median : NaN;
 }
 
-export function mcMean(game, lib, archId, tier, { scale, speed, success, without, hold, n = 120, seed = 5000 } = {}) {
+export function mcMean(game, lib, archId, tier, { scale, speed, success, without, n = 120, seed = 5000 } = {}) {
   let s = 0;
-  for (let i = 0; i < n; i++) s += planMatch(game, lib, archId, tier, { random: rng(seed + i), scale, speed, success, without, hold }).total;
+  for (let i = 0; i < n; i++) s += planMatch(game, lib, archId, tier, { random: rng(seed + i), scale, speed, success, without }).total;
   return s / n;
 }
 

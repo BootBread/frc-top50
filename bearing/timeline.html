@@ -9,7 +9,7 @@
 <body>
 <main>
 <h2>Match timeline</h2>
-<p>What a full match looks like for one robot. At every decision the planner runs the cycle with the most points per second that still has room to score, and leaves for the charge station when the time left drops to what the endgame needs.</p>
+<p>What a full match looks like for one robot on an empty field. At every decision the planner loads what it can carry and sends each piece to the district where it adds the most points per second (ownership counts, not just piece points), and leaves for the tower when the time left drops to what the endgame needs. For six robots fighting over the same districts, see <a href="holes.html">Holes</a>.</p>
 <div class="controls">
   <span><label for="arch">Robot</label><select id="arch"></select></span>
   <span><label for="tier">Tier</label><select id="tier"></select></span>
@@ -20,9 +20,9 @@
 <div class="two">
   <div class="scroll"><table class="sheet" id="steps"></table></div>
   <div>
-    <div class="sheet-title">The grid at the end</div>
+    <div class="sheet-title">The districts at the end</div>
     <div id="grid"></div>
-    <p class="hint">Every node takes a cone under the sim's rules: 9 high, 9 mid, 9 hybrid. Every 3 side by side in a row is a link.</p>
+    <p class="hint">Each square is a district; the number is our ownership (0-4). Dark = fully owned (25 pts), half shade = partly owned (10 pts), light = neutral.</p>
   </div>
 </div>
 
@@ -43,18 +43,15 @@ masthead('timeline.html'); footer();
 const { game, lib } = await loadAll();
 $('#arch').innerHTML = game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
 $('#tier').innerHTML = game.tiers.map((t) => `<option value="${t.id}">${t.label} (${t.desc})</option>`).join('');
-$('#arch').value = param('arch', 'high_balance');
+$('#arch').value = param('arch', 'commander_high'); if (!$('#arch').value) $('#arch').value = game.archetypes[0].id;
 $('#tier').value = param('tier', game.tiers[0].id); if (!$('#tier').value) $('#tier').value = game.tiers[0].id;
 const LEVEL = Object.fromEntries(game.tiers.map((t) => [t.id, t.level]));
 
-function gridHtml(filled) {
-  // sim rules: every node takes a cone; cones fill side by side, so links are easy to read
-  const row = (name, key) => {
-    let n = filled[key], cells = '';
-    for (let c = 1; c <= 9; c++) { const on = n > 0; if (on) n--; cells += `<div class="node ${on ? 'on' : ''}"></div>`; }
-    return `<div class="rl">${name}</div>${cells}`;
-  };
-  return `<div class="gridpic">${row('High', 'high')}${row('Mid', 'mid')}${row('Hybrid', 'low')}</div>`;
+function gridHtml(board) {
+  const cell = (id) => { const v = board[id] ?? 0, k = v >= 4 ? 85 : v >= 2 ? 45 : v === 1 ? 15 : 0;
+    return `<div class="node ${v >= 4 ? 'on' : ''}" title="${id}: ownership ${v}" style="${k && v < 4 ? `background:color-mix(in srgb, var(--accent) ${k}%, transparent);` : ''}display:flex;align-items:center;justify-content:center;font-size:11px">${v || ''}</div>`; };
+  const row = (name, group) => `<div class="rl">${name}</div>${game.districts.filter((d) => d.group === group).map((d) => cell(d.id)).join('')}${'<div></div>'.repeat(6 - game.districts.filter((d) => d.group === group).length)}`;
+  return `<div class="gridpic board" style="grid-template-columns:auto repeat(6, 28px)">${row('Uptown', 'uptown')}${row('Downtown', 'downtown')}${row('West hills', 'west')}${row('East hills', 'east')}</div>`;
 }
 
 const sheet = timelineSheet;
@@ -71,13 +68,13 @@ function render() {
   const p = planMatch(game, lib, arch, tier);
   $('#title').textContent = `Example: ${A.name}, ${LEVEL[tier]} (${tier})`;
   $('#steps').innerHTML = sheet(p, `${LEVEL[tier]}_${A.name}_Match`).replace(/^<table class="sheet">|<\/table>$/g, '');
-  $('#grid').innerHTML = gridHtml(p.filled);
-  const cones = p.filled.high + p.filled.mid + p.filled.low;
+  $('#grid').innerHTML = gridHtml(p.board);
   const s = mc(arch, tier);
+  const endTxt = p.endAction ? game.actions.find((x) => x.id === p.endAction).label.toLowerCase() : 'no endgame';
   $('#story').innerHTML = `<ul>
   <li>${mcText(s)} pts.</li>
-  <li>The match below is played at average pace, <span class="ans">${f1(p.total)} pts</span> (higher than the median: slow matches lose more than fast ones gain): ${cones} cones (${p.filled.high} high, ${p.filled.mid} mid, ${p.filled.low} hybrid), ${p.links} link${p.links === 1 ? '' : 's'}, ${p.mobility ? 'mobility, ' : ''}${(p.steps.at(-1)?.label ?? 'no endgame').toLowerCase()}.</li>
-  ${p.filled.high >= 9 && p.filled.mid >= 9 ? '<li>It fills every high and mid cone node. Past this speed, more cones only go to the hybrid row: the capacity wall.</li>' : ''}
+  <li>The match below is played at average pace, <span class="ans">${f1(p.total)} pts</span>: ${p.scored.panel} story panel${p.scored.panel === 1 ? '' : 's'} and ${p.scored.bubble} speech bubble${p.scored.bubble === 1 ? '' : 's'}, ${p.owned.full} district${p.owned.full === 1 ? '' : 's'} fully owned and ${p.owned.partial} partly owned, then ${endTxt}.</li>
+  <li>On an empty field nobody takes districts back, so this is a ceiling: in the 3v3 sim, opponents' panels knock districts back by 4.</li>
   </ul>`;
 
   // same robot, slower drivers: like a ball-only robot at 15/20/25/30 s cycles

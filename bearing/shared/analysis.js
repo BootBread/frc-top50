@@ -1,57 +1,57 @@
-// Bearing: phase 2, 3 and 5 analysis on top of the planner.
+// BEARing: phase 2, 3 and 5 analysis on top of the planner (WCP Hero Heist).
 //
-// Archetypes (mechanisms -> actions, risk grid), the competency sweep,
+// Archetypes (class + mechanisms -> actions, risk grid), the competency sweep,
 // break-even prototype targets, Monte Carlo score spread and ranking-point
 // odds. Every function takes the game + timing library and returns plain
 // numbers, so the pages and node tests read the same results.
 
 import { alignFor, travelFor, quantile } from './stats.js';
-import { planMatch, monteCarlo, actionCost, actionById, archById, listCycles, TRIES } from './model.js';
+import { planMatch, monteCarlo, actionCost, actionById, archById, listCycles } from './model.js';
 import { rng } from './rng.js';
 
 // ---------- mechanisms -> actions ----------
 // The rules the pages print. An action is possible when the robot has every
-// mechanism the action needs:
-//   every action           a drivetrain (Swerve or Tank drive)
-//   mobility, park         the drivetrain only
-//   balance (auto/end)     the drivetrain, plus the robot is built to balance
-//   staged pickup          Floor intake
-//   tipped-cone push       the drivetrain only (tipped cones can't be picked up)
-//   shelf pickup           Claw
-//   chute pickup           Claw, or Floor intake (catches a cone that lands upright)
-//   high node              Elevator + Claw (+ Wrist, when the robot has one)
-//   mid node               Elevator or Arm, + Claw
-//   hybrid node            Claw, or Floor intake when there is no claw
+// mechanism it needs AND its class can carry the piece:
+//   every action               a drivetrain (Swerve or Tank drive)
+//   leave the tower, park      the drivetrain only
+//   low climb                  the drivetrain only (drive up onto a climb pad)
+//   medium climb               Climber
+//   high climb                 Climber, and the robot is built for the 45 in climb
+//   bubble pickups             Ball intake (class must carry bubbles: Mystic or Gadgeteer)
+//   shoot a bubble             Ball intake + Shooter, from a launch zone
+//   panel pickups              Panel gripper (class must carry panels: Commander or Gadgeteer)
+//   slot mailbox delivery      Panel gripper
+//   foothill (top) mailbox     Panel gripper + Elevator (lift the disc over the top)
 export const DRIVES = ['Swerve', 'Tank drive'];
-export const PARTS = ['Elevator', 'Arm', 'Wrist', 'Claw', 'Floor intake'];
-export const MECH_DOF = { Swerve: 1, 'Tank drive': 0, Elevator: 1, Arm: 1, Wrist: 1, Claw: 1, 'Floor intake': 1 };
+export const PARTS = ['Panel gripper', 'Ball intake', 'Shooter', 'Elevator', 'Climber'];
+export const MECH_DOF = { Swerve: 1, 'Tank drive': 0, 'Panel gripper': 1, 'Ball intake': 1, Shooter: 1, Elevator: 1, Climber: 1 };
 
-export function canDo(actionId, mechs, flags = {}) {
+export function canDo(actionId, mechs, flags = {}, cls = null) {
   const m = new Set(mechs);
   if (!DRIVES.some((d) => m.has(d))) return false;
+  const panels = !cls || (cls.hold.panel || cls.holdOnly?.panel) > 0, bubbles = !cls || (cls.hold.bubble || cls.holdOnly?.bubble) > 0;
   switch (actionId) {
-    case 'mobility': case 'park': case 'push_tipped': return true;
-    case 'balance_auto': return !!flags.autoBalance;
-    case 'balance_end': return !!flags.endBalance;
-    case 'pickup_staged': return m.has('Floor intake');
-    case 'pickup_dbl': return m.has('Claw');
-    case 'pickup_sgl': return m.has('Claw') || m.has('Floor intake');
-    case 'score_high': return m.has('Elevator') && m.has('Claw');
-    case 'score_mid': return (m.has('Elevator') || m.has('Arm')) && m.has('Claw');
-    case 'score_low': return m.has('Claw') || m.has('Floor intake');
+    case 'leave_tower': case 'park': case 'climb_low': return true;
+    case 'climb_mid': return m.has('Climber');
+    case 'climb_high': return m.has('Climber') && !!flags.highClimb;
+    case 'pickup_bubble_floor': case 'pickup_bubble_hp': return bubbles && m.has('Ball intake');
+    case 'shoot_bubble': return bubbles && m.has('Ball intake') && m.has('Shooter');
+    case 'pickup_panel_hp': case 'pickup_panel_floor': case 'deliver_slot': return panels && m.has('Panel gripper');
+    case 'deliver_top': return panels && m.has('Panel gripper') && m.has('Elevator');
     default: return false;
   }
 }
 
-export function deriveCan(game, mechs, flags = {}) {
-  return game.actions.map((a) => a.id).filter((id) => canDo(id, mechs, flags));
+export function deriveCan(game, mechs, flags = {}, clsId = null) {
+  const cls = clsId ? game.classes[clsId] : null;
+  return game.actions.map((a) => a.id).filter((id) => canDo(id, mechs, flags, cls));
 }
 export const dofOf = (mechs) => mechs.reduce((s, m) => s + (MECH_DOF[m] ?? 1), 0);
-export const flagsOf = (arch) => ({ autoBalance: arch.can.includes('balance_auto'), endBalance: arch.can.includes('balance_end'), hold: arch.hold ?? 1 });
+export const flagsOf = (arch) => ({ highClimb: arch.can.includes('climb_high') });
 
-// in-memory archetype from ticked mechanisms (never saved)
-export function buildArchetype(game, mechs, flags, id = 'custom', name = 'Your build') {
-  return { id, name, notes: 'Built on the page, not saved.', mechanisms: [...mechs], dof: dofOf(mechs), hold: Math.max(1, Math.min(3, flags.hold ?? 1)), can: deriveCan(game, mechs, flags) };
+// in-memory archetype from a class and ticked mechanisms (never saved)
+export function buildArchetype(game, clsId, mechs, flags, id = 'custom', name = 'Your build') {
+  return { id, class: clsId, name, notes: 'Built on the page, not saved.', mechanisms: [...mechs], dof: dofOf(mechs), can: deriveCan(game, mechs, flags, clsId) };
 }
 // planMatch looks archetypes up in game.archetypes, so add ours to a copy
 export function withArchetype(game, arch) {
@@ -60,14 +60,14 @@ export function withArchetype(game, arch) {
 
 // ---------- archetype x tier comparison ----------
 export const q = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
+export const pieces = (plan) => plan.scored.panel + plan.scored.bubble;
 
 export function compareAll(game, lib, n = 300, seed = 1000) {
   const rows = [];
   for (const a of game.archetypes) for (const t of game.tiers) {
     const p = planMatch(game, lib, a.id, t.id);
     const s = monteCarlo(game, lib, a.id, t.id, (i) => rng(seed + i), n);
-    rows.push({ arch: a, tier: t.id, plan: p, total: p.total, cones: p.filled.high + p.filled.mid + p.filled.low,
-      mc: s, median: q(s, 0.5), p10: q(s, 0.1), p90: q(s, 0.9) });
+    rows.push({ arch: a, tier: t.id, plan: p, total: p.total, pieces: pieces(p), mc: s, median: q(s, 0.5), p10: q(s, 0.1), p90: q(s, 0.9) });
   }
   return rows;
 }
@@ -80,30 +80,27 @@ export function compareAll(game, lib, n = 300, seed = 1000) {
 // Consequence of failure: share of the archetype's expected points lost when
 // the planner reruns the match without the actions that mechanism enables
 // (< 20% low, 20-50% medium, > 50% high).
-export const MECH_CLASS = { Elevator: 'place_high', Wrist: 'place_high', Arm: 'place_mid', Claw: 'intake_shelf', 'Floor intake': 'intake_floor' };
+export const MECH_CLASS = { 'Panel gripper': 'deliver_slot', 'Ball intake': 'intake_bubble_floor', Shooter: 'shoot_bubble', Elevator: 'deliver_top', Climber: 'climb_mid' };
 export const level = (x, lo, hi) => (x < lo ? 0 : x < hi ? 1 : 2);
 export const LEVELS = ['Low', 'Medium', 'High'];
 
 export function riskGrid(game, lib, arch, tier) {
   const g = withArchetype(game, arch);
-  // judged on sampled matches (same seeds both ways), like the strategy search, so losing a part never looks like a gain
-  const avg = (gg, id) => { const s = monteCarlo(gg, lib, id, tier, (i) => rng(500 + i), 80); return s.reduce((x, y) => x + y, 0) / s.length; };
+  // judged on sampled matches (same seeds both ways), so losing a part never looks like a gain
+  const avg = (gg, id) => { const s = monteCarlo(gg, lib, id, tier, (i) => rng(500 + i), 60); return s.reduce((x, y) => x + y, 0) / s.length; };
   const base = avg(g, arch.id);
-  const flags = flagsOf(arch);
+  const flags = flagsOf(arch), cls = game.classes[arch.class];
   return arch.mechanisms.map((m) => {
     let fail, failWhy, n = null;
     if (DRIVES.includes(m)) {
       fail = m === 'Swerve' ? 1 : 0; failWhy = `no failure rows for drivetrains; ${m === 'Swerve' ? 'swerve rated medium' : 'tank rated low'} (assumed)`;
     } else {
-      const tc = MECH_CLASS[m], al = alignFor(lib, tc, tier, arch.id);
+      const tc = m === 'Climber' && arch.can.includes('climb_high') ? 'climb_high' : MECH_CLASS[m], al = alignFor(lib, tc, tier, arch.id);
       const s = al?.success ?? 1; n = al?.attempts ?? 0;
       fail = 2 - level(s, 0.75, 0.9); failWhy = `${game.timeClasses[tc].label.toLowerCase()} succeeds ${Math.round(s * 100)}% at ${tier}`;
     }
-    // without m, only actions that are still possible (and that the archetype had)
     const rest = arch.mechanisms.filter((x) => x !== m);
-    // a robot without the wrist keeps scoring high in the rules above, but if it was built with one, losing it costs the high node
-    let keep = arch.can.filter((id) => canDo(id, rest, flags));
-    if (m === 'Wrist') keep = keep.filter((id) => id !== 'score_high');
+    const keep = arch.can.filter((id) => canDo(id, rest, flags, cls));
     const lostActions = arch.can.filter((id) => !keep.includes(id));
     const broken = { ...arch, id: `${arch.id}__no_${m}`, can: keep };
     const after = lostActions.length ? Math.min(base, avg(withArchetype(g, broken), broken.id)) : base;
@@ -116,129 +113,101 @@ export function riskGrid(game, lib, arch, tier) {
 // speed multiplies every time (0.5 = twice as fast as the tier measured).
 export const SWEEP = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.4, 2.8, 3];
 
-// rows the archetype can reach and how many nodes each holds
-function reachRows(game, arch) {
-  const A = actionById(game);
-  return ['score_high', 'score_mid', 'score_low'].filter((id) => arch.can.includes(id)).map((id) => ({ node: A[id].node, cap: A[id].capacity }));
-}
-// "full" = every high and mid node it can reach is filled (hybrid-only robots: the hybrid row)
-export function atWall(game, arch, filled) {
-  const rows = reachRows(game, arch);
-  const top = rows.filter((r) => r.node !== 'low');
-  const use = top.length ? top : rows;
-  return use.length > 0 && use.every((r) => filled[r.node] >= r.cap);
+// "the wall" in Hero Heist: every district this robot can work is as owned as its pieces can make it
+// (fully owned for a panel robot, partly owned for a bubble-only robot). Past that, extra speed only buys
+// 3-point bubbles into districts already owned.
+export function atWall(game, arch, plan) {
+  const panels = arch.can.includes('deliver_slot') || arch.can.includes('deliver_top');
+  const reach = game.districts.filter((d) => !panels || arch.can.includes('shoot_bubble') || arch.can.includes(d.mailbox === 'top' ? 'deliver_top' : 'deliver_slot')).length;
+  return panels ? plan.owned.full >= reach : plan.owned.partial + plan.owned.full >= reach;
 }
 
 export function sweep(game, lib, archIds, tier, mults = SWEEP) {
   return archIds.map((id) => {
     const arch = archById(game, id);
-    const pts = mults.map((m) => { const p = planMatch(game, lib, id, tier, { speed: m }); return { m, total: p.total, filled: p.filled, full: atWall(game, arch, p.filled) }; });
+    const pts = mults.map((m) => { const p = planMatch(game, lib, id, tier, { speed: m }); return { m, total: p.total, owned: p.owned, pieces: pieces(p), full: atWall(game, arch, p) }; });
     return { arch, pts, wall: wallSpeed(game, lib, id, tier) };
   });
 }
 
-// slowest multiplier at which the archetype still fills its top rows (bisection)
+// slowest multiplier at which the archetype still reaches the wall (bisection)
 export function wallSpeed(game, lib, archId, tier, lo = 0.2, hi = 3) {
   const arch = archById(game, archId);
-  const full = (m) => atWall(game, arch, planMatch(game, lib, archId, tier, { speed: m }).filled);
+  const full = (m) => atWall(game, arch, planMatch(game, lib, archId, tier, { speed: m }));
   if (!full(lo)) return null;
   if (full(hi)) return hi;
-  for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (full(mid)) lo = mid; else hi = mid; }
+  for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (full(mid)) lo = mid; else hi = mid; }
   return lo;
 }
 
-// average teleop seconds per scoring step in a plan
+// average teleop seconds per piece in a plan
 export function teleCycle(plan) {
-  const s = plan.steps.filter((x) => x.phase === 'teleop' && x.pts > 0);
-  return s.length ? s.reduce((a, b) => a + b.dt, 0) / s.length : NaN;
+  const s = plan.steps.filter((x) => x.phase === 'teleop' && x.events.length);
+  const n = s.reduce((a, b) => a + b.events.length, 0);
+  return n ? s.reduce((a, b) => a + b.dt, 0) / n : NaN;
 }
 
 // ---------- break-even prototype targets ----------
-// Cycle-level points per second, the same convention as the Cycles page:
-// teleop points, each cone carries its share of a link (5/3 × link credit).
-const linkShare = (game, a) => (a.link && game.links ? (game.links.points / game.links.size) * (game.links.credit ?? 1) : 0);
-
+// Each row: the time (or success rate) a mechanism must reach before it beats the alternative,
+// priced in points per second of the robot's best repeatable trip.
 export function breakEven(game, lib, tier, archId) {
   const A = actionById(game), arch = archById(game, archId), can = new Set(arch.can);
   const rows = [];
-  const pickId = can.has('pickup_dbl') ? 'pickup_dbl' : can.has('pickup_staged') ? 'pickup_staged' : [...can].find((x) => A[x].type === 'pickup');
-  const pick = A[pickId];
-  const toPick = pickId ? actionCost(lib, pick, 'grid', tier, archId) : null;
-  const back = pickId ? travelFor(lib, pick.zone, 'grid', tier).median : 0;
-  const base = toPick ? toPick.time + back : 0; // pickup + drive back, before the place
-  const place = (id) => { const al = alignFor(lib, A[id].timeClass, tier, archId); return al ? { a: al.mean, p: al.success ?? 1, n: al.attempts } : null; };
-  const ptsOf = (id) => A[id].points.teleop + linkShare(game, A[id]);
+  const trips = listCycles(game, lib, tier, archId).filter((c) => c.kind === 'cycle');
+  const best = trips[0];
 
-  if (pickId && can.has('score_high') && place('score_high')) {
-    const h = place('score_high');
-    for (const vs of ['score_mid', 'score_low']) {
-      if (!can.has(vs) || !place(vs)) continue;
-      // same 3-try rule as the planner: a cone lands with pDone = 1-(1-p)^3 and the place takes a·pDone/p
-      const done = (p) => 1 - (1 - p) ** TRIES;
-      const o = place(vs), other = base + o.a * done(o.p) / o.p, rateO = ptsOf(vs) * done(o.p) / other;
-      const H = ptsOf('score_high');
-      const maxAlign = (H * done(h.p) / rateO - base) * h.p / done(h.p);
-      const rateH = (p) => H * done(p) / (base + h.a * done(p) / p);
-      let minP = 2; for (let p = 0.05; p <= 1.0001; p += 0.01) if (rateH(p) >= rateO) { minP = p; break; }
+  // climbs: each climb against the next one down (or parking), priced at the best trip's points per second
+  const ladder = ['climb_high', 'climb_mid', 'climb_low', 'park'].filter((id) => can.has(id));
+  for (let i = 0; i < ladder.length - 1 && best; i++) {
+    const up = ladder[i], down = ladder[i + 1];
+    const cu = actionCost(lib, A[up], 'launch_mid', 'tower', tier, archId), cd = actionCost(lib, A[down], 'launch_mid', 'tower', tier, archId);
+    const ev = (a, c) => c.p * a.points.ok + (1 - c.p) * a.points.fail;
+    const gain = ev(A[up], cu) - ev(A[down], cd);
+    const maxAlign = cd.time - cu.travel + gain / best.pps; // whole climb must cost at most this
+    const minP = (best.pps * (cu.time - cd.time) + ev(A[down], cd) - A[up].points.fail) / (A[up].points.ok - A[up].points.fail);
+    if (gain <= 0) { // at the measured success rate the higher climb loses points: the target is reliability
+      const need = Math.min(1, Math.max(0, minP));
       rows.push({
-        id: `high_vs_${A[vs].node}`, mech: `Elevator: high instead of ${A[vs].node === 'low' ? 'hybrid' : A[vs].node}`,
-        target: `place high in ≤ ${fmt(maxAlign)} s`, limit: maxAlign, measured: h.a, unit: 's', met: metBy(h.a, maxAlign), n: h.n,
-        alt: minP <= 1 ? `or keep ${fmt(h.a)} s and succeed ≥ ${Math.round(minP * 100)}%` : 'no success rate is enough at the measured time',
-        why: `${A[pickId].label.replace(/^Pick up a cone from the /, '').replace(/^Pick up (a |the )?/, '')} → high (${ptsOf('score_high')} pts) beats → ${A[vs].node === 'low' ? 'hybrid' : A[vs].node} (${fmt(ptsOf(vs))} pts${A[vs].link ? ' with link share' : ''}, ${fmt(other)} s cycle) only while the place takes ≤ ${fmt(maxAlign)} s a try at its ${Math.round(h.p * 100)}% success (up to 3 tries)`,
+        id: up, mech: `${A[up].label} instead of ${A[down].label.toLowerCase()}`,
+        target: need < 1 ? `succeed ≥ ${Math.round(need * 100)}%` : 'cannot pay at the measured time', limit: need * 100, measured: cu.p * 100, unit: '%', met: false, n: cu.alignN,
+        alt: `or climb faster than ${fmt(cu.align)} s`,
+        why: `at ${Math.round(cu.p * 100)}% success it averages ${fmt(-gain)} pts less than the ${A[down].label.toLowerCase()}, so it costs points until it succeeds ≥ ${Math.round(need * 100)}% of the time`,
       });
+      continue;
     }
-  }
-
-  // engage vs one more cone: balancing costs seconds a cycle could have used
-  const cycles = listCycles(game, lib, tier, archId).filter((c) => c.kind === 'cycle');
-  const best = cycles[0];
-  if (best && can.has('balance_end')) {
-    const b = actionCost(lib, A.balance_end, 'grid', tier, archId);
-    const pk = can.has('park') ? actionCost(lib, A.park, 'grid', tier, archId) : { time: 0 };
-    const parkPts = can.has('park') ? A.park.points.ok : 0;
-    const { ok, fail } = A.balance_end.points;
-    const gain = fail + (ok - fail) * b.p - parkPts;
-    const extra = b.time - pk.time;
-    const maxTime = gain / best.pps + pk.time; // whole balance (drive + engage) seconds
-    const maxAlign = maxTime - b.travel;
-    const minP = (best.pps * extra - (fail - parkPts)) / (ok - fail);
     rows.push({
-      id: 'engage', mech: 'Dock and engage (endgame)',
-      target: `engage in ≤ ${fmt(maxAlign)} s`, limit: maxAlign, measured: b.align, unit: 's', met: metBy(b.align, maxAlign), n: b.alignN,
-      alt: minP <= 0 ? 'any success rate pays at the measured time' : minP <= 1 ? `or keep ${fmt(b.align)} s and engage ≥ ${Math.round(minP * 100)}%` : 'no success rate is enough at the measured time',
-      why: `engaging is worth ${fmt(gain)} pts over parking (${ok} × ${Math.round(b.p * 100)}% + ${fail} × ${Math.round((1 - b.p) * 100)}% − ${parkPts}); the best cone cycle (${best.label}) earns ${fmt(best.pps)} pts/s, so the ${fmt(extra)} s it costs must stay under ${fmt(gain / best.pps)} s`,
+      id: up, mech: `${A[up].label} instead of ${A[down].label.toLowerCase()}`,
+      target: `climb in ≤ ${fmt(maxAlign)} s`, limit: maxAlign, measured: cu.align, unit: 's', met: metBy(cu.align, maxAlign), n: cu.alignN,
+      alt: minP <= 0 ? 'any success rate pays at the measured time' : minP <= 1 ? `or keep ${fmt(cu.align)} s and succeed ≥ ${Math.round(minP * 100)}%` : 'no success rate is enough at the measured time',
+      why: `worth ${fmt(gain)} pts more on average (${A[up].points.ok} × ${Math.round(cu.p * 100)}%); the best trip (${best.label}) earns ${fmt(best.pps)} pts/s, so the extra ${fmt(cu.time - cd.time)} s must stay under ${fmt(gain / best.pps)} s`,
     });
   }
 
-  // staged cones (floor intake, close) vs the shelf (far, but quick to grab)
-  if (can.has('pickup_staged') && can.has('pickup_dbl')) {
-    const sc = can.has('score_high') ? 'score_high' : can.has('score_mid') ? 'score_mid' : 'score_low';
-    const sh = place(sc) || { a: 0, p: 1 };
-    const scoreT = sh.a / sh.p;
-    const shelfT = actionCost(lib, A.pickup_dbl, 'grid', tier, archId).time + travelFor(lib, 'dbl_sub', 'grid', tier).median + scoreT;
-    const rt = 2 * travelFor(lib, 'grid', 'staged', tier).median;
-    const fl = alignFor(lib, 'intake_floor', tier, archId) || { mean: NaN, success: 1, attempts: 0 };
-    const maxAlign = (fl.success ?? 1) * (shelfT - rt - scoreT);
+  // panels vs bubbles: for a robot that can do both, how fast must a panel delivery be to beat a bubble trip?
+  const panelTrip = trips.find((c) => c.pickup.piece === 'panel'), bubbleTrip = trips.find((c) => c.pickup.piece === 'bubble');
+  if (panelTrip && bubbleTrip) {
+    const d = actionCost(lib, A.deliver_slot, 'collector', 'U3', tier, archId);
+    const slack = panelTrip.points / bubbleTrip.pps - (panelTrip.time - d.align * panelTrip.cones);
+    const maxAlign = slack / panelTrip.cones;
     rows.push({
-      id: 'staged', mech: 'Floor intake (staged cones)',
-      target: `grab a staged cone in ≤ ${fmt(maxAlign)} s`, limit: maxAlign, measured: fl.mean, unit: 's', met: metBy(fl.mean, maxAlign), n: fl.attempts,
-      alt: '4 staged cones only, then back to the shelf',
-      why: `the staged cones are a ${fmt(rt)} s round trip against a ${fmt(shelfT)} s shelf cycle, so the floor grab (at ${Math.round((fl.success ?? 1) * 100)}% success) has ${fmt(maxAlign)} s to spare`,
+      id: 'panel', mech: 'Panel gripper: deliver a story panel',
+      target: `deliver in ≤ ${fmt(maxAlign)} s`, limit: maxAlign, measured: d.align, unit: 's', met: metBy(d.align, maxAlign), n: d.alignN,
+      alt: `the bubble trip (${bubbleTrip.label}) earns ${fmt(bubbleTrip.pps)} pts/s`,
+      why: `a panel trip (${panelTrip.label}) is worth ${fmt(panelTrip.points)} pts on an empty district; it beats bubbles only while each delivery takes ≤ ${fmt(maxAlign)} s`,
     });
   }
 
-  // the pace that reaches the capacity wall
+  // the pace that reaches the wall
   const w = wallSpeed(game, lib, archId, tier);
   const plan1 = planMatch(game, lib, archId, tier);
   const c1 = teleCycle(plan1);
   if (w != null && Number.isFinite(c1)) {
-    const planW = planMatch(game, lib, archId, tier, { speed: w });
-    const cw = teleCycle(planW);
+    const cw = teleCycle(planMatch(game, lib, archId, tier, { speed: w }));
     rows.push({
-      id: 'wall', mech: 'Whole cycle (drive, pick, place)',
-      target: `average ≤ ${fmt(cw)} s per cone`, limit: cw, measured: c1, unit: 's', met: w >= 1, n: null,
+      id: 'wall', mech: 'Whole cycle (drive, pick, score)',
+      target: `average ≤ ${fmt(cw)} s per piece`, limit: cw, measured: c1, unit: 's', met: w >= 1, n: null,
       alt: `${(Math.floor(w * 100) / 100).toFixed(2)}× the measured times`,
-      why: `at that pace the plan fills every ${reachRows(game, arch).some((r) => r.node !== 'low') ? 'high and mid' : 'hybrid'} node it can reach (the capacity wall); faster cycles only add hybrid cones`,
+      why: `at that pace one robot owns every district it can work on an empty field (the wall); past it, extra pieces are 3-point bubbles into owned districts`,
     });
   }
   return rows;
@@ -257,53 +226,30 @@ export function histogram(scores, width = 5) {
 }
 
 // ---------- ranking points ----------
-// Activation: 26 charge station points per alliance. Auto: only one robot's
-// dock/engage counts (12 engaged, 8 docked), so the robot with the best engage
-// rate goes. Endgame: every robot that can balance tries (10 engaged, 6
-// docked). Each robot's engage is drawn on its own from its tier's success
-// rate (a simplification: on the real field one level station engages all).
-// A failed engage scores the game file's docked points only for the share
-// `dockedShare` of failures (1 = always docked, as the game file says; the
-// research notes put real docked-not-level near a quarter of failed attempts);
-// the rest roll off or never get on, 0 charge station points.
-// Sustainability needs 5 links. Under the sim's rules every row links, so an
-// alliance can make 9 (3 per row); the sim itself awards no ranking points.
-export const ACTIVATION = 26;
-export const SUSTAIN_LINKS = 5;
-export function maxLinks(game) {
-  if (!game.links) return 0;
-  const rows = game.links.rows || [game.links.node];
-  return game.actions.filter((a) => a.type === 'score' && rows.includes(a.node) && a.capacity).reduce((k, a) => k + Math.floor(a.capacity / game.links.size), 0);
-}
-
-export function rpOdds(game, lib, robots, { n = 10000, seed = 7, dockedShare = 1 } = {}) {
+// Tower RP: 60 tower points as a squad (park 5, low 20, medium 35, high 50). Each robot goes for the
+// highest climb it can do; its success is its tier's measured rate, and a failed climb still parks
+// (5 pts) when parkShare says so (1 = always ends in the tower zone). Robots are independent here.
+// The districts RP (8 partial or 5 full) and the leave-the-tower RP depend on the whole squad and
+// the opponents: see Holes (3v3 sim).
+export const TOWER_RP = 60;
+export function rpOdds(game, lib, robots, { n = 10000, seed = 7, parkShare = 1 } = {}) {
   const A = actionById(game);
   const bots = robots.map((r) => {
     const arch = archById(game, r.arch);
-    const al = alignFor(lib, 'balance', r.tier, r.arch);
-    return { ...r, name: arch.name, p: al?.success ?? 0, n: al?.attempts ?? 0, auto: arch.can.includes('balance_auto'), end: arch.can.includes('balance_end') };
+    const id = ['climb_high', 'climb_mid', 'climb_low', 'park'].find((x) => arch.can.includes(x));
+    const al = id ? alignFor(lib, A[id].timeClass, r.tier, r.arch) : null;
+    return { ...r, name: arch.name, climb: id, label: id ? A[id].label : 'none', p: id === 'park' ? 1 : al?.success ?? 0, n: al?.attempts ?? 0, ok: id ? A[id].points.ok : 0, fail: id ? A[id].points.fail : 0 };
   });
-  const autoBot = bots.filter((b) => b.auto).sort((x, y) => y.p - x.p)[0] || null;
   const R = rng(seed);
-  const totals = [];
-  let hit = 0;
+  const totals = []; let hit = 0;
   for (let i = 0; i < n; i++) {
     let pts = 0;
-    const one = (p, pts) => (R.next() < p ? pts.ok : R.next() < dockedShare ? pts.fail : 0);
-    if (autoBot) pts += one(autoBot.p, A.balance_auto.points);
-    for (const b of bots) if (b.end) pts += one(b.p, A.balance_end.points);
-    totals.push(pts);
-    if (pts >= ACTIVATION) hit++;
+    for (const b of bots) pts += R.next() < b.p ? b.ok : R.next() < parkShare ? b.fail : 0;
+    totals.push(pts); if (pts >= TOWER_RP) hit++;
   }
-  totals.sort((x, y) => x - y);
   const counts = {};
   for (const t of totals) counts[t] = (counts[t] || 0) + 1;
-  const links = maxLinks(game);
-  return {
-    bots, autoBot, n, dockedShare, activation: hit / n, mean: totals.reduce((a, b) => a + b, 0) / n,
-    counts, maxPts: (autoBot ? A.balance_auto.points.ok : 0) + bots.filter((b) => b.end).length * A.balance_end.points.ok,
-    sustainability: null, maxLinks: links, linksNeeded: SUSTAIN_LINKS,
-  };
+  return { bots, n, parkShare, tower: hit / n, mean: totals.reduce((a, b) => a + b, 0) / n, counts, maxPts: bots.reduce((s, b) => s + b.ok, 0) };
 }
 
 // ---------- runs used ----------

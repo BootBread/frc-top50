@@ -89,9 +89,9 @@ window.addEventListener('unhandledrejection', (e) => showError(String(e.reason?.
 let cache = null;
 export async function loadAll() {
   if (cache) return cache;
-  const game = await (await fetch('data/game-2023.json')).json();
+  const game = await (await fetch('data/game-heist.json')).json();
   let own = null; try { own = localStorage.getItem(RUNS_KEY); } catch { /* storage blocked */ }
-  const text = own || (await (await fetch('data/runs-2023.jsonl')).text());
+  const text = own || (await (await fetch('data/runs-heist.jsonl')).text());
   const data = parseRuns(text);
   const lib = buildLibrary(data, game);
   const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d').length;

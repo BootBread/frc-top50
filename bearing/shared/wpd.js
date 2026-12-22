@@ -45,16 +45,13 @@ export function buildRows(game, lib, cat, archId, tier, { n = 100 } = {}) {
     const c = all.find((x) => x.c.option.id === ref.option.id && x.c.fps === fps);
     if (c) add('Movement', `fps${fps}`, `Free speed ${fps} ft/s (${c.c.ratio} ratio set)`, drivePts(c.s) - base, `vs the sim robot's ${ref.ratio}; a trip model, so too tall a gear loses acceleration`, { ladder: true });
   }
-  if (has('mobility')) add('Movement', 'mobility', 'Leave the community in auto', without(['mobility']), '3 pts once, if it fits the auto');
+  if (has('leave_tower')) add('Movement', 'leave', 'Leave the tower zone in auto', null, 'no points, but all three robots leaving is a ranking point', { source: 'game', fixed: 'D' });
 
   // Intake
-  for (const [id, text] of [['pickup_dbl', 'Grab cones from the double substation shelf'], ['pickup_sgl', 'Catch cones from the single substation chute'], ['push_tipped', 'Push tipped cones from the loading zone into hybrid bays'], ['pickup_staged', 'Pick up the staged cones mid-field']]) {
+  for (const [id, text] of [['pickup_bubble_floor', 'Pick speech bubbles off the floor (the 3×5 grid)'], ['pickup_bubble_hp', 'Take bubbles from the human player chute'], ['pickup_panel_hp', 'Take story panels from the human player slide'], ['pickup_panel_floor', 'Pick up the story panels along our wall']]) {
     if (has(id)) add('Intake', id, text, without([id]), 'points lost without it, if the robot keeps its other intakes');
   }
-  const hp = ['pickup_dbl', 'pickup_sgl'].filter((id) => has(id));
-  if ((arch.hold ?? 1) < 3 && (has('pickup_dbl') || has('pickup_sgl'))) add('Intake', 'hold3', 'Hold up to 3 cones at once (editor robot)', mcMean(game, lib, archId, tier, { hold: 3, n }) - base, 'load 3 at the substation, place all 3 in one trip');
-  if (hp.length > 1) add('Intake', 'hp_any', 'Take cones from the human player (shelf or chute)', without(hp), 'both stations together: they cover for each other');
-  for (const key of ['intake_shelf', 'intake_floor', 'push_tipped']) {
+  for (const key of ['intake_bubble_floor', 'intake_bubble_hp', 'intake_panel_hp']) {
     const m = mech(key);
     if (!m.needs.some((x) => can.has(x))) continue;
     const now = measured(lib, m, tier, archId);
@@ -64,10 +61,10 @@ export function buildRows(game, lib, cat, archId, tier, { n = 100 } = {}) {
   }
 
   // Scoring
-  for (const [id, text] of [['score_high', 'Place cones on high nodes'], ['score_mid', 'Place cones on mid nodes'], ['score_low', 'Place cones on hybrid nodes']]) {
+  for (const [id, text] of [['shoot_bubble', 'Shoot speech bubbles into city blocks (from a launch zone)'], ['deliver_slot', 'Deliver story panels to uptown / downtown mailboxes'], ['deliver_top', 'Deliver story panels over the top of foothill mailboxes']]) {
     if (has(id)) add('Scoring', id, text, without([id]), 'points lost if the robot can\'t do it');
   }
-  for (const key of ['place_high', 'place_mid']) {
+  for (const key of ['shoot_bubble', 'deliver_slot']) {
     const m = mech(key);
     if (!m.needs.some((x) => can.has(x))) continue;
     const now = measured(lib, m, tier, archId);
@@ -76,31 +73,33 @@ export function buildRows(game, lib, cat, archId, tier, { n = 100 } = {}) {
     if (p != null && p < 0.97) add('Scoring', `${key}p`, `${m.label} works ${Math.round(Math.min(0.99, p + 0.1) * 100)}% of the time`, reliable(key, Math.min(0.99, p + 0.1)), `now ${Math.round(p * 100)}%`, { ladder: true });
   }
 
-  // End Game
-  if (has('balance_end')) {
-    add('End Game', 'balance_end', 'Dock and engage the charge station in the endgame', without(['balance_end']), 'vs parking');
-    const m = mech('balance'), now = measured(lib, m, tier, archId), p = successRate(lib, m, tier, archId);
-    for (const k of [0.8, 0.6]) add('End Game', `bal${k}`, `Engage in under ${(now * k).toFixed(1)} s`, faster('balance', k), `now ${now.toFixed(1)} s`, { ladder: true });
-    if (p != null) for (const q of [0.8, 0.95]) if (q > p) add('End Game', `balp${q}`, `Engage ${Math.round(q * 100)}% of the time`, reliable('balance', q), `now ${Math.round(p * 100)}%`, { ladder: true });
+  // End Game: the highest climb it does, against the next one down
+  const climbs = ['climb_high', 'climb_mid', 'climb_low'].filter((id) => has(id));
+  if (climbs.length) {
+    const top = climbs[0], lower = ['climb_high', 'climb_mid', 'climb_low', 'park'].slice(['climb_high', 'climb_mid', 'climb_low'].indexOf(top) + 1);
+    add('End Game', top, `${A[top].label}`, without([top]), `vs the next climb down (${A[lower.find((x) => has(x))]?.label.toLowerCase() ?? 'nothing'})`);
+    const m = mech(top), now = measured(lib, m, tier, archId), p = successRate(lib, m, tier, archId);
+    for (const k of [0.8, 0.6]) add('End Game', `${top}${k}`, `${m.label} in under ${(now * k).toFixed(1)} s`, faster(top, k), `now ${now.toFixed(1)} s`, { ladder: true });
+    if (p != null) for (const q of [0.8, 0.95]) if (q > p) add('End Game', `${top}p${q}`, `${m.label} works ${Math.round(q * 100)}% of the time`, reliable(top, q), `now ${Math.round(p * 100)}%`, { ladder: true });
   }
-  if (has('park')) add('End Game', 'park', 'Park in the community at the end', without(['park', 'balance_end']) - (has('balance_end') ? without(['balance_end']) : 0), 'the fallback when engaging fails');
+  if (has('park')) add('End Game', 'park', 'Park in our tower zone at the end', without(['park', ...climbs]) - (climbs.length ? without(climbs) : 0), 'the fallback when a climb fails');
 
   // Autos
-  if (has('balance_auto')) add('Autos', 'balance_auto', 'Engage the charge station in auto', without(['balance_auto']), 'auto engage also predicts wins: see Holes');
-  add('Autos', 'preload', 'Score the preloaded cone', null, 'always in the plan; free points', { source: 'game', fixed: 'D' });
-  if (has('pickup_staged')) add('Autos', 'twopiece', 'Two-cone auto (preload + a staged cone)', without(['pickup_staged']), 'value of the staged cones over the whole match');
+  add('Autos', 'preload', 'Score the preloaded pieces', null, 'always in the plan; 6-point bubbles and a head start on ownership', { source: 'game', fixed: 'D' });
+  add('Autos', 'autofull', 'Fully own a district in auto (+10 once)', null, 'needs two panels into one neutral district inside 15 s: a Commander with its preload plus one more, or two robots together', { source: 'game' });
 
   // Robot Construction: not priced by the sim
   const man = (text, why, level) => rows.push({ section: 'Robot Construction', id: `c_${text.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`, text, value: null, suggest: level || null, why, source: 'manual' });
   man('Pass inspection', 'must, to play', 'D');
-  man('Frame perimeter ≤ 120 in', '2023 rule: check the manual', 'D');
-  man('Height ≤ 6 ft 6 in; extension ≤ 48 in past the frame', '2023 rule: check the manual', 'D');
-  man('Weight ≤ 125 lb without bumpers and battery', '2023 rule: check the manual', 'D');
+  const cls = game.classes[arch.class];
+  man(`Frame perimeter ≤ ${cls.perimeter} in (${cls.label})`, 'class limit: check the manual', 'D');
+  man(`Start ≤ ${cls.startHeight} in tall; never taller than ${cls.maxHeight} in`, 'class limit: check the manual', 'D');
+  man(`Weight ≤ ${cls.weight} lb without bumpers and battery`, 'class limit: check the manual', 'D');
   man('Robust bumpers, easy to swap colors', 'from last year\'s list', 'P');
   man('Easy to maintain; easy battery swap', 'from last year\'s list', 'P');
   man('Low number of DOF / simple design', `${arch.dof} DOF for this design; see Archetypes`, 'P');
   man('Protect electronics; organized, readable wiring', 'from last year\'s list', 'P');
-  man('Low center of gravity / doesn\'t tip on the charge station', 'charge station tilts 15°', 'P');
+  man('Low center of gravity / doesn\'t tip while climbing', 'climb pads are 35-45 in up', 'P');
   man('Camera / AprilTag tracking', 'from last year\'s list', 'W');
   man('Status LEDs', 'from last year\'s list', 'W');
   man('Looks nice; sponsor panel', 'from last year\'s list', 'W');
@@ -112,11 +111,20 @@ export function scoringTable(game) {
   const out = [];
   for (const a of game.actions) {
     const p = a.points;
-    if (p == null) continue;
+    if (p == null || p === 0) continue;
     if (typeof p === 'number') out.push({ label: a.label, auto: p, teleop: null });
     else if ('auto' in p || 'teleop' in p) out.push({ label: a.label, auto: p.auto || null, teleop: p.teleop || null });
-    else out.push({ label: a.label, auto: a.type === 'auto' ? p.ok : null, teleop: a.type === 'auto' ? null : p.ok, note: p.fail ? `${p.fail} if only docked` : '' });
+    else out.push({ label: a.label, auto: a.type === 'auto' ? p.ok : null, teleop: a.type === 'auto' ? null : p.ok, note: p.fail ? `${p.fail} if the climb fails (still parked)` : '' });
   }
-  if (game.links) out.push({ label: `Link (${game.links.size} side by side)`, auto: game.links.points, teleop: game.links.points });
+  if (game.ownership) {
+    const P = game.pieces.bubble.points, O = game.ownership;
+    out.unshift({ label: 'Bubble into our partly / fully owned district', auto: P.owned.auto, teleop: P.owned.teleop, note: 'no ownership change' },
+      { label: 'Bubble into a neutral district', auto: P.neutral.auto, teleop: P.neutral.teleop, note: '+1 ownership' },
+      { label: 'Story panel into a neutral or our partial district', auto: null, teleop: null, note: '+2 ownership' },
+      { label: 'Story panel into an opponent-owned district', auto: null, teleop: null, note: '−4 opponent ownership' },
+      { label: 'District partly owned (2-3), while it lasts', auto: O.points.partial, teleop: O.points.partial },
+      { label: 'District fully owned (4), replaces the 10', auto: O.points.full, teleop: O.points.full },
+      { label: 'Full ownership reached in auto, once per district', auto: O.autoFullBonus, teleop: null });
+  }
   return out;
 }
