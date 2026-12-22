@@ -34,7 +34,7 @@ export function tripTime(d, fps, type) {
 // human player <-> a downtown mailbox, and launch zone -> tower for the endgame
 function tripDists(game) {
   const z = game.zones, dist = (a, b) => Math.hypot(z[a].x - z[b].x, z[a].y - z[b].y);
-  return [dist('collector', 'launch_mid'), dist('bubble_grid', 'launch_mid'), dist('collector', 'D3'), dist('launch_mid', 'tower')];
+  return [dist('bubble_chute', 'launch_near'), dist('bubble_grid', 'launch_mid'), dist('panel_slide', 'D3'), dist('launch_mid', 'tower')];
 }
 
 export const reference = (cat) => configs(cat).find((c) => c.key === `${cat.reference.id}|${cat.reference.ratio}`);

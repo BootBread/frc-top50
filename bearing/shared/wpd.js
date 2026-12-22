@@ -85,21 +85,21 @@ export function buildRows(game, lib, cat, archId, tier, { n = 100 } = {}) {
   if (has('park')) add('End Game', 'park', 'Park in our tower zone at the end', without(['park', ...climbs]) - (climbs.length ? without(climbs) : 0), 'the fallback when a climb fails');
 
   // Autos
-  add('Autos', 'preload', 'Score the preloaded pieces', null, 'always in the plan; 6-point bubbles and a head start on ownership', { source: 'game', fixed: 'D' });
+  add('Autos', 'preload', 'Score the preloaded pieces', null, `always in the plan; a bubble pays ${game.pieces.bubble.points.neutral.auto} in a neutral district in auto, ${game.pieces.bubble.points.owned.auto} once we own it`, { source: 'game', fixed: 'D' });
   add('Autos', 'autofull', 'Fully own a district in auto (+10 once)', null, 'needs two panels into one neutral district inside 15 s: a Commander with its preload plus one more, or two robots together', { source: 'game' });
 
   // Robot Construction: not priced by the sim
   const man = (text, why, level) => rows.push({ section: 'Robot Construction', id: `c_${text.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`, text, value: null, suggest: level || null, why, source: 'manual' });
   man('Pass inspection', 'must, to play', 'D');
   const cls = game.classes[arch.class];
-  man(`Frame perimeter ≤ ${cls.perimeter} in (${cls.label})`, 'class limit: check the manual', 'D');
-  man(`Start ≤ ${cls.startHeight} in tall; never taller than ${cls.maxHeight} in`, 'class limit: check the manual', 'D');
-  man(`Weight ≤ ${cls.weight} lb without bumpers and battery`, 'class limit: check the manual', 'D');
+  man(`Frame perimeter ≤ ${cls.perimeter} in (${cls.label})`, 'class limit (Hero Classes table)', 'D');
+  man(`Start ≤ ${cls.startHeight} in tall; never taller than ${cls.maxHeight} in`, 'class limit (Hero Classes table)', 'D');
+  man(`Weight ≤ ${cls.weight} lb`, 'class limit (Hero Classes table); the manual does not say whether bumpers and battery count', 'D');
   man('Robust bumpers, easy to swap colors', 'from last year\'s list', 'P');
   man('Easy to maintain; easy battery swap', 'from last year\'s list', 'P');
   man('Low number of DOF / simple design', `${arch.dof} DOF for this design; see Archetypes`, 'P');
   man('Protect electronics; organized, readable wiring', 'from last year\'s list', 'P');
-  man('Low center of gravity / doesn\'t tip while climbing', 'climb pads are 35-45 in up', 'P');
+  man('Low center of gravity / doesn\'t tip while climbing', 'climb pads hang 66 in up and can only be clamped, not hooked (G20)', 'P');
   man('Camera / AprilTag tracking', 'from last year\'s list', 'W');
   man('Status LEDs', 'from last year\'s list', 'W');
   man('Looks nice; sponsor panel', 'from last year\'s list', 'W');

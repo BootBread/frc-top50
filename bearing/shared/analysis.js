@@ -6,7 +6,7 @@
 // numbers, so the pages and node tests read the same results.
 
 import { alignFor, travelFor, quantile } from './stats.js';
-import { planMatch, monteCarlo, actionCost, actionById, archById, listCycles } from './model.js';
+import { hasData, planMatch, monteCarlo, actionCost, actionById, archById, listCycles, canReach } from './model.js';
 import { rng } from './rng.js';
 
 // ---------- mechanisms -> actions ----------
@@ -14,9 +14,9 @@ import { rng } from './rng.js';
 // mechanism it needs AND its class can carry the piece:
 //   every action               a drivetrain (Swerve or Tank drive)
 //   leave the tower, park      the drivetrain only
-//   low climb                  the drivetrain only (drive up onto a climb pad)
+//   low climb                  Climber (every climb hangs from a pad 66 in up)
 //   medium climb               Climber
-//   high climb                 Climber, and the robot is built for the 45 in climb
+//   high climb                 Climber, and the robot is folds to 33 in (45 + 33 = the 78 in limit)
 //   bubble pickups             Ball intake (class must carry bubbles: Mystic or Gadgeteer)
 //   shoot a bubble             Ball intake + Shooter, from a launch zone
 //   panel pickups              Panel gripper (class must carry panels: Commander or Gadgeteer)
@@ -31,8 +31,8 @@ export function canDo(actionId, mechs, flags = {}, cls = null) {
   if (!DRIVES.some((d) => m.has(d))) return false;
   const panels = !cls || (cls.hold.panel || cls.holdOnly?.panel) > 0, bubbles = !cls || (cls.hold.bubble || cls.holdOnly?.bubble) > 0;
   switch (actionId) {
-    case 'leave_tower': case 'park': case 'climb_low': return true;
-    case 'climb_mid': return m.has('Climber');
+    case 'leave_tower': case 'park': return true;
+    case 'climb_low': case 'climb_mid': return m.has('Climber');
     case 'climb_high': return m.has('Climber') && !!flags.highClimb;
     case 'pickup_bubble_floor': case 'pickup_bubble_hp': return bubbles && m.has('Ball intake');
     case 'shoot_bubble': return bubbles && m.has('Ball intake') && m.has('Shooter');
@@ -51,7 +51,8 @@ export const flagsOf = (arch) => ({ highClimb: arch.can.includes('climb_high') }
 
 // in-memory archetype from a class and ticked mechanisms (never saved)
 export function buildArchetype(game, clsId, mechs, flags, id = 'custom', name = 'Your build') {
-  return { id, class: clsId, name, notes: 'Built on the page, not saved.', mechanisms: [...mechs], dof: dofOf(mechs), can: deriveCan(game, mechs, flags, clsId) };
+  // a robot folded to 33 in for the high climb can't also carry a tall elevator
+  return { id, class: clsId, ...(flags.highClimb && mechs.includes('Climber') ? { reachIn: 60 } : {}), name, notes: 'Built on the page, not saved.', mechanisms: [...mechs], dof: dofOf(mechs), can: deriveCan(game, mechs, flags, clsId) };
 }
 // planMatch looks archetypes up in game.archetypes, so add ours to a copy
 export function withArchetype(game, arch) {
@@ -118,7 +119,7 @@ export const SWEEP = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.4, 2.
 // 3-point bubbles into districts already owned.
 export function atWall(game, arch, plan) {
   const panels = arch.can.includes('deliver_slot') || arch.can.includes('deliver_top');
-  const reach = game.districts.filter((d) => !panels || arch.can.includes('shoot_bubble') || arch.can.includes(d.mailbox === 'top' ? 'deliver_top' : 'deliver_slot')).length;
+  const reach = game.districts.filter((d) => !panels || (canReach(game, arch, d) && arch.can.includes(d.mailbox === 'top' ? 'deliver_top' : 'deliver_slot'))).length;
   return panels ? plan.owned.full >= reach : plan.owned.partial + plan.owned.full >= reach;
 }
 
@@ -151,10 +152,10 @@ export function teleCycle(plan) {
 // Each row: the time (or success rate) a mechanism must reach before it beats the alternative,
 // priced in points per second of the robot's best repeatable trip.
 export function breakEven(game, lib, tier, archId) {
-  const A = actionById(game), arch = archById(game, archId), can = new Set(arch.can);
+  const A = actionById(game), arch = archById(game, archId), can = new Set(arch.can.filter((id) => hasData(lib, A[id], tier, archId)));
   const rows = [];
   const trips = listCycles(game, lib, tier, archId).filter((c) => c.kind === 'cycle');
-  const best = trips[0];
+  const best = trips.find((c) => c.repeat === 'infinite') || trips[0]; // a stack that runs out can't price the whole match
 
   // climbs: each climb against the next one down (or parking), priced at the best trip's points per second
   const ladder = ['climb_high', 'climb_mid', 'climb_low', 'park'].filter((id) => can.has(id));
@@ -186,7 +187,7 @@ export function breakEven(game, lib, tier, archId) {
   // panels vs bubbles: for a robot that can do both, how fast must a panel delivery be to beat a bubble trip?
   const panelTrip = trips.find((c) => c.pickup.piece === 'panel'), bubbleTrip = trips.find((c) => c.pickup.piece === 'bubble');
   if (panelTrip && bubbleTrip) {
-    const d = actionCost(lib, A.deliver_slot, 'collector', 'U3', tier, archId);
+    const d = actionCost(lib, A.deliver_slot, 'panel_slide', 'U3', tier, archId);
     const slack = panelTrip.points / bubbleTrip.pps - (panelTrip.time - d.align * panelTrip.cones);
     const maxAlign = slack / panelTrip.cones;
     rows.push({
@@ -231,12 +232,11 @@ export function histogram(scores, width = 5) {
 // (5 pts) when parkShare says so (1 = always ends in the tower zone). Robots are independent here.
 // The districts RP (8 partial or 5 full) and the leave-the-tower RP depend on the whole squad and
 // the opponents: see Holes (3v3 sim).
-export const TOWER_RP = 60;
 export function rpOdds(game, lib, robots, { n = 10000, seed = 7, parkShare = 1 } = {}) {
   const A = actionById(game);
   const bots = robots.map((r) => {
     const arch = archById(game, r.arch);
-    const id = ['climb_high', 'climb_mid', 'climb_low', 'park'].find((x) => arch.can.includes(x));
+    const id = ['climb_high', 'climb_mid', 'climb_low', 'park'].find((x) => arch.can.includes(x) && hasData(lib, A[x], r.tier, r.arch));
     const al = id ? alignFor(lib, A[id].timeClass, r.tier, r.arch) : null;
     return { ...r, name: arch.name, climb: id, label: id ? A[id].label : 'none', p: id === 'park' ? 1 : al?.success ?? 0, n: al?.attempts ?? 0, ok: id ? A[id].points.ok : 0, fail: id ? A[id].points.fail : 0 };
   });
@@ -245,7 +245,7 @@ export function rpOdds(game, lib, robots, { n = 10000, seed = 7, parkShare = 1 }
   for (let i = 0; i < n; i++) {
     let pts = 0;
     for (const b of bots) pts += R.next() < b.p ? b.ok : R.next() < parkShare ? b.fail : 0;
-    totals.push(pts); if (pts >= TOWER_RP) hit++;
+    totals.push(pts); if (pts >= game.rp.tower.points) hit++;
   }
   const counts = {};
   for (const t of totals) counts[t] = (counts[t] || 0) + 1;

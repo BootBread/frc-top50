@@ -1,5 +1,5 @@
 // Bearing page helpers: masthead + nav, data loading, formatting, URL state.
-import { parseRuns, buildLibrary, badge } from '../shared/stats.js';
+import { parseRuns, buildLibrary, badge, runsFit } from '../shared/stats.js';
 
 // ---- theme: auto (follow the system) / light / dark, saved in localStorage ----
 const THEME_KEY = 'bearing.theme', THEMES = ['auto', 'light', 'dark'];
@@ -91,17 +91,31 @@ export async function loadAll() {
   if (cache) return cache;
   const game = await (await fetch('data/game-heist.json')).json();
   let own = null; try { own = localStorage.getItem(RUNS_KEY); } catch { /* storage blocked */ }
-  const text = own || (await (await fetch('data/runs-heist.jsonl')).text());
-  const data = parseRuns(text);
+  let data = own ? parseRuns(own) : null, refused = null;
+  if (data && (refused = runsFit(data, game))) { own = null; data = null; } // saved runs from another game would give wrong answers quietly
+  if (!data) data = parseRuns(await (await fetch('data/runs-heist.jsonl')).text());
   const lib = buildLibrary(data, game);
   const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d').length;
   const note = document.getElementById('datanote');
   if (note) note.innerHTML = own
     ? `Your runs: ${data.runs.size} runs, ${data.actions.length} action rows · ${game.name} · <a href="timing.html#import">change</a>`
-    : `<b>Fake data</b> ${game.name} · ${sims} sim runs + ${data.runs.size - sims} video checks, ${data.actions.length.toLocaleString()} action rows · <a href="timing.html#import">load your own</a>`;
+    : `<b>Fake data</b> ${game.name} · ${sims} sim runs + ${data.runs.size - sims} video checks, ${data.actions.length.toLocaleString()} action rows · <a href="timing.html#import">load your own</a>${refused ? `<br><b>Your saved runs were not used:</b> ${esc(refused)}.` : ''}`;
   cache = { game, data, lib, own: !!own };
   return cache;
 }
+
+// ranges over possible worlds (tools/worlds.mjs): how sure is the answer? null if missing or made for other rules or your own runs
+export async function loadWorlds({ game, own }) {
+  if (own) return null;
+  try { const w = await (await fetch('data/worlds-heist.json')).json(); return w.game === game.id && w.version === game.version ? w : null; } catch { return null; }
+}
+export function worldsHtml(w, game, tier) {
+  const t = w?.tiers?.[tier]; if (!t) return '<tr><td class="sub">No range data for these runs. Rerun tools/worlds.mjs after changing the runs.</td></tr>';
+  const rows = Object.entries(t.archetypes).filter(([id]) => game.archetypes.some((a) => a.id === id)).sort((a, b) => b[1].best - a[1].best);
+  return `<tr><th>Robot</th><th class="n">Low</th><th class="n">Middle</th><th class="n">High</th><th class="n">Best robot in</th></tr>` + rows.map(([id, v], i) =>
+    `<tr class="${i ? '' : 'mark'}"><td>${esc(game.archetypes.find((a) => a.id === id).name)}</td><td class="n">${Math.round(v.p10)}</td><td class="n">${Math.round(v.p50)}</td><td class="n">${Math.round(v.p90)}</td><td class="n"><b>${pct(v.best)}</b> of worlds</td></tr>`).join('');
+}
+export const worldsNote = (w) => (w ? `Nobody has played this game, so every action time could be well off. ${w.worlds} possible worlds: each one shifts every time and success rate by as much as past seasons say we could be wrong. Low and High are the 10th and 90th percentile of the average score.` : '');
 
 export const $ = (sel) => document.querySelector(sel);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

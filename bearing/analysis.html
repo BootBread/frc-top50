@@ -70,7 +70,7 @@ import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams, busy 
 import { timelineSheet } from './lib/sheets.js';
 import { planMatch, monteCarlo, archById } from './shared/model.js';
 import { rng } from './shared/rng.js';
-import { sweep, SWEEP, teleCycle, breakEven, histogram, bars, lineChart, archColor, rpOdds, TOWER_RP, q } from './shared/analysis.js';
+import { sweep, SWEEP, teleCycle, breakEven, histogram, bars, lineChart, archColor, rpOdds, q } from './shared/analysis.js';
 masthead('analysis.html'); footer();
 const { game, lib } = await loadAll();
 const tiers = game.tiers;
@@ -171,12 +171,12 @@ function renderRP() {
   $('#rpbots').innerHTML = `<caption>Tower by robot</caption><tr><th></th><th>Robot</th><th>Tier</th><th>Goes for</th><th>Success</th><th>Points</th></tr>` +
     r.bots.map((b, i) => `<tr><td>${i ? `Partner ${i}` : 'Us'}</td><td>${esc(b.name)}</td><td class="nw">${esc(tierTxt(b.tier))}</td><td>${esc(b.label)}</td><td class="c">${pct(b.p)}${b.climb !== 'park' ? ` <span class="sub">(${b.n})</span>` : ''}</td><td class="c">${b.ok}${b.fail ? ` / ${b.fail}` : ''}</td></tr>`).join('');
   $('#rp').innerHTML = `<caption>Ranking points</caption><tr><th>Ranking point</th><th>Needs</th><th>Odds</th><th>Why</th></tr>
-    <tr class="${r.tower >= 0.5 ? 'mark' : ''}"><td>Tower</td><td class="nw">${TOWER_RP} tower pts</td><td class="c"><b>${pct(r.tower)}</b></td><td>mean ${f1(r.mean)} pts, best case ${r.maxPts}${r.maxPts < TOWER_RP ? ': out of reach with these robots' : ''}</td></tr>
+    <tr class="${r.tower >= 0.5 ? 'mark' : ''}"><td>Tower</td><td class="nw">${game.rp.tower.points} tower pts</td><td class="c"><b>${pct(r.tower)}</b></td><td>mean ${f1(r.mean)} pts, best case ${r.maxPts}${r.maxPts < game.rp.tower.points ? ': out of reach with these robots' : ''}</td></tr>
     <tr><td>Districts</td><td class="nw">${game.rp.districts.partial} partial or ${game.rp.districts.full} full</td><td class="c">–</td><td>depends on what the opponents knock back: see <a href="holes.html">Holes</a></td></tr>
     <tr><td>Leave the tower</td><td class="nw">all 3 in auto</td><td class="c">–</td><td>every robot plans it; only a dead robot misses it</td></tr>`;
   const keys = Object.keys(r.counts).map(Number).sort((a, b) => a - b);
   $('#rpdist').innerHTML = `<caption>Tower points, ${r.n.toLocaleString()} sampled matches</caption><tr><th class="n">Points</th><th class="n">Matches</th><th class="n">Share</th><th></th></tr>` +
-    keys.map((k) => `<tr class="${k >= TOWER_RP ? 'mark' : ''}"><td class="n">${k}</td><td class="n">${r.counts[k].toLocaleString()}</td><td class="n">${pct(r.counts[k] / r.n)}</td><td>${k >= TOWER_RP ? 'tower RP' : ''}</td></tr>`).join('');
+    keys.map((k) => `<tr class="${k >= game.rp.tower.points ? 'mark' : ''}"><td class="n">${k}</td><td class="n">${r.counts[k].toLocaleString()}</td><td class="n">${pct(r.counts[k] / r.n)}</td><td>${k >= game.rp.tower.points ? 'tower RP' : ''}</td></tr>`).join('');
   rpLine = `Tower RP odds for this squad: <span class="ans">${pct(r.tower)}</span> (best case ${r.maxPts} tower pts).`;
   const li = document.getElementById('rpstory'); if (li) li.innerHTML = rpLine;
 }

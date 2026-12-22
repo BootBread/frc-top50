@@ -1,12 +1,12 @@
 {
  "id": "2025-heist",
  "name": "WCP Hero Heist (2025 CADathon)",
- "notes": "Two squads of three robots deliver STORY PANELS to MAILBOXES and shoot SPEECH BUBBLES into CITY BLOCKS to take OWNERSHIP of 20 DISTRICTS, then climb their TOWER. Ownership is one meter per district, 0 to 4 toward one squad: 0-1 neutral, 2-3 partial (10 pts), 4 full (25 pts, plus 10 once if reached in auto). Points are applied before the ownership change. Coordinates in feet: x from our (blue) squad wall, y from the uptown wall; red uses the mirror image. Not modelled: fouls, pins, human-player feed rate.",
+ "notes": "Two squads of three robots deliver STORY PANELS to MAILBOXES and shoot SPEECH BUBBLES into CITY BLOCKS to take OWNERSHIP of 20 DISTRICTS, then climb their TOWER. Ownership is one meter per district, 0 to 4 toward one squad: 0-1 neutral, 2-3 partial (10 pts), 4 full (25 pts, plus 10 once if reached in auto). Points are applied before the ownership change. Coordinates in feet: x from our (blue) squad wall, y from the uptown wall; red uses the mirror image. Scored pieces go back to that squad's human players and can be used again (12 panels and 30 bubbles per squad). Not modelled: fouls, pins, robots blocking each other, tie-breakers.",
  "source": {
   "manual": "https://docs.google.com/document/d/1nNpAchUD-hpe1uz8j9genUILXjWeNt5UqWTSC6C7gyg/edit",
   "fieldCad": "https://cad.onshape.com/documents/72ab84c17eaad5eb0db7fb43/w/b0a20be2e499269ecbe62338/e/ea33118b43086c8deb622d02",
   "scoreCalculator": "https://docs.google.com/spreadsheets/d/1_9hIPckxMzatyUShYeBjd_Ofs1SYfmzQ8WsadYTD4og/edit",
-  "positions": "measured from the field CAD top view, about ±1 ft"
+  "positions": "measured from the manual's top-down figure (field walls = 54 x 27 ft) and the CAD front view; positions about ±0.3 ft, heights about ±1 in"
  },
  "match": {
   "length": 135,
@@ -46,23 +46,28 @@
  ],
  "zones": {
   "start": {
-   "x": 14.7,
+   "x": 13.5,
    "y": 13.5,
    "label": "Tower zone (start)"
   },
   "tower": {
-   "x": 14.7,
-   "y": 13.3,
-   "label": "Our tower (climb pads)"
+   "x": 13.5,
+   "y": 13.5,
+   "label": "Our tower (climb pads on the truss, 66 in up)"
   },
-  "collector": {
-   "x": 6.0,
-   "y": 24.5,
-   "label": "Collector zone (distribution center)"
+  "panel_slide": {
+   "x": 7.5,
+   "y": 25.3,
+   "label": "Human player: story panel slide (collector zone)"
+  },
+  "bubble_chute": {
+   "x": 1.7,
+   "y": 24.8,
+   "label": "Human player: speech bubble chute (collector zone)"
   },
   "panel_wall": {
-   "x": 1.5,
-   "y": 13.0,
+   "x": 1.8,
+   "y": 13.5,
    "label": "Story panels along our squad wall"
   },
   "bubble_grid": {
@@ -73,7 +78,12 @@
   "launch_mid": {
    "x": 22.0,
    "y": 13.5,
-   "label": "Launch zone, middle (aim uptown / downtown)"
+   "label": "Launch zone, middle of the field (at the bubble grid)"
+  },
+  "launch_near": {
+   "x": 17.5,
+   "y": 19.5,
+   "label": "Launch zone, edge nearest our human player"
   },
   "launch_w": {
    "x": 6.0,
@@ -87,103 +97,103 @@
   },
   "U1": {
    "x": 17.0,
-   "y": 2.5,
+   "y": 2.8,
    "label": "District U1 (uptown)"
   },
   "U2": {
    "x": 21.0,
-   "y": 2.5,
+   "y": 2.8,
    "label": "District U2 (uptown)"
   },
   "U3": {
    "x": 24.9,
-   "y": 2.5,
+   "y": 2.8,
    "label": "District U3 (uptown)"
   },
   "U4": {
    "x": 28.9,
-   "y": 2.5,
+   "y": 2.8,
    "label": "District U4 (uptown)"
   },
   "U5": {
    "x": 32.9,
-   "y": 2.5,
+   "y": 2.8,
    "label": "District U5 (uptown)"
   },
   "U6": {
    "x": 36.8,
-   "y": 2.5,
+   "y": 2.8,
    "label": "District U6 (uptown)"
   },
   "D1": {
    "x": 17.0,
-   "y": 24.5,
+   "y": 24.1,
    "label": "District D1 (downtown)"
   },
   "D2": {
    "x": 21.0,
-   "y": 24.5,
+   "y": 24.1,
    "label": "District D2 (downtown)"
   },
   "D3": {
    "x": 24.9,
-   "y": 24.5,
+   "y": 24.1,
    "label": "District D3 (downtown)"
   },
   "D4": {
    "x": 28.9,
-   "y": 24.5,
+   "y": 24.1,
    "label": "District D4 (downtown)"
   },
   "D5": {
    "x": 32.9,
-   "y": 24.5,
+   "y": 24.1,
    "label": "District D5 (downtown)"
   },
   "D6": {
    "x": 36.8,
-   "y": 24.5,
+   "y": 24.1,
    "label": "District D6 (downtown)"
   },
   "W1": {
-   "x": 4.0,
-   "y": 3.5,
-   "label": "District W1 (west)"
+   "x": 3.6,
+   "y": 3.4,
+   "label": "District W1 (west), lower"
   },
   "W2": {
-   "x": 4.0,
-   "y": 3.5,
-   "label": "District W2 (west)"
+   "x": 3.6,
+   "y": 3.4,
+   "label": "District W2 (west), lower"
   },
   "W3": {
-   "x": 4.0,
-   "y": 3.5,
-   "label": "District W3 (west)"
+   "x": 3.6,
+   "y": 3.4,
+   "label": "District W3 (west), upper"
   },
   "W4": {
-   "x": 4.0,
-   "y": 3.5,
-   "label": "District W4 (west)"
+   "x": 3.6,
+   "y": 3.4,
+   "label": "District W4 (west), upper"
   },
   "E1": {
-   "x": 50.0,
-   "y": 3.5,
-   "label": "District E1 (east)"
+   "x": 50.4,
+   "y": 3.4,
+   "label": "District E1 (east), lower"
   },
   "E2": {
-   "x": 50.0,
-   "y": 3.5,
-   "label": "District E2 (east)"
+   "x": 50.4,
+   "y": 3.4,
+   "label": "District E2 (east), lower"
   },
   "E3": {
-   "x": 50.0,
-   "y": 3.5,
-   "label": "District E3 (east)"
+   "x": 50.4,
+   "y": 3.4,
+   "label": "District E3 (east), upper"
   },
   "E4": {
-   "x": 50.0,
-   "y": 3.5,
-   "label": "District E4 (east)"
+   "x": 50.4,
+   "y": 3.4,
+   "label": "District E4 (east), upper"
   }
  },
  "districts": [
@@ -191,161 +201,253 @@
    "id": "U1",
    "group": "uptown",
    "x": 17.0,
-   "y": 2.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 2.8,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 35,
+   "reachIn": 35
   },
   {
    "id": "U2",
    "group": "uptown",
    "x": 21.0,
-   "y": 2.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 2.8,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 35,
+   "reachIn": 35
   },
   {
    "id": "U3",
    "group": "uptown",
    "x": 24.9,
-   "y": 2.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 2.8,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 35,
+   "reachIn": 35
   },
   {
    "id": "U4",
    "group": "uptown",
    "x": 28.9,
-   "y": 2.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 2.8,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 35,
+   "reachIn": 35
   },
   {
    "id": "U5",
    "group": "uptown",
    "x": 32.9,
-   "y": 2.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 2.8,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 35,
+   "reachIn": 35
   },
   {
    "id": "U6",
    "group": "uptown",
    "x": 36.8,
-   "y": 2.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 2.8,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 35,
+   "reachIn": 35
   },
   {
    "id": "D1",
    "group": "downtown",
    "x": 17.0,
-   "y": 24.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 24.1,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 25,
+   "reachIn": 25
   },
   {
    "id": "D2",
    "group": "downtown",
    "x": 21.0,
-   "y": 24.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 24.1,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 25,
+   "reachIn": 25
   },
   {
    "id": "D3",
    "group": "downtown",
    "x": 24.9,
-   "y": 24.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 24.1,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 25,
+   "reachIn": 25
   },
   {
    "id": "D4",
    "group": "downtown",
    "x": 28.9,
-   "y": 24.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 24.1,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 25,
+   "reachIn": 25
   },
   {
    "id": "D5",
    "group": "downtown",
    "x": 32.9,
-   "y": 24.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 24.1,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 25,
+   "reachIn": 25
   },
   {
    "id": "D6",
    "group": "downtown",
    "x": 36.8,
-   "y": 24.5,
-   "shootFrom": "launch_mid",
-   "mailbox": "slot"
+   "y": 24.1,
+   "shootFrom": [
+    "launch_mid",
+    "launch_near"
+   ],
+   "mailbox": "slot",
+   "mailboxIn": 25,
+   "reachIn": 25
   },
   {
    "id": "W1",
    "group": "west",
-   "x": 4.0,
-   "y": 3.5,
-   "shootFrom": "launch_w",
-   "mailbox": "top"
+   "x": 3.6,
+   "y": 3.4,
+   "shootFrom": [
+    "launch_w"
+   ],
+   "mailbox": "top",
+   "mailboxIn": 27,
+   "reachIn": 51
   },
   {
    "id": "W2",
    "group": "west",
-   "x": 4.0,
-   "y": 3.5,
-   "shootFrom": "launch_w",
-   "mailbox": "top"
+   "x": 3.6,
+   "y": 3.4,
+   "shootFrom": [
+    "launch_w"
+   ],
+   "mailbox": "top",
+   "mailboxIn": 27,
+   "reachIn": 51
   },
   {
    "id": "W3",
    "group": "west",
-   "x": 4.0,
-   "y": 3.5,
-   "shootFrom": "launch_w",
-   "mailbox": "top"
+   "x": 3.6,
+   "y": 3.4,
+   "shootFrom": [
+    "launch_w"
+   ],
+   "mailbox": "top",
+   "mailboxIn": 83,
+   "reachIn": 107
   },
   {
    "id": "W4",
    "group": "west",
-   "x": 4.0,
-   "y": 3.5,
-   "shootFrom": "launch_w",
-   "mailbox": "top"
+   "x": 3.6,
+   "y": 3.4,
+   "shootFrom": [
+    "launch_w"
+   ],
+   "mailbox": "top",
+   "mailboxIn": 83,
+   "reachIn": 107
   },
   {
    "id": "E1",
    "group": "east",
-   "x": 50.0,
-   "y": 3.5,
-   "shootFrom": "launch_e",
-   "mailbox": "top"
+   "x": 50.4,
+   "y": 3.4,
+   "shootFrom": [
+    "launch_e"
+   ],
+   "mailbox": "top",
+   "mailboxIn": 27,
+   "reachIn": 51
   },
   {
    "id": "E2",
    "group": "east",
-   "x": 50.0,
-   "y": 3.5,
-   "shootFrom": "launch_e",
-   "mailbox": "top"
+   "x": 50.4,
+   "y": 3.4,
+   "shootFrom": [
+    "launch_e"
+   ],
+   "mailbox": "top",
+   "mailboxIn": 27,
+   "reachIn": 51
   },
   {
    "id": "E3",
    "group": "east",
-   "x": 50.0,
-   "y": 3.5,
-   "shootFrom": "launch_e",
-   "mailbox": "top"
+   "x": 50.4,
+   "y": 3.4,
+   "shootFrom": [
+    "launch_e"
+   ],
+   "mailbox": "top",
+   "mailboxIn": 83,
+   "reachIn": 107
   },
   {
    "id": "E4",
    "group": "east",
-   "x": 50.0,
-   "y": 3.5,
-   "shootFrom": "launch_e",
-   "mailbox": "top"
+   "x": 50.4,
+   "y": 3.4,
+   "shootFrom": [
+    "launch_e"
+   ],
+   "mailbox": "top",
+   "mailboxIn": 83,
+   "reachIn": 107
   }
  ],
  "mirror": {
@@ -450,7 +552,7 @@
    "label": "Deliver a panel through the top of a foothill mailbox"
   },
   "climb_low": {
-   "label": "Low climb (on a pad)"
+   "label": "Low climb (hang from a pad)"
   },
   "climb_mid": {
    "label": "Medium climb (35 in)"
@@ -489,8 +591,9 @@
    "group": "Pickups",
    "type": "pickup",
    "piece": "bubble",
-   "zone": "collector",
-   "timeClass": "intake_bubble_hp"
+   "zone": "bubble_chute",
+   "timeClass": "intake_bubble_hp",
+   "supply": "hp"
   },
   {
    "id": "pickup_panel_hp",
@@ -498,8 +601,9 @@
    "group": "Pickups",
    "type": "pickup",
    "piece": "panel",
-   "zone": "collector",
-   "timeClass": "intake_panel_hp"
+   "zone": "panel_slide",
+   "timeClass": "intake_panel_hp",
+   "supply": "hp"
   },
   {
    "id": "pickup_panel_floor",
@@ -551,7 +655,8 @@
    "points": {
     "ok": 50,
     "fail": 5
-   }
+   },
+   "foldIn": 33
   },
   {
    "id": "climb_mid",
@@ -563,11 +668,12 @@
    "points": {
     "ok": 35,
     "fail": 5
-   }
+   },
+   "foldIn": 43
   },
   {
    "id": "climb_low",
-   "label": "Low climb",
+   "label": "Low climb (hang from a pad)",
    "group": "Endgame",
    "type": "endgame",
    "zone": "tower",
@@ -658,7 +764,7 @@
    "id": "commander_high",
    "class": "commander",
    "name": "Commander, 3-panel hauler + high climb",
-   "notes": "Carries 3 story panels: two flip a neutral district to full, the third starts another. Tall enough for a high climb.",
+   "notes": "Carries 3 story panels: two flip a neutral district to full, the third starts another. To hang 45 in up under the 78 in limit it must fold to 33 in, so its short elevator reaches only the lower foothill mailboxes.",
    "mechanisms": [
     "Swerve",
     "Panel gripper",
@@ -676,13 +782,14 @@
     "climb_mid",
     "climb_low",
     "park"
-   ]
+   ],
+   "reachIn": 60
   },
   {
-   "id": "commander_low",
+   "id": "commander_tall",
    "class": "commander",
-   "name": "Commander, panels + low climb",
-   "notes": "Same hauler without the tall climber: low climb only.",
+   "name": "Commander, tall 3-panel hauler (parks)",
+   "notes": "Same hauler with a tall elevator instead of a climber: the only robot that reaches every mailbox, including the upper foothills (107 in). Parks at the end.",
    "mechanisms": [
     "Swerve",
     "Panel gripper",
@@ -695,7 +802,6 @@
     "pickup_panel_floor",
     "deliver_slot",
     "deliver_top",
-    "climb_low",
     "park"
    ]
   },
@@ -703,7 +809,7 @@
    "id": "mystic_shooter",
    "class": "mystic",
    "name": "Mystic, 6-bubble shooter",
-   "notes": "Fast, short robot with a hopper and a shooter. Shoots from the launch zones; medium climb.",
+   "notes": "Fast, short robot with a hopper and a shooter. Shoots from the launch zones; medium climb (a 42 in robot fits under the 78 in limit).",
    "mechanisms": [
     "Swerve",
     "Ball intake",
@@ -724,8 +830,8 @@
   {
    "id": "mystic_tank",
    "class": "mystic",
-   "name": "Mystic, tank shooter (low climb)",
-   "notes": "Simple tank-drive shooter that drives onto a climb pad at the end.",
+   "name": "Mystic, tank shooter (parks)",
+   "notes": "Simple tank-drive shooter with no climber: every climb means hanging from a pad 66 in up, so it parks.",
    "mechanisms": [
     "Tank drive",
     "Ball intake",
@@ -737,7 +843,6 @@
     "pickup_bubble_floor",
     "pickup_bubble_hp",
     "shoot_bubble",
-    "climb_low",
     "park"
    ]
   },
@@ -745,7 +850,7 @@
    "id": "gadgeteer_flex",
    "class": "gadgeteer",
    "name": "Gadgeteer, panel + bubbles",
-   "notes": "Carries 1 panel and 3 bubbles (or 2 panels / 4 bubbles alone): flips a district with the panel, then holds it with bubbles. No elevator, so slot mailboxes only. Medium climb.",
+   "notes": "Carries 1 panel and 3 bubbles (or 2 panels / 4 bubbles alone): flips a district with the panel, then holds it with bubbles. No elevator, so slot mailboxes only (25-35 in up). Medium climb; at 30 in tall it is short enough to try a high climb.",
    "mechanisms": [
     "Swerve",
     "Panel gripper",
@@ -767,5 +872,15 @@
     "park"
    ]
   }
- ]
+ ],
+ "version": "heist-3",
+ "supply": {
+  "returnSec": 10,
+  "note": "Every scored piece goes back to its squad's human players (manual, Districts). returnSec is an estimate: seconds from scoring to ready at the distribution center."
+ },
+ "climb": {
+  "padIn": 66,
+  "towerMaxIn": 78,
+  "note": "Climb pads cover the bottom and sides of a truss 66 in up. Any climb means hanging: the robot touches only a pad (score table), only its 3 outer faces (G20), and nothing may be above 78 in in the tower zone (G18). A class limited to less than 66 in can only reach up in the last 20 s (G19)."
+ }
 }

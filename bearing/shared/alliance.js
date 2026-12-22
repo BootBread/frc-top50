@@ -11,7 +11,7 @@ import { rng } from './rng.js';
 
 // rough event mix: most robots are near the mean, a few are at the top
 export const TIER_MIX = { '+2σ': 0.06, '+1σ': 0.24, mean: 0.45, '-1σ': 0.25 };
-export const DEFENSE_SLOW = 1.3; // drive time × this for a squad being defended
+export const DEFENSE_SLOW = 1.3; // open-field drive time × this for a squad being defended (teleop only, protected zones respected)
 
 const tierRank = (game, t) => game.tiers.length - 1 - game.tiers.findIndex((x) => x.id === t);
 function pickRobot(game, R) {
@@ -29,7 +29,7 @@ export function playMatch(game, lib, blue, red, R) {
   for (const sq of squads) {
     const defended = squads.find((o) => o !== sq).robots.some((r) => r.defend);
     sq.robots.forEach((r, i) => {
-      const gen = planner(game, lib, r.arch, r.tier, { random: R, world, side: sq.side, defend: r.defend, scale: defended ? { drive: DEFENSE_SLOW } : undefined });
+      const gen = planner(game, lib, r.arch, r.tier, { random: R, world, side: sq.side, defend: r.defend, defended: defended ? DEFENSE_SLOW : undefined });
       runners.push({ sq, r, i, gen, t: 0, done: false, plan: null });
     });
   }

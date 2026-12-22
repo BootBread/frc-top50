@@ -3,32 +3,32 @@
     "+2σ": {
       "accel": 12.1,
       "cruise": 13.746,
-      "pace": 0.8669283906052967,
-      "idle": 0.04893528832067848,
+      "pace": 1.0647993775498692,
+      "idle": 0.0490373997809887,
       "dead": 0.02,
       "endgameAt": 12
     },
     "+1σ": {
       "accel": 9.8,
       "cruise": 12.963000000000001,
-      "pace": 1.302438070538736,
-      "idle": 0.14987787762545463,
+      "pace": 1.4233633531382197,
+      "idle": 0.14944532653829876,
       "dead": 0.05,
       "endgameAt": 16
     },
     "mean": {
       "accel": 8,
       "cruise": 12.18,
-      "pace": 1.4708931005618893,
-      "idle": 0.2849586901849971,
+      "pace": 1.5727006174526648,
+      "idle": 0.2827569316420201,
       "dead": 0.07,
       "endgameAt": 20
     },
     "-1σ": {
       "accel": 6,
       "cruise": 9.57,
-      "pace": 1.6433906635629763,
-      "idle": 0.5078885501130468,
+      "pace": 1.7079102755055828,
+      "idle": 0.5073928906727782,
       "dead": 0.15,
       "endgameAt": 26
     }
@@ -77,10 +77,10 @@
       "-1σ": 7.7
     },
     "climb_low": {
-      "+2σ": 4.561,
-      "+1σ": 6.972,
-      "mean": 6.972,
-      "-1σ": 8.66
+      "+2σ": 4,
+      "+1σ": 6.2,
+      "mean": 8,
+      "-1σ": 12
     },
     "climb_mid": {
       "+2σ": 5.657,
@@ -148,10 +148,10 @@
       "-1σ": 0.32
     },
     "climb_low": {
-      "+2σ": 0.97,
-      "+1σ": 0.92,
-      "mean": 0.85,
-      "-1σ": 0.7
+      "+2σ": 0.94,
+      "+1σ": 0.86,
+      "mean": 0.72,
+      "-1σ": 0.48
     },
     "climb_mid": {
       "+2σ": 0.92,
@@ -175,7 +175,7 @@
       "intake_panel_hp": 0.9,
       "deliver_slot": 0.9
     },
-    "commander_low": {
+    "commander_tall": {
       "intake_panel_hp": 0.9
     }
   },
@@ -203,21 +203,21 @@
   },
   "calibration": {
     "method": "simulated method of moments, common random numbers, golden-section coordinate search",
-    "n": 300,
+    "n": 400,
     "sweeps": 3,
     "seed": 20261221,
     "date": "2026-12-22",
     "tiers": {
       "+2σ": {
         "params": {
-          "pace": 0.8669,
-          "idle": 0.04894
+          "pace": 1.065,
+          "idle": 0.04904
         },
         "fit": {
           "cycle": {
             "target": 7.48,
-            "sim": 7.523,
-            "residualPct": 0.6,
+            "sim": 7.544,
+            "residualPct": 0.9,
             "src": "history cycle_clean 2024+2025 typ, geometric mean"
           },
           "idleFrac": {
@@ -230,14 +230,14 @@
       },
       "+1σ": {
         "params": {
-          "pace": 1.302,
-          "idle": 0.1499
+          "pace": 1.423,
+          "idle": 0.1494
         },
         "fit": {
           "cycle": {
             "target": 11.03,
             "sim": 11,
-            "residualPct": -0.2,
+            "residualPct": -0.3,
             "src": "history cycle_clean 2024+2025 typ, geometric mean"
           },
           "idleFrac": {
@@ -250,14 +250,14 @@
       },
       "mean": {
         "params": {
-          "pace": 1.471,
-          "idle": 0.285
+          "pace": 1.573,
+          "idle": 0.2828
         },
         "fit": {
           "cycle": {
             "target": 14.97,
-            "sim": 14.89,
-            "residualPct": -0.6,
+            "sim": 14.9,
+            "residualPct": -0.5,
             "src": "history cycle_clean 2024+2025 typ, geometric mean"
           },
           "idleFrac": {
@@ -270,20 +270,20 @@
       },
       "-1σ": {
         "params": {
-          "pace": 1.643,
-          "idle": 0.5079
+          "pace": 1.708,
+          "idle": 0.5074
         },
         "fit": {
           "cycle": {
             "target": 23.45,
-            "sim": 23.37,
-            "residualPct": -0.3,
+            "sim": 23.36,
+            "residualPct": -0.4,
             "src": "history cycle_clean 2024+2025 typ, geometric mean"
           },
           "idleFrac": {
             "target": 0.3,
-            "sim": 0.3,
-            "residualPct": 0,
+            "sim": 0.2997,
+            "residualPct": -0.1,
             "src": "history idle_frac 2023"
           }
         }
@@ -293,66 +293,66 @@
   "robotSd": {
     "intake_bubble_floor": {
       "+2σ": 0.185,
-      "+1σ": 0.13,
-      "mean": 0.095,
+      "+1σ": 0.15,
+      "mean": 0.15,
       "-1σ": 0.255
     },
     "intake_bubble_hp": {
-      "+2σ": 0,
-      "+1σ": 0,
-      "mean": 0,
-      "-1σ": 0.106
+      "+2σ": 0.15,
+      "+1σ": 0.15,
+      "mean": 0.15,
+      "-1σ": 0.15
     },
     "intake_panel_hp": {
-      "+2σ": 0,
-      "+1σ": 0,
-      "mean": 0,
-      "-1σ": 0
+      "+2σ": 0.15,
+      "+1σ": 0.15,
+      "mean": 0.15,
+      "-1σ": 0.15
     },
     "intake_panel_floor": {
-      "+2σ": 0,
-      "+1σ": 0,
-      "mean": 0,
-      "-1σ": 0
+      "+2σ": 0.15,
+      "+1σ": 0.15,
+      "mean": 0.15,
+      "-1σ": 0.15
     },
     "shoot_bubble": {
-      "+2σ": 0.095,
-      "+1σ": 0.128,
+      "+2σ": 0.15,
+      "+1σ": 0.15,
       "mean": 0.18,
-      "-1σ": 0.095
+      "-1σ": 0.15
     },
     "deliver_slot": {
-      "+2σ": 0,
-      "+1σ": 0,
-      "mean": 0,
-      "-1σ": 0
+      "+2σ": 0.15,
+      "+1σ": 0.15,
+      "mean": 0.15,
+      "-1σ": 0.15
     },
     "deliver_top": {
-      "+2σ": 0,
-      "+1σ": 0,
-      "mean": 0,
-      "-1σ": 0
+      "+2σ": 0.15,
+      "+1σ": 0.15,
+      "mean": 0.15,
+      "-1σ": 0.15
     },
     "climb_low": {
-      "+2σ": 0.183,
-      "+1σ": 0,
-      "mean": 0,
-      "-1σ": 0.163
+      "+2σ": 0.185,
+      "+1σ": 0.15,
+      "mean": 0.15,
+      "-1σ": 0.15
     },
     "climb_mid": {
       "+2σ": 0.31,
-      "+1σ": 0.097,
+      "+1σ": 0.15,
       "mean": 0.218,
       "-1σ": 0.242
     },
     "climb_high": {
       "+2σ": 0.31,
-      "+1σ": 0.097,
+      "+1σ": 0.15,
       "mean": 0.218,
       "-1σ": 0.242
     },
     "park": {
-      "+2σ": 0.139,
+      "+2σ": 0.15,
       "+1σ": 0.188,
       "mean": 0.207,
       "-1σ": 0.304

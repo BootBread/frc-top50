@@ -17,7 +17,7 @@ export const MECHS = [
   { key: 'deliver_top', label: 'Foothill mailbox', what: 'Lift a panel over the top of a foothill mailbox', needs: ['deliver_top'], unit: 's per panel' },
   { key: 'climb_high', label: 'High climb', what: 'Climb to 45 in', needs: ['climb_high'], unit: 's per climb' },
   { key: 'climb_mid', label: 'Medium climb', what: 'Climb to 35 in', needs: ['climb_mid'], unit: 's per climb', notIf: 'climb_high' },
-  { key: 'climb_low', label: 'Low climb', what: 'Get onto a climb pad', needs: ['climb_low'], unit: 's per climb', notIf: 'climb_mid' },
+  { key: 'climb_low', label: 'Low climb', what: 'Hang from a climb pad with nothing else touching', needs: ['climb_low'], unit: 's per climb', notIf: 'climb_mid' },
 ];
 
 export function mechsFor(game, archId) {
@@ -27,7 +27,7 @@ export function mechsFor(game, archId) {
 
 // the measured time for a mechanism at a tier (what the scale multiplies)
 export function measured(lib, mech, tier, archId) {
-  if (mech.key === 'drive') return travelFor(lib, 'collector', 'launch_mid', tier).median;
+  if (mech.key === 'drive') return travelFor(lib, 'bubble_chute', 'launch_near', tier).median;
   const al = alignFor(lib, mech.key, tier, archId);
   return al ? al.median : NaN;
 }

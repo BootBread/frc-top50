@@ -1,0 +1,149 @@
+{
+ "game": "2025-heist",
+ "version": "heist-3",
+ "worlds": 150,
+ "matches": 6,
+ "note": "Average score per robot over possible worlds; best = share of worlds where it scores most. Success shifts and the cycle weight are judgement.",
+ "tiers": {
+  "+2σ": {
+   "effective": 134,
+   "archetypes": {
+    "commander_high": {
+     "p10": 217.5,
+     "p50": 310.8,
+     "p90": 391.7,
+     "best": 0.602
+    },
+    "commander_tall": {
+     "p10": 186.7,
+     "p50": 264.2,
+     "p90": 356.7,
+     "best": 0.033
+    },
+    "mystic_shooter": {
+     "p10": 200.7,
+     "p50": 251.3,
+     "p90": 321.7,
+     "best": 0.139
+    },
+    "mystic_tank": {
+     "p10": 172.2,
+     "p50": 224.5,
+     "p90": 287.8,
+     "best": 0
+    },
+    "gadgeteer_flex": {
+     "p10": 233.2,
+     "p50": 293.2,
+     "p90": 340.8,
+     "best": 0.226
+    }
+   }
+  },
+  "+1σ": {
+   "effective": 126,
+   "archetypes": {
+    "commander_high": {
+     "p10": 123.3,
+     "p50": 172.5,
+     "p90": 280,
+     "best": 0.502
+    },
+    "commander_tall": {
+     "p10": 108.3,
+     "p50": 158.3,
+     "p90": 248.3,
+     "best": 0.1
+    },
+    "mystic_shooter": {
+     "p10": 110.5,
+     "p50": 156,
+     "p90": 208,
+     "best": 0.115
+    },
+    "mystic_tank": {
+     "p10": 103.5,
+     "p50": 136.2,
+     "p90": 186.8,
+     "best": 0.008
+    },
+    "gadgeteer_flex": {
+     "p10": 127,
+     "p50": 175.7,
+     "p90": 226.8,
+     "best": 0.276
+    }
+   }
+  },
+  "mean": {
+   "effective": 121,
+   "archetypes": {
+    "commander_high": {
+     "p10": 90.8,
+     "p50": 125.8,
+     "p90": 195.8,
+     "best": 0.676
+    },
+    "commander_tall": {
+     "p10": 74.2,
+     "p50": 105.8,
+     "p90": 166.7,
+     "best": 0.044
+    },
+    "mystic_shooter": {
+     "p10": 63.3,
+     "p50": 95.2,
+     "p90": 140.7,
+     "best": 0.153
+    },
+    "mystic_tank": {
+     "p10": 54.3,
+     "p50": 77.8,
+     "p90": 121.3,
+     "best": 0.008
+    },
+    "gadgeteer_flex": {
+     "p10": 75.3,
+     "p50": 107.7,
+     "p90": 164,
+     "best": 0.119
+    }
+   }
+  },
+  "-1σ": {
+   "effective": 125,
+   "archetypes": {
+    "commander_high": {
+     "p10": 50.8,
+     "p50": 82.5,
+     "p90": 121.7,
+     "best": 0.759
+    },
+    "commander_tall": {
+     "p10": 45.8,
+     "p50": 70.8,
+     "p90": 104.2,
+     "best": 0.164
+    },
+    "mystic_shooter": {
+     "p10": 22.2,
+     "p50": 40,
+     "p90": 70.7,
+     "best": 0.058
+    },
+    "mystic_tank": {
+     "p10": 18,
+     "p50": 32.5,
+     "p90": 65.7,
+     "best": 0.007
+    },
+    "gadgeteer_flex": {
+     "p10": 38,
+     "p50": 61.8,
+     "p90": 97.5,
+     "best": 0.054
+    }
+   }
+  }
+ }
+}

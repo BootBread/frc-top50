@@ -37,6 +37,8 @@
 <h3 class="slide">Breakdown – Every Archetype at Every Tier</h3>
 <p class="slide-sub">The score is the median of 150 sampled matches (each borrows one real run's form and idle time), with the 10th–90th range. “Plan” is the single match played at average pace: it runs higher, because slow matches lose more than fast ones gain.</p>
 <div class="scroll"><table class="sheet" id="compare"></table></div>
+<h3 class="slide">How Sure Is This?</h3>
+<div class="scroll"><table class="sheet" id="worlds"></table></div><p class="hint" id="worldsnote"></p>
 <p class="hint">Yellow = best median at that tier. Pieces are story panels + speech bubbles in the planned match; districts are fully / partly owned at the end, on an empty field.</p>
 
 <h3 class="slide" id="doftitle">Example: Points vs. Degrees of Freedom</h3>
@@ -67,13 +69,14 @@
 <details><summary class="hint">Archetype JSON (paste into the game file to keep it)</summary><pre class="json" id="buildjson"></pre></details>
 </main>
 <script type="module">
-import { masthead, footer, loadAll, $, esc, f1, param, setParams, busy } from './lib/ui.js';
+import { masthead, footer, loadAll, loadWorlds, worldsHtml, worldsNote, $, esc, f1, param, setParams, busy } from './lib/ui.js';
 import { timelineSheet } from './lib/sheets.js';
 import { planMatch } from './shared/model.js';
 import { loadDrives, configs as driveConfigs, driveScale, reference as driveRef, label as driveLabel } from './shared/drive.js';
 import { compareAll, riskGrid, LEVELS, DRIVES, PARTS, buildArchetype, withArchetype, scatter, tierColor } from './shared/analysis.js';
 masthead('archetypes.html'); footer();
-const { game, lib } = await loadAll();
+const { game, lib, own } = await loadAll();
+const worlds = await loadWorlds({ game, own });
 const tiers = game.tiers;
 const tierOf = (id) => tiers.find((t) => t.id === id);
 const tierTxt = (id) => { const t = tierOf(id); return `${t.label} (${t.desc})`; };
@@ -124,6 +127,7 @@ function render() {
     risk.map((r) => `<tr><td>${esc(r.mech)}</td><td class="c">${LEVELS[r.fail]}</td><td>${esc(r.failWhy)}${r.n != null ? ` <span class="sub">(${r.n} attempts)</span>` : ''}</td><td>${r.lostActions.length ? r.lostActions.map((id) => esc(id)).join(', ') : '<span class="sub">none</span>'}</td><td class="n">${f1(r.before)}</td><td class="n">${f1(r.after)}</td><td class="c">${LEVELS[r.cons]} <span class="sub">(${r.share > 0.005 ? `−${Math.round(r.share * 100)}%` : 'no loss'})</span></td></tr>`).join('');
 
   const worst = risk.filter((r) => r.fail + r.cons >= 4).map((r) => r.mech);
+  $('#worlds').innerHTML = worldsHtml(worlds, game, $('#tier').value); $('#worldsnote').textContent = worldsNote(worlds);
   $('#story').innerHTML = `<ul>
     <li>Best at ${esc(tierTxt(tier))}: <span class="ans">${esc(top.arch.name)}</span>, median ${top.median} pts (10th–90th ${top.p10}–${top.p90}), ${top.arch.dof} DOF.</li>
     <li>Simplest robot: ${esc(simple.arch.name)} at ${simple.arch.dof} DOF, median ${simple.median} pts (${simple.median >= top.median ? 'the best here' : `${top.median - simple.median} behind the best`}).</li>
@@ -140,7 +144,7 @@ $('#picker').innerHTML =
   `<fieldset><legend>Class</legend><select id="cls">${Object.entries(game.classes).map(([k, c]) => `<option value="${k}">${esc(c.label)} (${c.perimeter} in, ${c.weight} lb, holds ${[c.hold.panel && `${c.hold.panel} panel${c.hold.panel > 1 ? 's' : ''}`, c.hold.bubble && `${c.hold.bubble} bubbles`].filter(Boolean).join(' + ')})</option>`).join('')}</select></fieldset>` +
   `<fieldset><legend>Drivetrain (WCP only)</legend><select id="drivecfg"><optgroup label="Swerve">${dOpt('swerve')}</optgroup><optgroup label="Tank (West Coast)">${dOpt('tank')}</optgroup></select> <span class="sub" id="drivenote"></span></fieldset>` +
   `<fieldset><legend>Mechanisms</legend>${PARTS.map((p) => `<label><input type="checkbox" name="part" value="${p}" ${['Panel gripper', 'Climber'].includes(p) ? 'checked' : ''}> ${p}</label>`).join('')}</fieldset>` +
-  `<fieldset><legend>Abilities</legend><label><input type="checkbox" id="highClimb" checked> Built for the high climb (45 in)</label></fieldset>`;
+  `<fieldset><legend>Abilities</legend><label><input type="checkbox" id="highClimb" checked> Folds to 33 in for the high climb (45 in + 33 in = the 78 in limit)</label></fieldset>`;
 document.querySelectorAll('#picker input, #picker select').forEach((el) => (el.onchange = () => busy(renderBuild)));
 
 function renderBuild() {
@@ -165,7 +169,7 @@ function renderBuild() {
   $('#buildplan').innerHTML = `<div class="sheet-title">${esc(tierOf(tier).level || tierTxt(tier))}_Your_build_Match</div>` + timelineSheet(p, '', 'Peach rows are autonomous.');
   $('#buildjson').textContent = JSON.stringify({ id: 'my_build', class: arch.class, name: 'My build', notes: '', drivetrain: driveLabel(dc), mechanisms: arch.mechanisms, dof: arch.dof, can: arch.can });
 }
-const NEEDS = { leave_tower: 'drivetrain', park: 'drivetrain', climb_low: 'drivetrain (drive onto a climb pad)', climb_mid: 'Climber', climb_high: 'Climber + "built for the high climb"', pickup_bubble_floor: 'Ball intake; Mystic or Gadgeteer', pickup_bubble_hp: 'Ball intake; Mystic or Gadgeteer', shoot_bubble: 'Ball intake + Shooter; Mystic or Gadgeteer', pickup_panel_hp: 'Panel gripper; Commander or Gadgeteer', pickup_panel_floor: 'Panel gripper; Commander or Gadgeteer', deliver_slot: 'Panel gripper', deliver_top: 'Panel gripper + Elevator' };
+const NEEDS = { leave_tower: 'drivetrain', park: 'drivetrain', climb_low: 'Climber', climb_mid: 'Climber', climb_high: 'Climber + "folds to 33 in"', pickup_bubble_floor: 'Ball intake; Mystic or Gadgeteer', pickup_bubble_hp: 'Ball intake; Mystic or Gadgeteer', shoot_bubble: 'Ball intake + Shooter; Mystic or Gadgeteer', pickup_panel_hp: 'Panel gripper; Commander or Gadgeteer', pickup_panel_floor: 'Panel gripper; Commander or Gadgeteer', deliver_slot: 'Panel gripper', deliver_top: 'Panel gripper + Elevator' };
 
 $('#tier').onchange = () => busy(render); $('#arch').onchange = () => busy(render);
 render();

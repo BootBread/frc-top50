@@ -80,7 +80,7 @@ function render() {
 
   // ---- scoring cycle list: where a piece starts -> drive -> what it does to a district
   const P = game.pieces, O = game.ownership;
-  const startRows = game.actions.filter((a) => a.type === 'pickup').map((a) => [a, `${game.zones[a.zone].label}: ${P[a.piece].label.toLowerCase()}${a.capacity ? ` (${a.capacity} on the field)` : ' (human player keeps feeding)'}`]);
+  const startRows = game.actions.filter((a) => a.type === 'pickup').map((a) => [a, `${game.zones[a.zone].label}: ${P[a.piece].label.toLowerCase()}${a.capacity ? ` (${a.capacity} on the field)` : ` (human player: up to ${game.pieces[a.piece].perSquad} in play, scored ones come back)`}`]);
   const endRows = [
     [A.shoot_bubble, `Bubble into a neutral district: ${P.bubble.points.neutral.teleop} pt (${P.bubble.points.neutral.auto} auto), ownership +1`],
     [A.shoot_bubble, `Bubble into our owned district: ${P.bubble.points.owned.teleop} pts (${P.bubble.points.owned.auto} auto), no change`],
@@ -104,7 +104,7 @@ function render() {
     actionCount('Action Count: fully own one neutral district', !can || can.has('deliver_slot') || can.has('deliver_top') ? [...lines(2, 'story panels'), `${panelTrips(2)} – trip${panelTrips(2) > 1 ? 's' : ''} for this robot`] : ['Bubbles alone stop at partial (2 bubbles): this robot needs a panel partner']),
     actionCount('Action Count: partly own one neutral district', [...lines(2, 'speech bubbles, or 1 story panel')]),
     actionCount(`Action Count: districts RP (${game.rp.districts.partial} partial or ${game.rp.districts.full} full)`, [`${game.rp.districts.partial * 2} – bubbles (or ${game.rp.districts.partial} panels) for 8 partial`, `${game.rp.districts.full * 2} – panels for 5 full`, '<b>Takes the squad</b>, and opponents knock districts back']),
-    actionCount(`Action Count: tower RP (${game.rp.tower.points} tower pts)`, [`50 + 5 + 5 = 60 – one high climb and two parks`, `20 + 20 + 20 = 60 – three low climbs`, '<b>Takes the squad</b>: every robot counts']),
+    actionCount(`Action Count: tower RP (${game.rp.tower.points} tower pts)`, [`50 + 5 + 5 = 60 – one high climb and two parks`, `20 + 20 + 20 = 60 – three low climbs (all hang)`, '<b>Takes the squad</b>: every robot counts']),
   ].join('') + `</div>`;
 
   // ---- points per second, all tiers (any robot: every archetype's trips, labelled)
@@ -114,7 +114,7 @@ function render() {
   const top = tiers[0];
   const dedupe = (list) => arch ? list : list.filter((x, i) => list.findIndex((y) => y.id === x.id && y.phase !== 'teleop') === i || x.phase === 'teleop');
   const periods = PERIODS.map(([ph, name]) => [ph, name, dedupe(Object.entries(by[top]).filter(([, x]) => x.phase === ph).sort(([, p], [, q]) => q.pps - p.pps)).map(([k, x]) => ({ ...x, key: k }))]).filter(([, , g]) => g.length);
-  const rep = (x) => x.kind === 'cycle';
+  const rep = (x) => x.kind === 'cycle' && x.repeat === 'infinite';
   const bestPps = Object.fromEntries(tiers.map((t) => [t, Math.max(...Object.values(by[t]).filter(rep).map((x) => x.pps))]));
   const range = {};
   for (const [ph, , g] of periods) for (const t of tiers) { const v = g.map((x) => by[t][x.key].pps); range[ph + t] = [Math.min(...v), Math.max(...v)]; }
@@ -150,7 +150,7 @@ function render() {
     ['Bubble from the human player', f2(al('intake_bubble_hp').align), 'sec'],
     ['Panel from the human player', f2(al('intake_panel_hp').align), 'sec'],
     ['Panel into a slot mailbox', f2(al('deliver_slot').align), 'sec'],
-    ['Human player ↔ launch zone', f2(tr('collector', 'launch_mid')), 'sec'],
+    ['Human player ↔ launch zone', f2(tr('bubble_chute', 'launch_near')), 'sec'],
     ['Launch zone → tower', f2(tr('launch_mid', 'tower')), 'sec'],
     ['Medium climb', f2(al('climb_mid').align), 'sec'],
     ['Medium climb success', pct(al('climb_mid').p), ''],

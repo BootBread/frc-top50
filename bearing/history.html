@@ -94,7 +94,7 @@ const srcIds = Object.keys(H.sources);
 const srcNum = (id) => srcIds.indexOf(id) + 1;
 
 // ----- tier legend
-$('#tiers').innerHTML = `<tr><th>Tier</th><th>Level of play</th><th>Season EPA band</th></tr>` +
+$('#tiers').innerHTML = `<tr><th>Tier</th><th>Level of play</th><th>Percentile</th></tr>` +
   H.tiers.map((t) => `<tr><td><span class="tierlbl"><b>${esc(t.label)}</b></span></td><td>${esc(t.level)}</td><td>${esc(t.band)}</td></tr>`).join('');
 $('#tiernote').textContent = H.tierNote;
 

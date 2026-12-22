@@ -13,18 +13,28 @@ export function parseRuns(text) {
   const runs = new Map();
   const actions = [];
   const errors = [];
+  let meta = null; // first line: which game and rules version the runs were made for
   text.split(/\r?\n/).forEach((line, i) => {
     if (!line.trim()) return;
     let o;
     try { o = JSON.parse(line); } catch { errors.push(`line ${i + 1}: not JSON`); return; }
-    if (o.type === 'run') runs.set(o.run_id, o);
+    if (o.type === 'meta') meta = o;
+    else if (o.type === 'run') runs.set(o.run_id, o);
     else if (o.type === 'action') {
       if (!(o.t_start <= o.t_arrive && o.t_arrive <= o.t_end)) { errors.push(`line ${i + 1}: timestamps out of order`); return; }
       actions.push(o);
     } else errors.push(`line ${i + 1}: unknown type`);
   });
   for (const a of actions) if (!runs.has(a.run_id)) errors.push(`action in unknown run ${a.run_id}`);
-  return { runs, actions, errors };
+  return { runs, actions, errors, meta };
+}
+
+// Do these runs belong to this game? A stamp decides; without one, the action names do.
+export function runsFit(data, game) {
+  if (data.meta?.game) return data.meta.game !== game.id ? `made for another game (${data.meta.game})` : data.meta.version && data.meta.version !== game.version ? `made for rules version ${data.meta.version}, this is ${game.version}` : null;
+  const ids = new Set(game.actions.map((a) => a.id)), zones = game.zones;
+  const known = data.actions.filter((a) => ids.has(a.action) && zones[a.to]).length;
+  return data.actions.length && known / data.actions.length < 0.9 ? `only ${Math.round(known / data.actions.length * 100)}% of the rows use this game's actions and zones` : null;
 }
 
 export function quantile(sorted, q) {
@@ -170,11 +180,20 @@ export function buildLibrary(data, game) {
 
 // The align+execute summary to use for a time class: the archetype's own row
 // when it has enough attempts, else the whole tier.
+// Climbs are logged once a match, so a tier may have only a handful: lean the success rate toward the tier's
+// rate over all climbs, as if 4 extra attempts had gone that way (beta-binomial shrinkage). 5 for 5 isn't 100%.
+const lean = (lib, timeClass, tier, x) => {
+  if (!timeClass.startsWith('climb') || !x?.attempts) return x;
+  const all = ['climb_low', 'climb_mid', 'climb_high'].map((c) => lib.align[`${c}|${tier}`]).filter((a) => a?.attempts);
+  const n = all.reduce((s, a) => s + a.attempts, 0), pool = all.reduce((s, a) => s + a.okN, 0) / n;
+  return { ...x, rawSuccess: x.success, success: (x.okN + 4 * pool) / (x.attempts + 4) };
+};
+
 export function alignFor(lib, timeClass, tier, arch) {
   const own = arch && lib.align[`${timeClass}|${tier}|${arch}`];
-  if (own && own.attempts >= ARCH_MIN) return { ...own, scope: 'archetype' };
+  if (own && own.attempts >= ARCH_MIN) return { ...lean(lib, timeClass, tier, own), scope: 'archetype' };
   const all = lib.align[`${timeClass}|${tier}`];
-  return all ? { ...all, scope: 'tier' } : null;
+  return all?.attempts ? { ...lean(lib, timeClass, tier, all), scope: 'tier' } : null; // no finished attempts = no data, never 'instant and perfect'
 }
 
 // Median travel seconds between two zones at a tier.
