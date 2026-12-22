@@ -12,6 +12,7 @@
   table.sheet.hist td.act { min-width: 170px; }
   table.sheet.hist td.v { white-space: nowrap; text-align: right; }
   table.sheet.hist td.v b { font-weight: 650; }
+  table.sheet.hist td.pw { border-left: 2px solid var(--copper-rule); border-right: 2px solid var(--copper-rule); }
   table.sheet.hist tr.first td { border-top: 1.5px solid var(--copper-rule); }
   table.sheet.hist code { font-size: 11.5px; }
   ol.srcs { font-size: 13px; color: var(--muted); padding-left: 26px; }
@@ -35,7 +36,7 @@
 <li>A two-stage or cascade elevator goes from stowed to full height (50-70 in) in about <span class="ans">0.7-0.9 s</span> at +1σ and +2σ, and about 1 s for a typical robot. The fastest 2025 robots reported 0.4-0.5 s. Gear for a theoretical 0.5 s and expect about 1 s in practice.</li>
 <li>A full-field run (~54 ft) takes a +2σ robot about <span class="ans">5.2 s</span> and a typical one about 6-7 s. Drive speed is rarely what separates the tiers.</li>
 <li>The fastest climbs reported are <span class="ans">1.5-3 s</span> of mechanism time (2.5 s traversal in 2022, about 2 s on the chain in 2024, about 1.5 s on the cage in 2025). At +2σ expect about 4 s, and 8-12 s for typical robots, which is why typical robots start the endgame 15-22 s out.</li>
-<li>In 2026, match13 expects a +2σ robot to score about <span class="ans">46 auto points</span>, a +1σ robot 22 and the median robot 8.5.</li>
+<li>In 2026, match13 expects a +2σ robot to score about <span class="ans">46 auto points</span>, a +1σ robot 22 and the median robot 8.5. The Powerhouse teams get about 59.</li>
 <li>A clean, undefended cycle takes about <span class="ans">7-13 s</span> at +2σ, depending on the game, and 14-20 s for a typical robot. Real time per piece is slower: idle time, defense and misses add the rest.</li>
 </ul>
 </div>
@@ -43,6 +44,11 @@
 <h3>Levels of play</h3>
 <div class="scroll"><table class="sheet" id="tiers"></table></div>
 <p class="hint" id="tiernote"></p>
+
+<h3 class="slide" id="powerhouse">Powerhouse: the ceiling, for comparison</h3>
+<p class="slide-sub" id="pwnote"></p>
+<div class="scroll"><table class="sheet" id="pwteams"></table></div>
+<p class="hint">Good teams to study for driving and design. "Not timed" marks an action nobody on our team has timed for this group yet: a good job for a student with a match video.</p>
 
 <h3 class="slide" id="drive">Drivetrain</h3>
 <p class="slide-sub" data-intro="drive"></p>
@@ -98,6 +104,11 @@ $('#tiers').innerHTML = `<tr><th>Tier</th><th>Level of play</th><th>Percentile</
   H.tiers.map((t) => `<tr><td><span class="tierlbl"><b>${esc(t.label)}</b></span></td><td>${esc(t.level)}</td><td>${esc(t.band)}</td></tr>`).join('');
 $('#tiernote').textContent = H.tierNote;
 
+// ----- powerhouse: a comparison group beside the tiers; the planner never uses it
+const PW = H.powerhouse;
+$('#pwnote').textContent = PW.note;
+$('#pwteams').innerHTML = '<tr><th>Team</th><th>Name</th><th class="n">Average σ, 2022–2026</th></tr>' + PW.teams.map((t) => `<tr><td><b>${t.team}</b></td><td>${esc(t.name)}</td><td class="n">+${t.sigma.toFixed(2)}σ</td></tr>`).join('');
+
 // ----- game filter
 const years = (g) => {
   if (g === 'any') return null;
@@ -131,6 +142,8 @@ const cell = (v, unit) => {
   const range = v.min != null && v.max != null ? ` <span class="sub">${num(v.min, unit)}–${num(v.max, unit)}</span>` : '';
   return `<td class="v"><b>${num(v.typ, unit)}</b>${range}</td>`;
 };
+const pwCell = (r, unit) => (!r.power ? `<td class="v pw"><span class="sub">${unit === 's' ? 'not timed' : '–'}</span></td>`
+  : cell(r.power, unit).replace('class="v"', 'class="v pw"').replace('</td>', `${r.power.who ? ` <span class="sub">${esc(r.power.who)}</span>` : ''}</td>`));
 const badge = (t) => `<span class="badge ${t === 'M' ? 'solid' : 'rough'}" title="${esc(H.tags[t])}">${t}</span>`;
 const srcLinks = (ids) => ids.map((id) => { const s = H.sources[id]; const ext = /^https?:/.test(s.url); return `<a href="${esc(s.url)}"${ext ? ' target="_blank" rel="noopener"' : ''} title="${esc(s.title)}">[${srcNum(id)}]</a>`; }).join(' ');
 
@@ -155,10 +168,10 @@ function render() {
         const lbl = i === 0
           ? `<td class="act" rowspan="${rows.length}"><b>${esc(a.label)}</b><br><span class="sub">${unitLbl[a.unit] ? esc(unitLbl[a.unit]) + ', ' : ''}${a.better === 'low' ? 'lower is better' : a.better === 'high' ? 'higher is better' : 'for reference'}${a.simKey ? ` · sim <code>${esc(a.simKey)}</code>` : ''}</span></td>`
           : '';
-        body += `<tr class="${i === 0 ? 'first' : ''}">${lbl}<td style="white-space:nowrap">${esc(r.game === 'any' ? 'any era' : r.game)}</td>${tiers.map((t) => cell(r.tiers[t], a.unit)).join('')}<td class="c">${badge(r.tag)}</td><td class="note">${esc(r.note)} ${srcLinks(r.src)}</td></tr>`;
+        body += `<tr class="${i === 0 ? 'first' : ''}">${lbl}<td style="white-space:nowrap">${esc(r.game === 'any' ? 'any era' : r.game)}</td>${pwCell(r, a.unit)}${tiers.map((t) => cell(r.tiers[t], a.unit)).join('')}<td class="c">${badge(r.tag)}</td><td class="note">${esc(r.note)} ${srcLinks(r.src)}</td></tr>`;
       });
     }
-    const head = `<tr><th>Action</th><th>Game</th>${H.tiers.map((t) => `<th class="n"><span class="tierlbl">${esc(t.label)}</span><br><span class="sub">${esc(t.short)}</span></th>`).join('')}<th>Tag</th><th>Source and note</th></tr>`;
+    const head = `<tr><th>Action</th><th>Game</th><th class="n">${esc(PW.label)}<br><span class="sub">${esc(PW.short)}</span></th>${H.tiers.map((t) => `<th class="n"><span class="tierlbl">${esc(t.label)}</span><br><span class="sub">${esc(t.short)}</span></th>`).join('')}<th>Tag</th><th>Source and note</th></tr>`;
     tbl.innerHTML = body ? head + body : `<tr><td class="sub">Nothing for this game and filter. Try "All games".</td></tr>`;
   }
 }

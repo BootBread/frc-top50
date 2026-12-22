@@ -145,6 +145,10 @@
   "m13seasons": {
    "title": "match13 season pages, 2022-2025: pieces per robot, median of 14 teams at each tier (pulled 2026-12-22)",
    "url": "https://match13.com/teams"
+  },
+  "m13power": {
+   "title": "match13 team pages for the seven Powerhouse teams, 2022-2026 (pulled 2026-12-22)",
+   "url": "https://match13.com/teams"
   }
  },
  "categories": [
@@ -298,7 +302,11 @@
        "src": [
         "cd_254_2018"
        ],
-       "note": "254 geared its 2018 tank to 18.3 ft/s theoretical (CIM 5840 rpm, 5.56:1, 4 in wheel), quoted in its binder thread [M]; that is above +2σ. The tiers are our estimate: 6-wheel tank, often 2-speed, KoP chassis around 10-12 ft/s."
+       "note": "254 geared its 2018 tank to 18.3 ft/s theoretical (CIM 5840 rpm, 5.56:1, 4 in wheel), quoted in its binder thread [M]; that is above +2σ. The tiers are our estimate: 6-wheel tank, often 2-speed, KoP chassis around 10-12 ft/s.",
+       "power": {
+        "typ": 18.3,
+        "who": "254 only"
+       }
       },
       {
        "game": "2022–23",
@@ -1427,7 +1435,11 @@
        "src": [
         "onshape_2910"
        ],
-       "note": "2910 (world champion) climbed in about 1.5 s [M]. Most strong robots took several seconds to grab the cage."
+       "note": "2910 (world champion) climbed in about 1.5 s [M]. Most strong robots took several seconds to grab the cage.",
+       "power": {
+        "typ": 1.5,
+        "who": "2910 only"
+       }
       }
      ]
     },
@@ -1531,7 +1543,12 @@
        "src": [
         "m13"
        ],
-       "note": "match13 xAuto (expected auto points per robot) at the true-σ percentiles. Read it as a spread between levels; check the 2026 manual before converting to pieces."
+       "note": "match13 xAuto (expected auto points per robot) at the true-σ percentiles. Read it as a spread between levels; check the 2026 manual before converting to pieces.",
+       "power": {
+        "min": 49.0,
+        "typ": 58.9,
+        "max": 75.8
+       }
       }
      ]
     }
@@ -1706,7 +1723,12 @@
        "src": [
         "m13"
        ],
-       "note": "match13 xTele (expected teleop points per robot) at the true-σ percentiles. +2σ is about 5× the median: this year's high-volume scoring spreads the field out."
+       "note": "match13 xTele (expected teleop points per robot) at the true-σ percentiles. +2σ is about 5× the median: this year's high-volume scoring spreads the field out.",
+       "power": {
+        "min": 175.3,
+        "typ": 203.5,
+        "max": 265.7
+       }
       }
      ]
     },
@@ -1734,9 +1756,15 @@
        },
        "tag": "M",
        "src": [
-        "m13seasons"
+        "m13seasons",
+        "m13power"
        ],
-       "note": "Coral plus algae, auto included. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it."
+       "note": "Coral plus algae, auto included. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it.",
+       "power": {
+        "min": 23.3,
+        "typ": 27.2,
+        "max": 31.7
+       }
       },
       {
        "game": "2024",
@@ -1756,9 +1784,15 @@
        },
        "tag": "M",
        "src": [
-        "m13seasons"
+        "m13seasons",
+        "m13power"
        ],
-       "note": "Speaker plus amp notes, auto included. Passed notes are not counted, so top robots look slower than they were. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it."
+       "note": "Speaker plus amp notes, auto included. Passed notes are not counted, so top robots look slower than they were. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it.",
+       "power": {
+        "min": 11.0,
+        "typ": 12.1,
+        "max": 12.8
+       }
       },
       {
        "game": "2023",
@@ -1778,9 +1812,15 @@
        },
        "tag": "M",
        "src": [
-        "m13seasons"
+        "m13seasons",
+        "m13power"
        ],
-       "note": "Cones plus cubes, auto included. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it."
+       "note": "Cones plus cubes, auto included. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it.",
+       "power": {
+        "min": 9.1,
+        "typ": 10.2,
+        "max": 11.7
+       }
       },
       {
        "game": "2022",
@@ -1800,13 +1840,61 @@
        },
        "tag": "M",
        "src": [
-        "m13seasons"
+        "m13seasons",
+        "m13power"
        ],
-       "note": "Cargo in both goals, auto included. Two balls per trip. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it."
+       "note": "Cargo in both goals, auto included. Two balls per trip. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it.",
+       "power": {
+        "min": 17.3,
+        "typ": 19.7,
+        "max": 23.8
+       }
       }
      ]
     }
    ]
   }
- ]
+ ],
+ "powerhouse": {
+  "label": "Powerhouse",
+  "short": "about +2.7σ",
+  "teams": [
+   {
+    "team": 1323,
+    "name": "MadTown Robotics",
+    "sigma": 2.85
+   },
+   {
+    "team": 2056,
+    "name": "OP Robotics",
+    "sigma": 2.82
+   },
+   {
+    "team": 1678,
+    "name": "Citrus Circuits",
+    "sigma": 2.79
+   },
+   {
+    "team": 1690,
+    "name": "Orbit",
+    "sigma": 2.67
+   },
+   {
+    "team": 2910,
+    "name": "Jack in the Bot",
+    "sigma": 2.66
+   },
+   {
+    "team": 254,
+    "name": "The Cheesy Poofs",
+    "sigma": 2.66
+   },
+   {
+    "team": 4414,
+    "name": "HighTide",
+    "sigma": 2.5
+   }
+  ],
+  "note": "A comparison group, not a tier to plan for. These teams averaged about +2.5σ or higher over 2022–2026 (match13 normXp), and only 10 to 17 teams a season get that high. They are kept apart so their numbers don't make +2σ look faster than it is. Values are the median of the seven teams, with the lowest and highest beside it."
+ }
 }
