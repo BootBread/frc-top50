@@ -3,32 +3,32 @@
     "+2σ": {
       "accel": 12.1,
       "cruise": 13.746,
-      "pace": 1.0647993775498692,
-      "idle": 0.0490373997809887,
+      "lag": 0.00039664176811137527,
+      "idle": 0.03,
       "dead": 0.02,
       "endgameAt": 12
     },
     "+1σ": {
       "accel": 9.8,
       "cruise": 12.963000000000001,
-      "pace": 1.4233633531382197,
-      "idle": 0.14944532653829876,
+      "lag": 0.7208811955296655,
+      "idle": 0.06,
       "dead": 0.05,
       "endgameAt": 16
     },
     "mean": {
       "accel": 8,
       "cruise": 12.18,
-      "pace": 1.5727006174526648,
-      "idle": 0.2827569316420201,
+      "lag": 2.539716813021165,
+      "idle": 0.12,
       "dead": 0.07,
       "endgameAt": 20
     },
     "-1σ": {
       "accel": 6,
       "cruise": 9.57,
-      "pace": 1.7079102755055828,
-      "idle": 0.5073928906727782,
+      "lag": 2.3236262614369156,
+      "idle": 0.18,
       "dead": 0.15,
       "endgameAt": 26
     }
@@ -41,10 +41,10 @@
       "-1σ": 2
     },
     "intake_bubble_hp": {
-      "+2σ": 1.283,
-      "+1σ": 2.08,
-      "mean": 2.901,
-      "-1σ": 4.629
+      "+2σ": 0.566,
+      "+1σ": 0.918,
+      "mean": 1.326,
+      "-1σ": 2.551
     },
     "intake_panel_hp": {
       "+2σ": 1.898,
@@ -210,81 +210,53 @@
     "tiers": {
       "+2σ": {
         "params": {
-          "pace": 1.065,
-          "idle": 0.04904
+          "lag": 0.0003966
         },
         "fit": {
-          "cycle": {
-            "target": 7.48,
-            "sim": 7.544,
-            "residualPct": 0.9,
-            "src": "history cycle_clean 2024+2025 typ, geometric mean"
-          },
-          "idleFrac": {
-            "target": 0.06,
-            "sim": 0.06001,
-            "residualPct": 0,
-            "src": "history idle_frac 2023"
+          "pieces": {
+            "target": 16.02,
+            "sim": 15.54,
+            "residualPct": -3,
+            "src": "match13 2025, teleop coral + algae per robot"
           }
         }
       },
       "+1σ": {
         "params": {
-          "pace": 1.423,
-          "idle": 0.1494
+          "lag": 0.7209
         },
         "fit": {
-          "cycle": {
-            "target": 11.03,
-            "sim": 11,
-            "residualPct": -0.3,
-            "src": "history cycle_clean 2024+2025 typ, geometric mean"
-          },
-          "idleFrac": {
-            "target": 0.13,
-            "sim": 0.13,
+          "pieces": {
+            "target": 9.54,
+            "sim": 9.54,
             "residualPct": 0,
-            "src": "history idle_frac 2023"
+            "src": "match13 2025, teleop coral + algae per robot"
           }
         }
       },
       "mean": {
         "params": {
-          "pace": 1.573,
-          "idle": 0.2828
+          "lag": 2.54
         },
         "fit": {
-          "cycle": {
-            "target": 14.97,
-            "sim": 14.9,
-            "residualPct": -0.5,
-            "src": "history cycle_clean 2024+2025 typ, geometric mean"
-          },
-          "idleFrac": {
-            "target": 0.2,
-            "sim": 0.2,
+          "pieces": {
+            "target": 5.09,
+            "sim": 5.088,
             "residualPct": 0,
-            "src": "history idle_frac 2023"
+            "src": "match13 2025, teleop coral + algae per robot"
           }
         }
       },
       "-1σ": {
         "params": {
-          "pace": 1.708,
-          "idle": 0.5074
+          "lag": 2.324
         },
         "fit": {
-          "cycle": {
-            "target": 23.45,
-            "sim": 23.36,
-            "residualPct": -0.4,
-            "src": "history cycle_clean 2024+2025 typ, geometric mean"
-          },
-          "idleFrac": {
-            "target": 0.3,
-            "sim": 0.2997,
-            "residualPct": -0.1,
-            "src": "history idle_frac 2023"
+          "pieces": {
+            "target": 3.04,
+            "sim": 3.033,
+            "residualPct": -0.2,
+            "src": "match13 2025, teleop coral + algae per robot"
           }
         }
       }
@@ -298,10 +270,10 @@
       "-1σ": 0.255
     },
     "intake_bubble_hp": {
-      "+2σ": 0.15,
+      "+2σ": 0.153,
       "+1σ": 0.15,
       "mean": 0.15,
-      "-1σ": 0.15
+      "-1σ": 0.176
     },
     "intake_panel_hp": {
       "+2σ": 0.15,

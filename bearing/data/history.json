@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-10",
+ "updated": "2026-12-22",
  "about": "Historical reference times for real FRC robots, by action and level of play. Tier values are {min, typ, max}; any may be missing. tag M = measured or sourced, E = estimated (see note). simKey matches game.timeClasses keys so the site can compare sim timings to history.",
  "tiers": [
   {
@@ -43,8 +43,8 @@
    "url": "https://match13.com/teams"
   },
   "research2023": {
-   "title": "BEARing 2023 research notes (sim calibration estimates)",
-   "url": "data/research-2023.md"
+   "title": "BEARing 2023 sim calibration (estimates), piece totals checked against match13 2023",
+   "url": "data/basis-2023.md"
   },
   "drivejs": {
    "title": "BEARing trapezoid drive model (shared/drive.js)",
@@ -141,6 +141,10 @@
   "cd_2019_def": {
    "title": "Chief Delphi: 2019 throwback analysis (defense at the scoring locations, precision scoring)",
    "url": "https://www.chiefdelphi.com/t/507936/1"
+  },
+  "m13seasons": {
+   "title": "match13 season pages, 2022-2025: pieces per robot, median of 14 teams at each tier (pulled 2026-12-22)",
+   "url": "https://match13.com/teams"
   }
  },
  "categories": [
@@ -666,7 +670,7 @@
         "research2023",
         "cd_254_2023"
        ],
-       "note": "Cone on the high pole. The research notes calibrated 1.7 s for a top-1% robot; the tiers scale it by ×1.5 (+2σ), ×2.4 (+1σ), ×3.3 (Mean) and ×4.5 (−1σ, our guess). 254 said elevator stiffness limited how fast it could align high."
+       "note": "Cone on the high pole. We estimated 1.7 s for a top-1% robot; the tiers scale it by ×1.5 (+2σ), ×2.4 (+1σ), ×3.3 (Mean) and ×4.5 (−1σ, our guess). 254 said elevator stiffness limited how fast it could align high."
       },
       {
        "game": "2025",
@@ -887,7 +891,7 @@
        "src": [
         "research2023"
        ],
-       "note": "Upright staged cones. The research notes' top-1% value (1.0 s) times the same tier multipliers as place-high."
+       "note": "Upright staged cones. Our estimated top-1% value (1.0 s) times the same tier multipliers as place-high."
       }
      ]
     },
@@ -967,7 +971,7 @@
         "research2023",
         "cd_254_2023"
        ],
-       "note": "Double substation. 254 built around slamming the shelf over and over [M, qualitative]; the times are the research notes' calibrated values times the tier multipliers."
+       "note": "Double substation. 254 built around slamming the shelf over and over [M, qualitative]; the times are our estimates times the tier multipliers."
       }
      ]
     },
@@ -1672,7 +1676,7 @@
        "src": [
         "research2023"
        ],
-       "note": "From the research notes, moved to true σ. Add ×1.3-1.4 to cycle time on defended trips, plus a dead/no-show rate of about 2% / 5% / 7% / 15% from +2σ down."
+       "note": "Our estimate, moved to true σ; the Heist fake data no longer uses it. Add ×1.3-1.4 to cycle time on defended trips, plus a dead/no-show rate of about 2% / 5% / 7% / 15% from +2σ down."
       }
      ]
     },
@@ -1703,6 +1707,102 @@
         "m13"
        ],
        "note": "match13 xTele (expected teleop points per robot) at the true-σ percentiles. +2σ is about 5× the median: this year's high-volume scoring spreads the field out."
+      }
+     ]
+    },
+    {
+     "id": "pieces_match",
+     "label": "Pieces scored per robot per match",
+     "unit": "",
+     "better": "high",
+     "rows": [
+      {
+       "game": "2025",
+       "tiers": {
+        "+2σ": {
+         "typ": 18.2
+        },
+        "+1σ": {
+         "typ": 10.8
+        },
+        "mean": {
+         "typ": 5.5
+        },
+        "-1σ": {
+         "typ": 3.1
+        }
+       },
+       "tag": "M",
+       "src": [
+        "m13seasons"
+       ],
+       "note": "Coral plus algae, auto included. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it."
+      },
+      {
+       "game": "2024",
+       "tiers": {
+        "+2σ": {
+         "typ": 10.3
+        },
+        "+1σ": {
+         "typ": 7.0
+        },
+        "mean": {
+         "typ": 4.5
+        },
+        "-1σ": {
+         "typ": 2.7
+        }
+       },
+       "tag": "M",
+       "src": [
+        "m13seasons"
+       ],
+       "note": "Speaker plus amp notes, auto included. Passed notes are not counted, so top robots look slower than they were. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it."
+      },
+      {
+       "game": "2023",
+       "tiers": {
+        "+2σ": {
+         "typ": 8.2
+        },
+        "+1σ": {
+         "typ": 5.8
+        },
+        "mean": {
+         "typ": 3.4
+        },
+        "-1σ": {
+         "typ": 2.8
+        }
+       },
+       "tag": "M",
+       "src": [
+        "m13seasons"
+       ],
+       "note": "Cones plus cubes, auto included. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it."
+      },
+      {
+       "game": "2022",
+       "tiers": {
+        "+2σ": {
+         "typ": 13.2
+        },
+        "+1σ": {
+         "typ": 7.7
+        },
+        "mean": {
+         "typ": 3.9
+        },
+        "-1σ": {
+         "typ": 2.3
+        }
+       },
+       "tag": "M",
+       "src": [
+        "m13seasons"
+       ],
+       "note": "Cargo in both goals, auto included. Two balls per trip. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it."
       }
      ]
     }

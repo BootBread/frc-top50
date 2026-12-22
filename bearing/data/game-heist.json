@@ -57,7 +57,7 @@
   },
   "panel_slide": {
    "x": 7.5,
-   "y": 25.3,
+   "y": 25.5,
    "label": "Human player: story panel slide (collector zone)"
   },
   "bubble_chute": {
@@ -106,93 +106,93 @@
    "label": "District U2 (uptown)"
   },
   "U3": {
-   "x": 24.9,
+   "x": 25.0,
    "y": 2.8,
    "label": "District U3 (uptown)"
   },
   "U4": {
-   "x": 28.9,
+   "x": 29.0,
    "y": 2.8,
    "label": "District U4 (uptown)"
   },
   "U5": {
-   "x": 32.9,
+   "x": 33.0,
    "y": 2.8,
    "label": "District U5 (uptown)"
   },
   "U6": {
-   "x": 36.8,
+   "x": 37.0,
    "y": 2.8,
    "label": "District U6 (uptown)"
   },
   "D1": {
    "x": 17.0,
-   "y": 24.1,
+   "y": 24.0,
    "label": "District D1 (downtown)"
   },
   "D2": {
    "x": 21.0,
-   "y": 24.1,
+   "y": 24.0,
    "label": "District D2 (downtown)"
   },
   "D3": {
-   "x": 24.9,
-   "y": 24.1,
+   "x": 25.0,
+   "y": 24.0,
    "label": "District D3 (downtown)"
   },
   "D4": {
-   "x": 28.9,
-   "y": 24.1,
+   "x": 29.0,
+   "y": 24.0,
    "label": "District D4 (downtown)"
   },
   "D5": {
-   "x": 32.9,
-   "y": 24.1,
+   "x": 33.0,
+   "y": 24.0,
    "label": "District D5 (downtown)"
   },
   "D6": {
-   "x": 36.8,
-   "y": 24.1,
+   "x": 37.0,
+   "y": 24.0,
    "label": "District D6 (downtown)"
   },
   "W1": {
-   "x": 3.6,
-   "y": 3.4,
+   "x": 2.5,
+   "y": 4.8,
    "label": "District W1 (west), lower"
   },
   "W2": {
-   "x": 3.6,
-   "y": 3.4,
+   "x": 5.2,
+   "y": 2.5,
    "label": "District W2 (west), lower"
   },
   "W3": {
-   "x": 3.6,
-   "y": 3.4,
+   "x": 2.5,
+   "y": 4.8,
    "label": "District W3 (west), upper"
   },
   "W4": {
-   "x": 3.6,
-   "y": 3.4,
+   "x": 5.2,
+   "y": 2.5,
    "label": "District W4 (west), upper"
   },
   "E1": {
-   "x": 50.4,
-   "y": 3.4,
+   "x": 51.5,
+   "y": 4.8,
    "label": "District E1 (east), lower"
   },
   "E2": {
-   "x": 50.4,
-   "y": 3.4,
+   "x": 48.8,
+   "y": 2.5,
    "label": "District E2 (east), lower"
   },
   "E3": {
-   "x": 50.4,
-   "y": 3.4,
+   "x": 51.5,
+   "y": 4.8,
    "label": "District E3 (east), upper"
   },
   "E4": {
-   "x": 50.4,
-   "y": 3.4,
+   "x": 48.8,
+   "y": 2.5,
    "label": "District E4 (east), upper"
   }
  },
@@ -226,7 +226,7 @@
   {
    "id": "U3",
    "group": "uptown",
-   "x": 24.9,
+   "x": 25.0,
    "y": 2.8,
    "shootFrom": [
     "launch_mid",
@@ -239,7 +239,7 @@
   {
    "id": "U4",
    "group": "uptown",
-   "x": 28.9,
+   "x": 29.0,
    "y": 2.8,
    "shootFrom": [
     "launch_mid",
@@ -252,7 +252,7 @@
   {
    "id": "U5",
    "group": "uptown",
-   "x": 32.9,
+   "x": 33.0,
    "y": 2.8,
    "shootFrom": [
     "launch_mid",
@@ -265,7 +265,7 @@
   {
    "id": "U6",
    "group": "uptown",
-   "x": 36.8,
+   "x": 37.0,
    "y": 2.8,
    "shootFrom": [
     "launch_mid",
@@ -279,7 +279,7 @@
    "id": "D1",
    "group": "downtown",
    "x": 17.0,
-   "y": 24.1,
+   "y": 24.0,
    "shootFrom": [
     "launch_mid",
     "launch_near"
@@ -292,7 +292,7 @@
    "id": "D2",
    "group": "downtown",
    "x": 21.0,
-   "y": 24.1,
+   "y": 24.0,
    "shootFrom": [
     "launch_mid",
     "launch_near"
@@ -304,8 +304,8 @@
   {
    "id": "D3",
    "group": "downtown",
-   "x": 24.9,
-   "y": 24.1,
+   "x": 25.0,
+   "y": 24.0,
    "shootFrom": [
     "launch_mid",
     "launch_near"
@@ -317,8 +317,8 @@
   {
    "id": "D4",
    "group": "downtown",
-   "x": 28.9,
-   "y": 24.1,
+   "x": 29.0,
+   "y": 24.0,
    "shootFrom": [
     "launch_mid",
     "launch_near"
@@ -330,8 +330,8 @@
   {
    "id": "D5",
    "group": "downtown",
-   "x": 32.9,
-   "y": 24.1,
+   "x": 33.0,
+   "y": 24.0,
    "shootFrom": [
     "launch_mid",
     "launch_near"
@@ -343,8 +343,8 @@
   {
    "id": "D6",
    "group": "downtown",
-   "x": 36.8,
-   "y": 24.1,
+   "x": 37.0,
+   "y": 24.0,
    "shootFrom": [
     "launch_mid",
     "launch_near"
@@ -356,98 +356,98 @@
   {
    "id": "W1",
    "group": "west",
-   "x": 3.6,
-   "y": 3.4,
+   "x": 2.5,
+   "y": 4.8,
    "shootFrom": [
     "launch_w"
    ],
    "mailbox": "top",
-   "mailboxIn": 27,
-   "reachIn": 51
+   "mailboxIn": 29,
+   "reachIn": 53
   },
   {
    "id": "W2",
    "group": "west",
-   "x": 3.6,
-   "y": 3.4,
+   "x": 5.2,
+   "y": 2.5,
    "shootFrom": [
     "launch_w"
    ],
    "mailbox": "top",
-   "mailboxIn": 27,
-   "reachIn": 51
+   "mailboxIn": 29,
+   "reachIn": 53
   },
   {
    "id": "W3",
    "group": "west",
-   "x": 3.6,
-   "y": 3.4,
+   "x": 2.5,
+   "y": 4.8,
    "shootFrom": [
     "launch_w"
    ],
    "mailbox": "top",
-   "mailboxIn": 83,
-   "reachIn": 107
+   "mailboxIn": 86,
+   "reachIn": 110
   },
   {
    "id": "W4",
    "group": "west",
-   "x": 3.6,
-   "y": 3.4,
+   "x": 5.2,
+   "y": 2.5,
    "shootFrom": [
     "launch_w"
    ],
    "mailbox": "top",
-   "mailboxIn": 83,
-   "reachIn": 107
+   "mailboxIn": 86,
+   "reachIn": 110
   },
   {
    "id": "E1",
    "group": "east",
-   "x": 50.4,
-   "y": 3.4,
+   "x": 51.5,
+   "y": 4.8,
    "shootFrom": [
     "launch_e"
    ],
    "mailbox": "top",
-   "mailboxIn": 27,
-   "reachIn": 51
+   "mailboxIn": 29,
+   "reachIn": 53
   },
   {
    "id": "E2",
    "group": "east",
-   "x": 50.4,
-   "y": 3.4,
+   "x": 48.8,
+   "y": 2.5,
    "shootFrom": [
     "launch_e"
    ],
    "mailbox": "top",
-   "mailboxIn": 27,
-   "reachIn": 51
+   "mailboxIn": 29,
+   "reachIn": 53
   },
   {
    "id": "E3",
    "group": "east",
-   "x": 50.4,
-   "y": 3.4,
+   "x": 51.5,
+   "y": 4.8,
    "shootFrom": [
     "launch_e"
    ],
    "mailbox": "top",
-   "mailboxIn": 83,
-   "reachIn": 107
+   "mailboxIn": 86,
+   "reachIn": 110
   },
   {
    "id": "E4",
    "group": "east",
-   "x": 50.4,
-   "y": 3.4,
+   "x": 48.8,
+   "y": 2.5,
    "shootFrom": [
     "launch_e"
    ],
    "mailbox": "top",
-   "mailboxIn": 83,
-   "reachIn": 107
+   "mailboxIn": 86,
+   "reachIn": 110
   }
  ],
  "mirror": {
@@ -873,7 +873,7 @@
    ]
   }
  ],
- "version": "heist-3",
+ "version": "heist-4",
  "supply": {
   "returnSec": 10,
   "note": "Every scored piece goes back to its squad's human players (manual, Districts). returnSec is an estimate: seconds from scoring to ready at the distribution center."
