@@ -1742,16 +1742,16 @@
        "game": "2025",
        "tiers": {
         "+2σ": {
-         "typ": 18.2
+         "typ": 15.9
         },
         "+1σ": {
-         "typ": 10.8
+         "typ": 9.6
         },
         "mean": {
-         "typ": 5.5
+         "typ": 5.1
         },
         "-1σ": {
-         "typ": 3.1
+         "typ": 3.0
         }
        },
        "tag": "M",
@@ -1759,11 +1759,11 @@
         "m13seasons",
         "m13power"
        ],
-       "note": "Coral plus algae, auto included. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it.",
+       "note": "Coral plus algae, auto included. match13's 2025 coral total counts auto coral twice; we took the extra copy off. match13 estimates each robot's share from alliance scores. Misses, defense and broken robots are all in it.",
        "power": {
-        "min": 23.3,
-        "typ": 27.2,
-        "max": 31.7
+        "min": 19.7,
+        "typ": 23.8,
+        "max": 27.6
        }
       },
       {

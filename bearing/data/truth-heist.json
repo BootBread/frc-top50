@@ -3,7 +3,7 @@
     "+2σ": {
       "accel": 12.1,
       "cruise": 13.746,
-      "lag": 0.00039664176811137527,
+      "lag": 0.3266561296150267,
       "idle": 0.03,
       "dead": 0.02,
       "endgameAt": 12
@@ -11,7 +11,7 @@
     "+1σ": {
       "accel": 9.8,
       "cruise": 12.963000000000001,
-      "lag": 0.7208811955296655,
+      "lag": 1.1972020485236685,
       "idle": 0.06,
       "dead": 0.05,
       "endgameAt": 16
@@ -19,7 +19,7 @@
     "mean": {
       "accel": 8,
       "cruise": 12.18,
-      "lag": 2.539716813021165,
+      "lag": 3.231363868690229,
       "idle": 0.12,
       "dead": 0.07,
       "endgameAt": 20
@@ -27,7 +27,7 @@
     "-1σ": {
       "accel": 6,
       "cruise": 9.57,
-      "lag": 2.3236262614369156,
+      "lag": 6.575492727718808,
       "idle": 0.18,
       "dead": 0.15,
       "endgameAt": 26
@@ -210,53 +210,53 @@
     "tiers": {
       "+2σ": {
         "params": {
-          "lag": 0.0003966
+          "lag": 0.3267
         },
         "fit": {
           "pieces": {
-            "target": 16.02,
-            "sim": 15.54,
-            "residualPct": -3,
-            "src": "match13 2025, teleop coral + algae per robot"
+            "target": 14.1,
+            "sim": 14.1,
+            "residualPct": 0,
+            "src": "match13 2025, teleop coral + algae per robot, auto coral removed"
           }
         }
       },
       "+1σ": {
         "params": {
-          "lag": 0.7209
+          "lag": 1.197
         },
         "fit": {
           "pieces": {
-            "target": 9.54,
-            "sim": 9.54,
+            "target": 8.6,
+            "sim": 8.601,
             "residualPct": 0,
-            "src": "match13 2025, teleop coral + algae per robot"
+            "src": "match13 2025, teleop coral + algae per robot, auto coral removed"
           }
         }
       },
       "mean": {
         "params": {
-          "lag": 2.54
+          "lag": 3.231
         },
         "fit": {
           "pieces": {
-            "target": 5.09,
-            "sim": 5.088,
+            "target": 4.6,
+            "sim": 4.599,
             "residualPct": 0,
-            "src": "match13 2025, teleop coral + algae per robot"
+            "src": "match13 2025, teleop coral + algae per robot, auto coral removed"
           }
         }
       },
       "-1σ": {
         "params": {
-          "lag": 2.324
+          "lag": 6.575
         },
         "fit": {
           "pieces": {
-            "target": 3.04,
-            "sim": 3.033,
-            "residualPct": -0.2,
-            "src": "match13 2025, teleop coral + algae per robot"
+            "target": 2.1,
+            "sim": 2.1,
+            "residualPct": 0,
+            "src": "match13 2025, teleop coral + algae per robot, auto coral removed; its two methods give 1.8 and 2.5, this is the middle"
           }
         }
       }
