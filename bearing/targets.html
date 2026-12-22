@@ -14,7 +14,7 @@
   <span><label for="arch">Robot</label><select id="arch"></select></span>
   <span><label for="tier">Driving like</label><select id="tier"></select></span>
   <span><label for="goal">Aim for</label><select id="goal"></select></span>
-  <span id="customwrap" hidden><input id="custom" aria-label="Custom goal in points" type="number" min="5" max="400" step="5" style="width:70px"> pts</span>
+  <span id="customwrap" hidden><input id="custom" aria-label="Custom goal in points" type="number" min="5" max="150" step="1" style="width:70px"> pts</span>
 </div>
 <div class="story" id="story"><p class="hint">Replaying matches…</p></div>
 
@@ -79,7 +79,7 @@ function goalPts() {
   if (v.startsWith('t:')) return tierMean(arch, v.slice(2));
   if (v.startsWith('p:')) return +v.slice(2);
   const c = +$('#custom').value;
-  if (c) { const v = Math.min(400, Math.max(5, Math.round(c))); if (v !== c) $('#custom').value = v; return v; }
+  if (c) { const v = Math.min(150, Math.max(5, Math.round(c))); if (v !== c) $('#custom').value = v; return v; }
   return Math.round(tierMean(arch, $('#tier').value) + 10);
 }
 
@@ -111,7 +111,7 @@ function render() {
     (goal <= base ? `<tr><td colspan="4">Already there: this robot averages ${f1(base)} pts at ${esc(T.label)}.</td></tr>` :
     R.alone.map((x) => `<tr class="${x.target != null ? 'mark' : ''}"><td>${esc(x.mech.label)}</td><td class="n">${f2(x.now)} s</td><td class="n">${secs(x.target)}</td><td class="n">${secs(byKey[x.mech.key].target)}</td></tr>`).join(''));
   $('#plan').innerHTML = R.plan && goal > base ? timelineSheet(R.plan, `${esc(A.name)} with every time × ${f2(R.kAll)}`) :
-    goal > base ? `<p class="hint">Even twice as fast everywhere doesn't reach ${f1(goal)} pts: this robot can't score that much on its own. Try another robot or a lower goal.</p>` : '';
+    goal > base ? `<p class="hint">Even twice as fast everywhere doesn't reach ${f1(goal)} pts: this robot can't score that much with cones only. Try another robot or a lower goal.</p>` : '';
 
   // prototype goal cards: target = "all together" time, success = measured +10 if it's the top reliability lever
   const topRel = rel[0]?.mech.key;
@@ -143,7 +143,7 @@ function render() {
       <td class="n" style="background:color-mix(in srgb, var(--accent) ${Math.round(Math.max(0, 1.3 - o.s) / 0.4 * 40)}%, transparent)">${o.s < 1 ? '−' : '+'}${Math.abs(Math.round((o.s - 1) * 100))}%</td>
       <td class="n"><b>${f1(o.pts)}</b></td><td class="n">$${Math.round(o.c.cost)}</td><td class="sub">${esc(o.c.option.fit)}${o.c.option.speedNote ? ` · ${esc(o.c.option.speedNote)}` : ''}</td></tr>`).join('');
   const meet = Number.isFinite(kDrive) ? opts.filter((o) => o.s <= kDrive).sort((a, b) => a.c.cost - b.c.cost)[0] : null;
-  $('#drivehint').innerHTML = `Grey row: the sim robot's drivetrain. Highlighted: within 0.3 pts of the best. Drive time is a speed-up / cruise / slow-down model over the human player ↔ launch zone, bubble grid ↔ launch zone, human player ↔ downtown mailbox and launch zone → tower trips, at ${Math.round(EFF * 100)}% of free speed; tank adds a turn on every trip. ` +
+  $('#drivehint').innerHTML = `Grey row: the sim robot's drivetrain. Highlighted: within 0.3 pts of the best. Drive time is a speed-up / cruise / slow-down model over the grid ↔ shelf, grid ↔ staged and grid ↔ charge station trips, at ${Math.round(EFF * 100)}% of free speed; tank adds a turn on every trip. ` +
     (goal > base ? (meet ? `To hit ${f1(goal)} pts with the drivetrain alone, the cheapest option is <b>${esc(driveLabel(meet.c))}</b>.` : `No WCP drivetrain gets to ${f1(goal)} pts alone; drive gearing tops out around ${Math.round((1 - Math.min(...opts.map((o) => o.s))) * 100)}% faster than the sim robot.`) : '');
 
   const alone = R.alone.filter((x) => x.target != null && (x.mech.key !== 'drive' || meet)); // drive only if a real WCP option gets there

@@ -89,11 +89,11 @@ window.addEventListener('unhandledrejection', (e) => showError(String(e.reason?.
 let cache = null;
 export async function loadAll() {
   if (cache) return cache;
-  const game = await (await fetch('data/game-heist.json')).json();
+  const game = await (await fetch('data/game-2023.json')).json();
   let own = null; try { own = localStorage.getItem(RUNS_KEY); } catch { /* storage blocked */ }
   let data = own ? parseRuns(own) : null, refused = null;
   if (data && (refused = runsFit(data, game))) { own = null; data = null; } // saved runs from another game would give wrong answers quietly
-  if (!data) data = parseRuns(await (await fetch('data/runs-heist.jsonl')).text());
+  if (!data) data = parseRuns(await (await fetch('data/runs-2023.jsonl')).text());
   const lib = buildLibrary(data, game);
   const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d').length;
   const note = document.getElementById('datanote');
@@ -107,7 +107,7 @@ export async function loadAll() {
 // ranges over possible worlds (tools/worlds.mjs): how sure is the answer? null if missing or made for other rules or your own runs
 export async function loadWorlds({ game, own }) {
   if (own) return null;
-  try { const w = await (await fetch('data/worlds-heist.json')).json(); return w.game === game.id && w.version === game.version ? w : null; } catch { return null; }
+  try { const w = await (await fetch('data/worlds-2023.json')).json(); return w.game === game.id && w.version === game.version ? w : null; } catch { return null; }
 }
 export function worldsHtml(w, game, tier) {
   const t = w?.tiers?.[tier]; if (!t) return '<tr><td class="sub">No range data for these runs. Rerun tools/worlds.mjs after changing the runs.</td></tr>';

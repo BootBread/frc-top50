@@ -1693,7 +1693,7 @@
        "src": [
         "research2023"
        ],
-       "note": "Our estimate, moved to true σ; the Heist fake data no longer uses it. Add ×1.3-1.4 to cycle time on defended trips, plus a dead/no-show rate of about 2% / 5% / 7% / 15% from +2σ down."
+       "note": "Our estimate, moved to true σ; the Hero Heist practice data no longer uses it. Add ×1.3-1.4 to cycle time on defended trips, plus a dead/no-show rate of about 2% / 5% / 7% / 15% from +2σ down."
       }
      ]
     },

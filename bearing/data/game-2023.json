@@ -1,5 +1,6 @@
 {
  "id": "2023-cones",
+ "version": "cones-2",
  "name": "2023 Charged Up (cones only)",
  "notes": "Follows the sim's Charged Up Cones rules: no cubes, so every node takes a cone (9 high, 9 mid, 9 low per alliance). One cone per node, so there is no supercharging. Any 3 side-by-side scored nodes in a row make a link, in every row. Tipped cones can't be picked up, only pushed into a hybrid bay. Standard robots hold 1 cone; editor robots hold up to 3. About 22 cones per alliance come through the substations. One robot, no defense. Not modelled: fouls, shortened teleop, the 3 s after time when the grid is still counted, and endgame contact credit. Field coordinates in feet from our alliance wall (x) and the scoring-table side (y).",
  "match": {

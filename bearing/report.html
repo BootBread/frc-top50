@@ -59,13 +59,11 @@
     <h4>Top 3 strategies at this tier</h4>
     <table class="sheet" id="top"></table>
     <p class="rule" id="rule"></p>
-    <h3>How sure is this?</h3>
-    <table class="sheet" id="worlds"></table><p class="rule" id="worldsnote"></p>
   </div>
   <div>
     <h4>Prototype targets (our robot)</h4>
     <table class="sheet" id="targets"></table>
-    <p class="rule">Priced in points per second of the robot's best repeatable trip (Cycles page); pickups and panel deliveries retried up to 3 times, climbs one try.</p>
+    <p class="rule">Points per second, Cycles-page convention: teleop points, hybrid cones carry 5/3 link pts, misses retried.</p>
   </div>
   <div>
     <h4>Ranking point odds</h4>
@@ -82,14 +80,13 @@
 </div>
 </main>
 <script type="module">
-import { masthead, footer, loadAll, loadWorlds, worldsHtml, worldsNote, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
+import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
 import { planMatch, monteCarlo, archById, MATCHES } from './shared/model.js';
 import { alignFor, badge } from './shared/stats.js';
 import { rng } from './shared/rng.js';
-import { breakEven, rpOdds, riskGrid, runsUsed, LEVELS, q } from './shared/analysis.js';
+import { breakEven, rpOdds, riskGrid, runsUsed, LEVELS, ACTIVATION, q } from './shared/analysis.js';
 masthead('report.html'); footer();
-const { game, lib, data, own } = await loadAll();
-const worlds = await loadWorlds({ game, own });
+const { game, lib, data } = await loadAll();
 const tiers = game.tiers;
 const tierOf = (id) => tiers.find((t) => t.id === id);
 const tierTxt = (id) => { const t = tierOf(id); return `${t.label} (${t.desc})`; };
@@ -106,8 +103,8 @@ const mc = (a, t) => { const k = `${a}|${t}`; if (!mcCache.has(k)) mcCache.set(k
 const midTier = tiers[Math.floor(tiers.length / 2)].id;
 const summary = (p) => {
   const end = p.steps.at(-1);
-  const autoSteps = p.steps.filter((s) => s.phase === 'auto').map((s) => s.label);
-  return `${p.scored.panel} panels + ${p.scored.bubble} bubbles, ${p.owned.full} full / ${p.owned.partial} partial; auto: ${autoSteps.join(', ') || 'nothing'}; ${end?.phase === 'endgame' ? end.label.toLowerCase() : 'no endgame'}`;
+  const autoSteps = p.steps.filter((s) => s.phase === 'auto').map((s) => s.label.toLowerCase());
+  return `${p.filled.high}/${p.filled.mid}/${p.filled.low}; auto: ${autoSteps.join(', ') || 'nothing'}; ${end?.phase === 'endgame' ? end.label.toLowerCase() : 'no endgame'}`;
 };
 
 function render() {
@@ -121,18 +118,12 @@ function render() {
     .sort((x, y) => y.med - x.med || y.p.total - x.p.total);
   const best = all[0];
   const close = all.filter((r) => r.med >= best.med * (1 - CLOSE));
-  const simple = [...close].sort((x, y) => x.a.dof - y.a.dof || y.med - x.med)[0];
-  // with range data, recommend the robot that wins most often when the timings are wrong; without it, the simplest close one
-  const share = (r) => worlds?.tiers?.[tier]?.archetypes?.[r.a.id]?.best ?? null;
-  const ranked = all.every((r) => share(r) != null);
-  const rec = ranked ? [...all].sort((x, y) => share(y) - share(x))[0] : simple;
+  const rec = [...close].sort((x, y) => x.a.dof - y.a.dof || y.med - x.med)[0];
   const ours = all.find((r) => r.a.id === archId);
-  $('#top').innerHTML = `<tr><th>#</th><th>Archetype</th><th>DOF</th><th class="n">Median</th><th>10th–90th</th><th class="n">Plan <span class="sub">(avg pace)</span></th><th>Plan (pieces, districts on an empty field; auto; endgame)</th></tr>` +
+  $('#top').innerHTML = `<tr><th>#</th><th>Archetype</th><th>DOF</th><th class="n">Median</th><th>10th–90th</th><th class="n">Plan <span class="sub">(avg pace)</span></th><th>Plan (cones H/M/Hy; auto; endgame)</th></tr>` +
     all.slice(0, 3).map((r, i) => `<tr class="${r === rec ? 'mark' : ''}"><td class="c">${i + 1}</td><td class="nw">${esc(r.a.name)}${r === rec ? ' <span class="tag">recommended</span>' : ''}</td><td class="c">${r.a.dof}</td><td class="n"><b>${r.med}</b></td><td class="c">${r.p10}–${r.p90}</td><td class="n sub">${f1(r.p.total)}</td><td>${esc(summary(r.p))}</td></tr>`).join('') +
     (all.indexOf(ours) > 2 ? `<tr><td class="c">${all.indexOf(ours) + 1}</td><td class="nw">${esc(ours.a.name)} <span class="sub">(ours)</span></td><td class="c">${ours.a.dof}</td><td class="n"><b>${ours.med}</b></td><td class="c">${ours.p10}–${ours.p90}</td><td class="n sub">${f1(ours.p.total)}</td><td>${esc(summary(ours.p))}</td></tr>` : '');
-  $('#rule').textContent = `Ranked by the median of ${MC_N} sampled matches. ${ranked ? 'Recommended = the robot that scores most in the largest share of possible worlds (below).' : `Recommended = the robot with the fewest degrees of freedom whose median is within ${CLOSE * 100}% of the best (${best.med} pts): fewer mechanisms to build and break for about the same score.`}`;
-
-  $('#worlds').innerHTML = worldsHtml(worlds, game, tier); $('#worldsnote').textContent = worldsNote(worlds);
+  $('#rule').textContent = `Ranked by the median of ${MC_N} sampled matches. Recommended = the robot with the fewest degrees of freedom whose median is within ${CLOSE * 100}% of the best (${best.med} pts): fewer mechanisms to build and break for about the same score.`;
 
   // ---- targets for our robot
   const be = breakEven(game, lib, tier, archId);
@@ -141,16 +132,15 @@ function render() {
       : `<tr><td colspan="4" class="sub">No targets apply to this robot.</td></tr>`);
 
   // ---- ranking points: us + two partners at the middle tier
-  const partner = game.archetypes.find((a) => a.can.includes('climb_mid') && a.id !== archId) || game.archetypes[0];
+  const partner = game.archetypes.find((a) => a.can.includes('balance_end')) || game.archetypes[0];
   const robots = [{ arch: archId, tier }, { arch: partner.id, tier: midTier }, { arch: partner.id, tier: midTier }];
-  const rpAll = rpOdds(game, lib, robots, { parkShare: 1 }), rpNone = rpOdds(game, lib, robots, { parkShare: 0 });
-  const solo = rpOdds(game, lib, [{ arch: archId, tier }]);
+  const rp25 = rpOdds(game, lib, robots, { dockedShare: 0.25 }), rp100 = rpOdds(game, lib, robots, { dockedShare: 1 });
+  const solo = rpOdds(game, lib, [{ arch: archId, tier }], { dockedShare: 0.25 });
   $('#rp').innerHTML = `<tr><th>Ranking point</th><th>Needs</th><th class="n">Odds</th><th>Note</th></tr>
-    <tr class="${rpAll.tower >= 0.5 ? 'mark' : ''}"><td>Tower</td><td>${game.rp.tower.points} tower pts</td><td class="n"><b>${pct(rpAll.tower)}</b></td><td>${pct(rpNone.tower)} if a failed climb scores nothing; mean ${f1(rpAll.mean)} pts</td></tr>
-    <tr><td>Districts</td><td>${game.rp.districts.partial} partial or ${game.rp.districts.full} full</td><td class="n">–</td><td>depends on the opponents: see Holes (3v3 sim)</td></tr>
-    <tr><td>Leave the tower</td><td>all 3 in auto</td><td class="n">–</td><td>planned by every robot</td></tr>`;
-  const ourBot = rpAll.bots[0];
-  $('#rprule').textContent = `Squad: us + two ${partner.name} partners at ${tierTxt(midTier)}. We go for the ${ourBot.label.toLowerCase()} (${ourBot.climb === 'park' ? 'always works' : `${pct(ourBot.p)} success, ${ourBot.n} attempts`}). A failed climb still parks for 5. 10,000 sampled matches. Alone we bring ${f1(solo.mean)} tower pts on average.`;
+    <tr class="${rp25.activation >= 0.5 ? 'mark' : ''}"><td>Activation</td><td>${ACTIVATION} charge station pts</td><td class="n"><b>${pct(rp25.activation)}</b></td><td>${pct(rp100.activation)} if every failed engage still docks; mean ${f1(rp25.mean)} pts</td></tr>
+    <tr><td>Sustainability</td><td>${rp25.linksNeeded} links</td><td class="n">–</td><td>every row links (sim rules), up to ${rp25.maxLinks}; see Holes for how often alliances reach 5. The sim awards no ranking points.</td></tr>`;
+  const ourBot = rp25.bots[0];
+  $('#rprule').textContent = `Alliance: us + two ${partner.name} partners at ${tierTxt(midTier)}. Our engage success ${ourBot.end || ourBot.auto ? `${pct(ourBot.p)} (${ourBot.n} attempts)` : 'n/a (does not balance)'}; ${rp25.autoBot ? `auto engage by ${rp25.autoBot === ourBot ? 'us' : 'a partner'}` : 'nobody engages in auto'}. A quarter of failed engages end docked (research notes). 10,000 sampled matches. Alone we bring ${f1(solo.mean)} charge station pts on average.`;
 
   // ---- risks: mechanism grid + data
   const risk = riskGrid(game, lib, A, tier);
@@ -177,13 +167,11 @@ function render() {
   $('#runsrule').textContent = `Runs counted (practice runs left out of every number: ${lib.checks.practiceRuns} runs, ${lib.checks.practiceRows.toLocaleString()} rows). ${lib.checks.outliers.length} jammed attempts over 3× the median held back for review. Video runs are spot checks only; plans use sim times.`;
 
   // ---- story
-  const recWhy = rec === best ? `best median (${rec.med} pts, 10th–90th ${rec.p10}–${rec.p90})` : `${rec.med} pts median vs ${best.med} for ${best.a.name}${best.a.dof > rec.a.dof ? `, with ${best.a.dof - rec.a.dof} fewer DOF` : ''}`;
-  const sure = ranked ? share(rec) : null;
-  const simpler = ranked && simple !== rec && simple.a.dof < rec.a.dof ? ` Simpler and close: ${esc(simple.a.name)}, ${rec.a.dof - simple.a.dof} fewer DOF at ${simple.med} pts median.` : '';
+  const recWhy = rec === best ? `best median (${rec.med} pts, 10th–90th ${rec.p10}–${rec.p90})` : `${rec.med} pts median vs ${best.med} for ${best.a.name}, with ${best.a.dof - rec.a.dof} fewer DOF`;
   $('#story').innerHTML = `<ul>
-    <li>${sure == null ? 'Build' : sure >= 0.7 ? 'Best bet:' : sure >= 0.4 ? 'Favorite, not certain:' : 'Too close to call, leaning'} <span class="ans">${esc(rec.a.name)}</span>: ${esc(recWhy)}.${sure == null ? '' : ` It is the best robot in ${pct(sure)} of the possible worlds below.${simpler}`} ${esc(game.classes[rec.a.class].label)}: ${esc(rec.a.mechanisms.join(', '))}.</li>
+    <li>Build <span class="ans">${esc(rec.a.name)}</span>: ${esc(recWhy)}. ${esc(rec.a.mechanisms.join(', '))}.</li>
     <li>${rec.a.id === archId ? 'That is the robot we picked.' : `Our pick, ${esc(A.name)}, is #${all.indexOf(ours) + 1} at ${ours.med} pts median (${ours.med - rec.med >= 0 ? '+' : ''}${ours.med - rec.med} vs the recommendation).`} ${be.length ? `It meets ${be.length - missed.length} of ${be.length} prototype targets.` : ''}</li>
-    <li>Tower ranking point if both partners are ${esc(tierOf(midTier).desc)} robots that go for the ${esc(rpAll.bots[1].label.toLowerCase())}: <b>${pct(rpAll.tower)}</b>. Random squads get it less often, because many robots only park. The districts ranking point depends on the opponents: see Holes.</li>
+    <li>Activation ranking point with two ${esc(tierOf(midTier).desc)} partners: <b>${pct(rp25.activation)}</b>. Sustainability (5 links) is possible now that every row links; see Holes for how often alliances reach it.</li>
   </ul>`;
 }
 $('#tier').onchange = () => busy(render); $('#arch').onchange = () => busy(render);

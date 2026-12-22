@@ -21,10 +21,9 @@ export function ladderRows(name, points, times, measured = {}, landed = {}) {
   return rows.sort((a, b) => a.time - b.time);
 }
 
-// cycles in a plan: a trip that loads pieces and scores them (the preloaded pieces are counted apart)
-const SCORE = /^(shoot_|deliver_)/;
-const isCycle = (s) => s.seq.some((id) => id.startsWith('pickup')) && s.seq.some((id) => SCORE.test(id));
-const isPreload = (s) => !isCycle(s) && s.seq.length >= 1 && s.seq.every((id) => SCORE.test(id)) && s.phase === 'auto';
+// cycles in a plan: a step that picks up a cone and scores it (the preloaded cone is counted apart)
+const isCycle = (s) => s.seq.some((id) => id.startsWith('pickup')) && s.seq.some((id) => id.startsWith('score'));
+const isPreload = (s) => !isCycle(s) && s.seq.length === 1 && s.seq[0].startsWith('score');
 export function cycleCount(plan) {
   const c = plan.steps.filter(isCycle);
   return { total: c.length, auto: c.filter((s) => s.phase === 'auto').length, teleop: c.filter((s) => s.phase !== 'auto').length, preload: plan.steps.some(isPreload) };

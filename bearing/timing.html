@@ -76,12 +76,12 @@ ${mm ? `<table class="t"><tr><th>Time class</th><th>Tier</th><th class="n">Sim</
 <p><b>Worst held attempts</b></p>
 <table class="t"><tr><th>Run</th><th>Time class</th><th>Tier</th><th class="n">Time</th><th class="n"></th></tr>${out}</table>`;
 
-const sh = lib.align['shoot_bubble|+2σ'], sh7 = lib.align['shoot_bubble|mean'], v = lib.video['shoot_bubble|+2σ'];
+const hi = lib.align['place_high|+2σ'], hi702 = lib.align['place_high|mean'], v = lib.video['place_high|+2σ'];
 $('#story').innerHTML = `<ul>
-<li>A speech bubble shot takes <span class="ans">${f2(sh.median)} s</span> to aim and shoot at +2σ and ${f2(sh7.median)} s at the mean, and goes in ${pct(sh.success)} vs ${pct(sh7.success)} of the time.</li>
-${v ? `<li>Video spot checks${data.meta?.fake ? ' (also made up for now)' : ''} say elite shots go in ${pct(v.success)} of the time, against ${pct(sh.success)} in the sim: a sim robot never jams.</li>` : ''}
-<li>Times are first attempts only; a retry in place takes about ${f2(lib.realign)}× a first attempt, learned from the runs. ${c.outliers.length ? `${c.outliers.length} jammed attempts are held back so they don't skew the medians.` : 'No attempt runs over 3× its median: faults show up as gaps between actions (idle time), not as slow attempts.'}</li>
-<li>These runs are fake: built from past FRC seasons (history) and set so robots score as many pieces a match as real 2025 robots did, until the team's 3D sim logs real ones.</li>
+<li>A high cone takes <span class="ans">${f2(hi.median)} s</span> to line up and place at +2σ and ${f2(hi702.median)} s at the mean, and works ${pct(hi.success)} vs ${pct(hi702.success)} of the time.</li>
+${v ? `<li>Video spot checks${data.meta?.fake ? ' (also made up for now)' : ''} say elite high cones work ${pct(v.success)} of the time, against ${pct(hi.success)} in the sim: a sim robot never jams.</li>` : ''}
+<li>${c.outliers.length} jammed attempts are held back so they don't skew the medians; the sampled matches still use the full spread.</li>
+${data.meta?.fake ? "<li>These runs are fake: action times are estimates set so robots score about as many pieces a match as real 2023 robots did, until the team's 3D sim logs real ones.</li>" : ''}
 </ul>`;
 
 // ----- import

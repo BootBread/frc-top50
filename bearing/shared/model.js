@@ -1,406 +1,350 @@
-// BEARing: trips, points per second and the match planner for WCP Hero Heist.
+// Bearing: cycles, points per second, and the greedy match planner.
 //
 // The strategic design method as code:
-//   robot actions -> trips (load pieces, deliver them) -> points per second -> match plan.
+//   robot actions -> scoring cycles -> points per second -> match plan.
 // Times come from the timing library (stats.js), never from guesses.
-//
-// Scoring is about state: every district has one ownership meter, signed here so
-// positive = toward this robot's squad (-4..4). 2-3 = partial (10 pts), 4 = full (25 pts).
-// Points are applied first, then the ownership change (manual, Ownership section).
 
 import { alignFor, travelFor } from './stats.js';
 
 export const actionById = (game) => Object.fromEntries(game.actions.map((a) => [a.id, a]));
 export const archById = (game, id) => game.archetypes.find((a) => a.id === id);
-export const classOf = (game, arch) => game.classes[arch.class];
+
+export const TRIES = 3;
+// expected link points per scored cone, discounted for half-finished links (game.links.credit)
+export const linkValue = (game) => (game.links ? (game.links.points / game.links.size) * (game.links.credit ?? 1) : 0);
+const ONE_TRY = new Set(['auto', 'endgame']); // balance: one attempt, the result sets the points
+// does a cone in this row count toward links? (sim rules: every row)
+export const linkRow = (game, node) => !!game.links && (game.links.rows ? game.links.rows.includes(node) : game.links.node === node);
+// cones the robot can carry at once: standard robots 1, editor robots up to 3
+export const holdOf = (arch) => Math.max(1, Math.min(3, arch?.hold ?? 1));
+// a pickup that can only feed some scoring actions (a pushed tipped cone: hybrid bays only)
+export const feeds = (p, s) => !p.onlyTo || p.onlyTo.includes(s.id);
+
+// Expected cost of one action from a zone: travel + align/execute, with failed
+// attempts retried (align / p) except for one-shot actions.
 export const MATCHES = 200; // sampled matches behind every headline score, so all pages show the same number
-export const TRIES = 3; // a panel delivery or pickup is retried up to 3 times; a missed shot loses that bubble
-const ONE_TRY = new Set(['auto', 'endgame']);
-
-// ---------- ownership rules ----------
-export const ownPts = (game, v) => { const O = game.ownership; return v >= O.fullAt ? O.points.full : v >= O.partialAt ? O.points.partial : 0; };
-export const stateName = (game, v) => (v >= game.ownership.fullAt ? 'full' : v >= game.ownership.partialAt ? 'partial' : v <= -game.ownership.partialAt ? 'opponent' : 'neutral');
-// a bubble: points from the state before it lands, then +1 toward us (neutral), -1 off the opponent (opponent-owned)
-export function bubbleEffect(game, v, auto) {
-  const P = game.pieces.bubble.points, W = game.pieces.bubble.ownership, O = game.ownership;
-  if (v >= O.partialAt) return { pts: auto ? P.owned.auto : P.owned.teleop, v };
-  if (v > -O.partialAt) return { pts: auto ? P.neutral.auto : P.neutral.teleop, v: v < 0 ? Math.min(0, v + W.neutral) : v + W.neutral };
-  return { pts: auto ? P.opponentOwned.auto : P.opponentOwned.teleop, v: Math.min(0, v - W.opponentOwned) };
-}
-// a story panel: +2 toward us on neutral / our partial, -4 off an opponent-owned district (floors at 0)
-export function panelEffect(game, v) {
-  const O = game.ownership, W = game.pieces.panel.ownership;
-  if (v <= -O.partialAt) return { pts: 0, v: Math.min(0, v - W.opponentOwned) };
-  return { pts: 0, v: Math.min(O.max, v + (v >= O.fullAt ? W.ownFull : W.neutralOrOwnPartial)) };
-}
-// Margin value of a district for planning: our ownership points minus theirs, plus a
-// potential term for progress that has no points yet (1 of 2 toward partial, 3 of 4
-// toward full). Potential-based shaping (Ng, Harada & Russell 1999) changes which
-// trip ranks first, never the real points.
-const PHI = { 1: 5, 3: 7.5 };
-export const shaped = (game, v) => ownPts(game, v) - ownPts(game, -v) + (PHI[v] || 0) - (PHI[-v] || 0);
-
-// ---------- carrying ----------
-export function canHold(game, arch, panel, bubble) {
-  const c = classOf(game, arch);
-  if (panel < 0 || bubble < 0) return false;
-  if (panel && bubble) return panel <= c.hold.panel && bubble <= c.hold.bubble;
-  const only = c.holdOnly || c.hold;
-  return panel <= Math.max(c.hold.panel, only.panel ?? 0) && bubble <= Math.max(c.hold.bubble, only.bubble ?? 0);
-}
-
-// ---------- action cost ----------
-// Expected cost of one action: travel + align/execute, failed attempts retried
-// (align / p) except one-shot actions. Shots are single attempts.
-export function actionCost(lib, action, from, to, tier, arch) {
-  const tr = travelFor(lib, from, to, tier);
+export function actionCost(lib, action, from, tier, arch) {
+  const tr = travelFor(lib, from, action.zone, tier);
   const al = alignFor(lib, action.timeClass, tier, arch);
   const align = al ? al.mean : 0;
   const p = al?.success ?? 1;
-  const retry = !ONE_TRY.has(action.type) && action.id !== 'shoot_bubble' && p > 0;
-  const pDone = retry ? 1 - (1 - p) ** TRIES : p;
-  return { travel: tr.median, travelN: tr.n, travelScope: tr.scope, align, alignN: al?.n ?? 0, alignScope: al?.scope ?? 'none', p, pDone, time: tr.median + (retry ? tryTime(align, p, lib.realign) : align) };
-}
-// expected align time with up to TRIES attempts; a retry takes `realign` × a first attempt (learned from the runs)
-export const tryTime = (align, p, realign = 1) => { let t = align, miss = 1 - p; for (let i = 1; i < TRIES; i++) { t += align * realign * miss; miss *= 1 - p; } return t; };
-
-// an action nobody has logged at this tier has no known time or success: leave it out of plans
-export const hasData = (lib, a, tier, arch) => a.timeClass === 'drive' || !!alignFor(lib, a.timeClass, tier, arch);
-
-export const shortZone = (game, z) => ({ panel_slide: 'Human player', bubble_chute: 'Human player', launch_near: 'Launch (near)', panel_wall: 'Wall panels', bubble_grid: 'Bubble grid', launch_mid: 'Launch (mid)', launch_w: 'Launch (our end)', launch_e: 'Launch (far end)', tower: 'Tower', start: 'Start' }[z] || game.zones[z]?.label || z);
-// where a piece is scored from: a panel at the mailbox, a bubble from the nearest launch spot that can aim at it
-const gap = (game, a, b) => (a === b ? 0 : Math.hypot(game.zones[a].x - game.zones[b].x, game.zones[a].y - game.zones[b].y));
-export const scoreZone = (game, a, d, here) => (a.piece !== 'bubble' ? d.id : d.shootFrom.length === 1 || !here ? d.shootFrom[0] : d.shootFrom.reduce((x, y) => (gap(game, here, y) < gap(game, here, x) ? y : x)));
-// can this robot's gripper get a panel into that mailbox? Class height limits (and a shorter robot's own) decide.
-export const reachOf = (game, arch) => Math.min(arch.reachIn ?? Infinity, classOf(game, arch).maxHeight);
-export const canReach = (game, arch, d) => reachOf(game, arch) >= d.reachIn;
-// G19: a class too short to touch a pad 66 in up may only extend to it in the last 20 s
-export const climbLock = (game, arch, a) => (a.id !== 'park' && classOf(game, arch).maxHeight < game.climb.padIn ? game.match.length - game.match.endgame : 0);
-const scoreAction = (game, A, piece, d) => (piece === 'bubble' ? A.shoot_bubble : d.mailbox === 'top' ? A.deliver_top : A.deliver_slot);
-
-// ---------- the world ----------
-// One world per match: ownership by district (absolute: + = blue), auto bonuses
-// taken, and the finite piece stacks per squad. A lone robot gets its own world;
-// the alliance sim shares one between all six robots.
-export function newWorld(game) {
-  const s = Object.fromEntries(game.districts.map((d) => [d.id, 0]));
-  const left = {};
-  for (const side of [1, -1]) left[side] = Object.fromEntries(game.actions.filter((a) => a.capacity).map((a) => [a.id, a.capacity]));
-  // human player stock per squad: each entry is the time a piece is ready at the distribution center.
-  // It starts with everything not on the field; preloads come out of it, scored pieces come back.
-  const hp = {};
-  for (const side of [1, -1]) hp[side] = Object.fromEntries(Object.entries(game.pieces).map(([k, p]) => [k, Array(p.perSquad - Object.values(p.onField).reduce((a, b) => a + b, 0)).fill(0)]));
-  return { s, bonus: new Set(), left, hp, log: [] };
+  const retry = !ONE_TRY.has(action.type) && p > 0;
+  // up to TRIES attempts, then the cone is dropped: same rule as the Monte Carlo
+  const pDone = retry ? 1 - (1 - p) ** TRIES : 1;
+  return {
+    travel: tr.median, travelN: tr.n, travelScope: tr.scope,
+    align, alignN: al?.n ?? 0, alignScope: al?.scope ?? 'none', p, pDone,
+    time: tr.median + (retry ? align * pDone / p : align),
+  };
 }
 
-// ---------- trips (the cycle list) ----------
-// A trip: load k pieces at one source, then deliver them where they are worth most.
-// The list ranks repeatable trips on an empty field, like a cycles table.
-export function listCycles(game, lib, tier, archId) {
-  const arch = archById(game, archId), A = actionById(game), can = new Set(arch.can.filter((id) => hasData(lib, A[id], tier, archId)));
-  const c = classOf(game, arch), out = [];
-  for (const p of game.actions.filter((a) => a.type === 'pickup' && can.has(a.id))) {
-    const k = Math.max(1, Math.min(p.piece === 'panel' ? (c.holdOnly?.panel ?? c.hold.panel) : (c.holdOnly?.bubble ?? c.hold.bubble), p.capacity ?? Infinity));
-    if (!k) continue;
-    for (const group of ['uptown', 'downtown', 'west', 'east']) {
-      const ds = game.districts.filter((d) => d.group === group && (p.piece === 'bubble' || canReach(game, arch, d)));
-      if (!ds.length) continue;
-      const sa = scoreAction(game, A, p.piece, ds[0]);
-      if (!can.has(sa.id)) continue;
-      const toPick = actionCost(lib, p, scoreZone(game, sa, ds[0], p.zone), p.zone, tier, archId);
-      const pickEach = toPick.time - toPick.travel;
-      // deliver k pieces into neutral districts of this group, the planner's way
-      const s = Object.fromEntries(ds.map((d) => [d.id, 0]));
-      let here = p.zone, t = toPick.travel + k * pickEach, pts = 0, land = 1;
-      const seq = [];
-      for (let i = 0; i < k; i++) {
-        let best = null;
-        for (const d of ds) {
-          const z = scoreZone(game, sa, d, here), cc = actionCost(lib, sa, here, z, tier, archId);
-          const e = p.piece === 'bubble' ? bubbleEffect(game, s[d.id], false) : panelEffect(game, s[d.id]);
-          const gain = e.pts + shaped(game, e.v) - shaped(game, s[d.id]);
-          const real = e.pts + ownPts(game, e.v) - ownPts(game, s[d.id]);
-          if (!best || gain / cc.time > best.r) best = { d, z, cc, e, real, r: gain / cc.time };
-        }
-        s[best.d.id] = best.e.v; t += best.cc.time; pts += best.real * best.cc.pDone; land *= 1; here = best.z;
-        seq.push(best.d.id);
-      }
-      const back = travelFor(lib, here, p.zone, tier).median;
-      const time = t - toPick.travel + back; // steady state: from the source and back
+const inAuto = (game, t) => t < game.match.auto;
+
+// Points for an action that finishes at time t, given how many nodes of its
+// row are already filled.
+export function actionPoints(game, action, t, filled = 0, p = 1) {
+  const pts = action.points;
+  if (typeof pts === 'number') return pts;
+  if (action.type === 'score') {
+    let v = inAuto(game, t) ? pts.auto : pts.teleop;
+    const L = game.links;
+    if (action.link && linkRow(game, action.node) && (filled + 1) % L.size === 0) v += L.points;
+    return v;
+  }
+  return p * pts.ok + (1 - p) * pts.fail; // balance / park: expected points
+}
+
+// ---------- cycles ----------
+// Every pickup -> score loop (back to the pickup), plus single-instance actions.
+export function listCycles(game, lib, tier, archId = null) {
+  const A = game.actions;
+  const can = archId ? new Set(archById(game, archId).can) : null;
+  const ok = (a) => !can || can.has(a.id);
+  const out = [];
+  const pickups = A.filter((a) => a.type === 'pickup' && ok(a));
+  const scores = A.filter((a) => a.type === 'score' && ok(a));
+  const L = game.links;
+  const hold = holdOf(archId ? archById(game, archId) : null);
+  for (const p of pickups) {
+    for (const s of scores) {
+      if (!feeds(p, s)) continue;
+      // an editor robot loads `hold` cones at the pickup, then places them all in one trip
+      const k = p.push || p.capacity ? 1 : hold;
+      const toPick = actionCost(lib, p, s.zone, tier, archId);
+      const toScore = actionCost(lib, s, p.zone, tier, archId);
+      const pickEach = toPick.time - toPick.travel, placeEach = toScore.time - toScore.travel;
+      const time = toPick.travel + k * pickEach + toScore.travel + k * placeEach;
+      const linkShare = s.link && linkRow(game, s.node) ? linkValue(game) : 0;
+      const points = k * (s.points.teleop + linkShare);
+      const cap = Math.min(p.capacity ?? Infinity, s.capacity ?? Infinity);
       const xk = k > 1 ? ` ×${k}` : '';
       out.push({
-        id: `${p.id}>${group}`, kind: 'cycle', phase: 'teleop', pickup: p, score: sa, cones: k, group,
-        label: `${shortZone(game, p.zone)}${xk} → ${group}`,
+        id: `${p.id}>${s.id}`, kind: 'cycle', phase: 'teleop', pickup: p, score: s, cones: k,
+        label: `${shortZone(game, p.zone)} → ${p.push ? 'pushed into hybrid' : `cone ${s.node}`}${xk}`,
         steps: [
-          { label: `${p.label}${xk}`, ...toPick, travel: 0, align: k * toPick.align, time: k * pickEach, part: 'align' },
-          { label: `Drive to ${group}`, travel: travelFor(lib, p.zone, scoreZone(game, sa, ds[0], p.zone), tier).median, part: 'travel' },
-          { label: `${sa.label}${xk} (${seq.join(', ')})`, part: 'align', align: t - toPick.travel - k * pickEach - travelFor(lib, p.zone, scoreZone(game, sa, ds[0], p.zone), tier).median },
-          { label: 'Back to the pickup', travel: back, part: 'travel' },
+          { label: `Drive to ${game.zones[p.zone].label.toLowerCase()}`, ...toPick, part: 'travel' },
+          { label: p.label + xk, ...toPick, align: k * toPick.align, time: toPick.travel + k * pickEach, part: 'align' },
+          { label: p.push ? 'Push it to the grid' : 'Drive to the grid', ...toScore, part: 'travel' },
+          { label: s.label + xk, ...toScore, align: k * toScore.align, time: toScore.travel + k * placeEach, part: 'align' },
         ],
-        actionCount: 2 + 2 * k, time, points: pts, pointsNote: `${k} ${p.piece}${k > 1 ? 's' : ''} into neutral ${group} districts`,
-        pps: (pts * toPick.pDone) / time, repeat: p.capacity ? 'finite' : 'infinite', capacity: p.capacity ?? Infinity,
+        actionCount: 2 + 2 * k, time, points,
+        pointsNote: `${k > 1 ? `${k} × (` : ''}${s.points.teleop}${linkShare ? ` + ${L.points}/${L.size} link × ${Math.round((L.credit ?? 1) * 100)}%` : ''}${k > 1 ? ')' : ''}`,
+        pps: points * toPick.pDone * toScore.pDone / time, repeat: Number.isFinite(cap) ? 'finite' : 'infinite', capacity: cap,
+        autoPoints: s.points.auto,
       });
     }
   }
-  for (const a of game.actions.filter((x) => (x.type === 'auto' || x.type === 'endgame') && can.has(x.id))) {
-    const from = a.type === 'endgame' ? 'launch_mid' : 'start';
-    const cc = actionCost(lib, a, from, a.zone, tier, archId);
-    const pts = typeof a.points === 'number' ? a.points : cc.p * a.points.ok + (1 - cc.p) * a.points.fail;
-    out.push({ id: a.id, kind: 'single', phase: a.type === 'auto' ? 'auto' : 'endgame', action: a, label: a.label,
-      steps: [{ label: `Drive to ${game.zones[a.zone].label.toLowerCase()}`, ...cc, part: 'travel' }, { label: a.label, ...cc, part: 'align' }],
-      actionCount: 2, time: cc.time, points: pts, pointsNote: typeof a.points === 'number' ? `${a.points}` : `${a.points.ok} × ${Math.round(cc.p * 100)}% + ${a.points.fail} × ${Math.round((1 - cc.p) * 100)}%`,
-      pps: pts / Math.max(cc.time, 0.1), repeat: 'once', capacity: 1 });
+  for (const a of A.filter((x) => (x.type === 'auto' || x.type === 'endgame') && ok(x))) {
+    const from = a.type === 'endgame' ? 'grid' : 'start';
+    const c = actionCost(lib, a, from, tier, archId);
+    const points = actionPoints(game, a, a.type === 'auto' ? 0 : 140, 0, c.p);
+    out.push({
+      id: a.id, kind: 'single', phase: a.type === 'auto' ? 'auto' : 'endgame', action: a, label: a.label,
+      steps: [
+        { label: `Drive to ${game.zones[a.zone].label.toLowerCase()}`, ...c, part: 'travel' },
+        { label: a.label, ...c, part: 'align' },
+      ],
+      actionCount: 2, time: c.time, points, pointsNote: typeof a.points === 'number' ? `${a.points}` : `${a.points.ok} × ${pct(c.p)} + ${a.points.fail} × ${pct(1 - c.p)}`,
+      pps: points / c.time, repeat: 'once', capacity: 1,
+    });
   }
   return out.sort((x, y) => y.pps - x.pps);
 }
 
+const pct = (p) => `${Math.round(p * 100)}%`;
+export const shortZone = (game, z) => ({ staged: 'Staged', lz_floor: 'Floor', dbl_sub: 'Shelf', sgl_sub: 'Chute', grid: 'Grid', charge: 'Charge station', start: 'Start' }[z] || game.zones[z].label);
+
 // ---------- the planner ----------
-// planner() is a generator: it plans and plays one trip per step and yields the
-// robot's clock, so the alliance sim can run six robots on one shared clock and each
-// decision sees what partners and opponents have done so far.
-// opts: random (rng, Monte Carlo), speed, scale {drive, <timeClass>}, success {<timeClass>: p},
-//       without [action ids], world, side (+1 blue / -1 red), defend, hold, fixedStrategy.
-const STRATEGY = new WeakMap();
+// Greedy: at every decision run the option with the most points per second
+// that still has room, keeping enough time for the endgame.
+// opts.random: an rng() for Monte Carlo (sampled times and real failures);
+// without it the plan uses expected times and expected points.
+const AUTO_CHOICE = new WeakMap();
+// tiny local mulberry32 so model.js needs no import for the auto probe
 function seeded(a) { return { next() { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; } }; }
 
 export function planMatch(game, lib, archId, tier, opts = {}) {
-  const g = planner(game, lib, archId, tier, opts);
-  let s; do { s = g.next(); } while (!s.done);
-  return s.value;
-}
-
-// Strategy choice: greedy is short-sighted, so it also tries giving up a few optional
-// behaviours and keeps a subset only if it wins on the same 40 seeded matches by more
-// than twice the paired standard error AND again on 40 fresh seeds (common random
-// numbers, then a confirmation set, so a lucky draw can't pick the strategy).
-function chooseStrategy(game, lib, archId, tier, opts, can) {
-  const optional = ['pickup_bubble_floor', 'pickup_panel_floor', 'deliver_top', 'shoot_bubble'].filter((x) => can.has(x));
-  if (!optional.length) return [];
-  const key = JSON.stringify([archId, [...can].sort().join(','), tier, Math.round((opts.speed ?? 1) * 10) / 10, opts.scale?.drive ? Math.round(opts.scale.drive * 10) / 10 : 1, opts.without || [], opts.hold || 0]);
-  let cache = STRATEGY.get(lib); if (!cache) STRATEGY.set(lib, (cache = new Map()));
-  if (cache.has(key)) return cache.get(key);
-  const run = (w, seed0) => Array.from({ length: 40 }, (_, i) => planMatch(game, lib, archId, tier, { ...opts, world: undefined, side: 1, defend: false, success: undefined, scale: opts.scale?.drive ? { drive: opts.scale.drive } : undefined, random: seeded(seed0 + i), fixedStrategy: true, without: [...(opts.without || []), ...w] }).total);
-  const subsets = [[]];
-  for (const x of optional) for (const s of [...subsets]) if (s.length < 2) subsets.push([...s, x]);
-  const base = run([], 900);
-  let best = [], bestGain = 0;
-  for (const w of subsets.slice(1)) {
-    if (w.length === optional.length) continue; // never give up every way to score
-    const v = run(w, 900), d = v.map((x, i) => x - base[i]);
-    const m = d.reduce((a, b) => a + b, 0) / d.length, sd = Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / (d.length - 1));
-    if (m > 2 * sd / Math.sqrt(d.length) && m > bestGain) { best = w; bestGain = m; }
-  }
-  if (best.length) { // confirm on fresh seeds
-    const b2 = run([], 5000), v2 = run(best, 5000);
-    if (v2.reduce((a, b) => a + b, 0) <= b2.reduce((a, b) => a + b, 0)) best = [];
-  }
-  cache.set(key, best);
-  return best;
-}
-
-export function* planner(game, lib, archId, tier, opts = {}) {
   const R = opts.random || null;
-  const arch = archById(game, archId), A = actionById(game);
-  const END = game.match.length, AUTO = game.match.auto;
-  const side = opts.side ?? 1, mirror = side === 1 ? null : game.mirror;
-  const abs = (id) => (mirror ? mirror[id] : id); // our frame -> absolute district id
-  const world = opts.world || newWorld(game);
-  const left = world.left[side];
-  const val = (id) => side * world.s[abs(id)];
-  const setVal = (id, v) => { world.s[abs(id)] = side * v; };
-  const hp = world.hp[side];
-  const giveBack = (piece, at) => { hp[piece].push(at + game.supply.returnSec); hp[piece].sort((a, b) => a - b); };
-
-  // pace: overall multiplier; Monte Carlo borrows one real run's driver form, idle
-  // share and (if it died) the time the robot was lost
-  let speed = opts.speed ?? 1, idle = opts.idle ?? lib.idle?.[tier] ?? 0, deadAt = Infinity;
+  // competency multiplier on every time (1 = as measured). In Monte Carlo each
+  // match borrows one real run's form and idle share, so spread is realistic.
+  let speed = opts.speed ?? 1;
+  let idle = opts.idle ?? lib.idle?.[tier] ?? 0;
   if (R && lib.runStats?.[tier]?.length && opts.borrowRun !== false) {
     const list = lib.runStats[tier], one = list[Math.floor(R.next() * list.length)];
-    speed *= one.form; idle = one.idle; if (one.deadAt) deadAt = one.deadAt;
+    speed *= one.form; idle = one.idle;
   }
-  const can = new Set(arch.can.filter((id) => hasData(lib, A[id], tier, archId)));
-  for (const x of opts.without || []) can.delete(x);
-  if (!opts.fixedStrategy) for (const x of chooseStrategy(game, lib, archId, tier, opts, can)) can.delete(x);
+  const arch = archById(game, archId);
+  const can = new Set(arch.can);
+  for (const x of opts.without || []) can.delete(x); // opts.without: action ids this robot gives up
+  // auto engage or cones in auto? Plan both (expected values) once and keep the better.
+  // Strategy choice: the greedy planner is short-sighted, so it also tries skipping the
+  // mid row, the hybrid row and the auto engage (each subset), and keeps whichever
+  // scores most on 24 sampled matches. A robot with more abilities can then never
+  // score less. Cached per library + robot + settings.
+  if (!opts._probe && !opts.fixedStrategy) {
+    const optional = ['score_mid', 'score_low', 'balance_auto'].filter((x) => can.has(x) && !(x === 'balance_auto' && opts.forceAutoBalance));
+    if (optional.length) {
+      // one strategy per robot + tier (+ overall pace): small mechanism tweaks don't re-pick it, so their gains aren't strategy noise
+      const key = JSON.stringify([archId, [...can].sort().join(','), tier, Math.round((opts.speed ?? 1) * 10) / 10, opts.scale?.drive ? Math.round(opts.scale.drive * 10) / 10 : 1, opts.without || [], opts.capacity || {}, opts.forceAutoBalance || false, opts.hold || 0]);
+      let cache = AUTO_CHOICE.get(lib); if (!cache) AUTO_CHOICE.set(lib, (cache = new Map()));
+      if (!cache.has(key)) {
+        const subsets = [[]];
+        for (const x of optional) for (const s of [...subsets]) subsets.push([...s, x]);
+        // judged with the same crowded-row link credit the cycle ranking uses
+        const linkLoss = game.links ? game.links.points * (1 - (game.links.credit ?? 1)) : 0;
+        const score = (w) => { let s = 0; for (let i = 0; i < 40; i++) { const r = planMatch(game, lib, archId, tier, { ...opts, scale: opts.scale?.drive ? { drive: opts.scale.drive } : undefined, success: undefined, random: seeded(900 + i), _probe: true, without: [...(opts.without || []), ...w] }); s += r.total - r.links * linkLoss; } return s / 40; };
+        let best = [], bestS = score([]);
+        for (const w of subsets.slice(1)) { const v = score(w); if (v > bestS + 0.05) { best = w; bestS = v; } }
+        cache.set(key, best);
+      }
+      for (const x of cache.get(key)) can.delete(x);
+    }
+  }
+  const A = actionById(game);
+  const END = game.match.length, AUTO = game.match.auto;
   const has = (id) => can.has(id) && A[id];
-  const sc = opts.scale || {}, kT = sc.drive ?? 1, kA = (tc) => sc[tc] ?? 1;
-  const holdArch = opts.hold ? { ...arch, class: arch.class } : arch;
+  const left = {};
+  for (const a of game.actions) if (a.capacity) left[a.id] = a.capacity;
+  // opts.capacity: an alliance share of a shared piece pool, e.g. { pickup_staged: 2 }
+  for (const [id, n] of Object.entries(opts.capacity || {})) left[id] = n;
+  const filled = { high: 0, mid: 0, low: 0 };
+  const hold = holdOf(opts.hold ? { hold: opts.hold } : arch); // opts.hold: try a different cone capacity
+  // held: cones on board (every robot starts with one preload)
+  let t = 0, pos = 'start', held = 1, mobility = false, autoBalanced = false, total = 0, links = 0;
+  const steps = [];
 
-  // Defense slows drives in teleop only (G04: no contact across the center line in auto), half as much on a trip that
-  // starts or ends in a protected zone, and not at all on the way to our tower in the last 20 s (G14).
-  const safe = (z) => z === 'panel_slide' || z === 'bubble_chute' || game.districts.some((d) => d.id === z && d.group === 'east');
-  const kD = (from, to) => { const k = opts.defended ?? 1; return k === 1 || t < AUTO || (to === 'tower' && t >= END - game.match.endgame) ? 1 : safe(from) || safe(to) ? 1 + (k - 1) / 2 : k; };
-  const costs = new Map(); // one match's action costs, by action, from, to and how much defense slows the drive
-  const cost = (a, from, to) => {
-    const k = kD(from, to);
-    let byFrom = costs.get(a); if (!byFrom) costs.set(a, byFrom = new Map());
-    let byTo = byFrom.get(from); if (!byTo) byFrom.set(from, byTo = new Map());
-    const hit = byTo.get(to); if (hit && hit.k === k) return hit.c;
-    const c = freshCost(a, from, to, k); byTo.set(to, { k, c });
-    return c;
-  };
-  const freshCost = (a, from, to, k) => {
-    const c = actionCost(lib, a, from, to, tier, archId);
-    const travel = c.travel * speed * kT * k, align = c.align * speed * kA(a.timeClass);
+  // opts.scale: per-mechanism multipliers, { drive: travel, <timeClass>: align }
+  const sc = opts.scale || {};
+  const kT = sc.drive ?? 1, kA = (tc) => sc[tc] ?? 1;
+  const cost = (a, from) => {
+    const c = actionCost(lib, a, from, tier, archId);
+    const travel = c.travel * speed * kT, align = c.align * speed * kA(a.timeClass);
+    // opts.success: { <timeClass>: p } overrides the measured success rate
     const p = opts.success?.[a.timeClass] ?? c.p;
-    const retry = !ONE_TRY.has(a.type) && a.id !== 'shoot_bubble' && p > 0, pDone = retry ? 1 - (1 - p) ** TRIES : p;
-    return { ...c, travel, align, p, pDone, time: travel + (retry ? tryTime(align, p, lib.realign) : align) };
+    const retry = !ONE_TRY.has(a.type) && p > 0, pDone = retry ? 1 - (1 - p) ** TRIES : 1;
+    return { ...c, travel, align, p, pDone, time: travel + (retry ? align * pDone / p : align) };
   };
-  const sample = (arr, k) => arr[Math.floor(R.next() * arr.length)] * k;
-  const run = (a, from, to) => {
-    const c = cost(a, from, to);
-    if (!R) return { dt: c.time, ok: true, pDone: c.pDone };
-    const tr = travelFor(lib, from, to, tier), al = alignFor(lib, a.timeClass, tier, archId);
-    let dt = tr.samples?.length ? sample(tr.samples, speed * kT * kD(from, to)) : c.travel;
-    const tries = ONE_TRY.has(a.type) || a.id === 'shoot_bubble' ? 1 : TRIES;
+  const endAction = has('balance_end') ? A.balance_end : has('park') ? A.park : null;
+  const community = game.community?.maxX ?? 16;
+  const outside = (z) => game.zones[z].x > community;
+
+  // sample one attempt's times when running Monte Carlo
+  const sampleAlign = (a) => {
+    const al = alignFor(lib, a.timeClass, tier, archId);
+    if (!al || !al.samples.length) return 0;
+    return al.samples[Math.floor(R.next() * al.samples.length)] * speed * kA(a.timeClass);
+  };
+  const sampleTravel = (from, to) => {
+    const tr = travelFor(lib, from, to, tier);
+    if (tr.samples?.length) return tr.samples[Math.floor(R.next() * tr.samples.length)] * speed * kT;
+    return tr.median * speed * kT;
+  };
+
+  // run one action for real (plan mode: expected; MC mode: sampled). Returns {dt, ok, p}
+  const run = (a, from) => {
+    const c = cost(a, from);
+    if (!R) return { dt: c.time, ok: true, p: c.p, pDone: c.pDone, travel: c.travel };
+    let dt = sampleTravel(from, a.zone);
+    const tries = ONE_TRY.has(a.type) ? 1 : TRIES;
     for (let i = 0; i < tries; i++) {
-      dt += (i ? lib.realign ?? 1 : 1) * (al?.samples?.length ? sample(al.samples, speed * kA(a.timeClass)) : c.align);
-      if (R.next() < c.p) return { dt, ok: true, pDone: 1 };
+      dt += sampleAlign(a);
+      if (R.next() < c.p) return { dt, ok: true, p: 1 };
     }
-    return { dt, ok: false, pDone: 0 };
+    return { dt, ok: false, p: 0 };
   };
 
-  const cls = classOf(game, arch);
-  const pre = cls.preload || {};
-  const held = { panel: has('deliver_slot') || has('deliver_top') ? pre.panel || 0 : 0, bubble: has('shoot_bubble') ? pre.bubble || 0 : 0 };
-  for (const k of ['panel', 'bubble']) hp[k].splice(0, held[k]);
-  const capOf = (piece) => { let k = 0; while (canHold(game, holdArch, piece === 'panel' ? held.panel + k + 1 : held.panel, piece === 'bubble' ? held.bubble + k + 1 : held.bubble)) k++; return k; };
-  let t = 0, pos = 'start', total = 0, leftTower = false;
-  const steps = [], scored = { panel: 0, bubble: 0 };
-  const endActions = ['climb_high', 'climb_mid', 'climb_low', 'park'].filter(has).map((id) => A[id]);
-  const endValue = (a, from) => { const c = cost(a, from, a.zone); const lock = climbLock(game, arch, a);
-    if (lock && c.align > END - lock) return { a, c, lock, v: a.points.fail }; // can't finish inside the last 20 s
-    return { a, c, lock, v: c.p * a.points.ok + (1 - c.p) * a.points.fail }; };
-  const bestEnd = (from) => endActions.map((a) => endValue(a, from)).sort((x, y) => y.v - x.v)[0] || null;
-
-  // greedy delivery of a load, on a copy of the board: each next piece goes where it
-  // adds the most shaped margin per second
-  const deliveries = (from, tStart, load) => {
-    const s = {}, seq = [];
-    for (const d of game.districts) s[d.id] = val(d.id);
-    let here = from, time = 0, gain = 0;
-    const n = { ...load };
-    while (n.panel + n.bubble > 0) {
-      let best = null;
-      for (const piece of ['panel', 'bubble']) {
-        if (!n[piece]) continue;
-        for (const d of game.districts) {
-          const a = scoreAction(game, A, piece, d);
-          if (!has(a.id) || (piece === 'panel' && !canReach(game, arch, d))) continue;
-          const z = scoreZone(game, a, d, here), c = cost(a, here, z);
-          const e = piece === 'bubble' ? bubbleEffect(game, s[d.id], tStart + time + c.time < AUTO) : panelEffect(game, s[d.id]);
-          const g = (e.pts + shaped(game, e.v) - shaped(game, s[d.id])) * c.pDone;
-          if (g <= 0) continue;
-          if (!best || g / c.time > best.g / best.c.time) best = { piece, d, a, z, c, e, g };
-        }
-      }
-      if (!best) break;
-      seq.push(best); s[best.d.id] = best.e.v; n[best.piece]--; time += best.c.time; gain += best.g; here = best.z;
+  // room: free nodes per scoring action (a copy, so a load of cones can be planned ahead)
+  const scoreOptions = (from, tStart, room = left, fill = filled, pick = null) => {
+    const out = [];
+    for (const id of ['score_high', 'score_mid', 'score_low']) {
+      if (!has(id) || room[id] <= 0) continue;
+      if (pick && !feeds(pick, A[id])) continue;
+      const a = A[id], c = cost(a, from);
+      // ranking value: expected points, with a cone carrying its share of a link
+      const base = actionPoints(game, a, tStart + c.time, fill[a.node]);
+      const share = a.link && linkRow(game, a.node) && !inAuto(game, tStart + c.time) ? a.points.teleop + linkValue(game) : base;
+      out.push({ a, c, pts: share * c.pDone });
     }
-    return { seq, time, gain, end: here };
+    return out;
+  };
+  // the best n placements for a load, one cone at a time (each from the grid after the first)
+  const loadPlan = (from, tStart, n, pick) => {
+    const room = { ...left }, fill = { ...filled }, seq = [];
+    let time = 0, pts = 0, here = from;
+    for (let i = 0; i < n; i++) {
+      const o = scoreOptions(here, tStart + time, room, fill, pick).sort((x, y) => y.pts / y.c.time - x.pts / x.c.time)[0];
+      if (!o) break;
+      seq.push(o.a); time += o.c.time; pts += o.pts; room[o.a.id]--; fill[o.a.node]++; here = o.a.zone;
+    }
+    return { seq, time, pts };
   };
 
-  while (t < END && t < deadAt) {
-    const endNeed = (() => { const b = bestEnd(pos); return b ? b.c.time + 2 : 0; })();
+  while (t < END) {
+    const eNeed = endAction ? cost(endAction, 'grid').time + 3 : 0;
     const options = [];
+    if (held > 0) {
+      for (const s of scoreOptions(pos, t)) options.push({ seq: [s.a], time: s.c.time, pts: s.pts, label: `Cone ${s.a.node}` });
+    } else {
+      for (const p of game.actions.filter((x) => x.type === 'pickup' && has(x.id) && (left[x.id] ?? 1) > 0)) {
+        const cp = cost(p, pos), pickEach = cp.time - cp.travel;
+        const mob = inAuto(game, t + cp.travel) && !mobility && has('mobility') && outside(p.zone) ? A.mobility.points : 0;
+        const most = p.push ? 1 : Math.min(hold, left[p.id] ?? Infinity);
+        if (most === 1) {
+          // one cone: every row it could go to is its own option
+          for (const s of scoreOptions(p.zone, t + cp.time, left, filled, p)) {
+            options.push({ seq: [p, s.a], time: cp.time + s.c.time, pts: s.pts * cp.pDone + mob, label: `${shortZone(game, p.zone)} → ${p.push ? 'pushed into hybrid' : `cone ${s.a.node}`}`, mob });
+          }
+          continue;
+        }
+        // an editor robot: load 1..hold cones here, then place them all
+        for (let n = 1; n <= most; n++) {
+          const tPick = cp.travel + n * pickEach;
+          const lp = loadPlan(p.zone, t + tPick, n, p);
+          if (lp.seq.length < n) break;
+          const rows = lp.seq.map((a) => a.node).join(', ');
+          options.push({ seq: [...Array(n).fill(p), ...lp.seq], time: tPick + lp.time, pts: lp.pts * cp.pDone + mob, label: `${shortZone(game, p.zone)}${n > 1 ? ` ×${n}` : ''} → ${n > 1 ? rows : `cone ${rows}`}`, mob });
+        }
+      }
+    }
+    if (inAuto(game, t) && has('balance_auto') && !autoBalanced) {
+      const cb = cost(A.balance_auto, pos);
+      const pb = actionPoints(game, A.balance_auto, t + cb.time, 0, cb.p);
+      if (t + cb.time <= AUTO) options.push({ seq: [A.balance_auto], time: cb.time, pts: pb, label: 'Auto balance', endsAuto: true });
+      if (!mobility && has('mobility')) {
+        const cm = cost(A.mobility, pos), cb2 = cost(A.balance_auto, A.mobility.zone);
+        if (t + cm.time + cb2.time <= AUTO) options.push({ seq: [A.mobility, A.balance_auto], time: cm.time + cb2.time, pts: A.mobility.points + pb, label: 'Mobility + auto balance', endsAuto: true });
+      }
+    }
+    // keep room to balance in auto: a cone that would leave too little time is dropped
+    if (inAuto(game, t) && has('balance_auto') && !autoBalanced && options.some((o) => o.endsAuto)) {
+      for (let i = options.length - 1; i >= 0; i--) {
+        const o = options[i];
+        if (o.endsAuto) continue;
+        const reserve = cost(A.balance_auto, o.seq.at(-1).zone).time;
+        if (t + o.time + reserve > AUTO) options.splice(i, 1);
+      }
+    }
+    // balancing ends the robot's auto, so it costs all the auto time that is left
+    for (const o of options) o.cost = o.endsAuto ? Math.max(o.time, AUTO - t) : o.time;
+    // teleop cycles also carry the robot's non-cycling time (defense duty, waiting)
     const slack = t >= AUTO && idle > 0 ? 1 / (1 - idle) : 1;
-    // deliver what we hold
-    if (held.panel + held.bubble > 0) {
-      const dv = deliveries(pos, t, held);
-      if (dv.seq.length) options.push({ load: null, dv, time: dv.time, gain: dv.gain, label: deliverLabel(dv) });
-    }
-    // or load more first (top up at one source, then deliver everything)
-    if (!opts.defend || t < AUTO) {
-      for (const p of game.actions.filter((a) => a.type === 'pickup' && has(a.id) && (left[a.id] ?? 1) > 0)) {
-        const stock = p.supply === 'hp' ? hp[p.piece] : null;
-        const most = Math.min(capOf(p.piece), left[p.id] ?? Infinity, stock?.length ?? Infinity);
-        if (most <= 0) continue;
-        const cp = cost(p, pos, p.zone), each = cp.time - cp.travel;
-        for (let k = 1; k <= most; k++) {
-          const load = { ...held, [p.piece]: held[p.piece] + k };
-          let tLoad = cp.travel + k * each;
-          if (stock) tLoad = Math.max(tLoad, stock[k - 1] - t + each); // wait for the human player to have it
-          const dv = deliveries(p.zone, t + tLoad, load);
-          if (!dv.seq.length) break;
-          options.push({ load: { p, k, cp }, dv, time: tLoad + dv.time, gain: dv.gain * cp.pDone, label: `${shortZone(game, p.zone)}${k > 1 ? ` ×${k}` : ''} → ${deliverLabel(dv)}` });
-        }
-      }
-    }
-    for (const o of options) o.time *= slack;
-    const fits = options.filter((o) => t + o.time + endNeed <= END);
-    const best = fits.sort((x, y) => y.gain / y.time - x.gain / x.time)[0];
-    if (!best || best.gain <= 0) break;
+    for (const o of options) if (!o.endsAuto) { o.cost *= slack; o.time *= slack; }
+    const fits = options.filter((o) => o.endsAuto || t + o.time + eNeed <= END);
+    const best = fits.sort((x, y) => y.pts / y.cost - x.pts / x.cost)[0];
+    if (!best || best.pts <= 0) break;
 
-    // play the trip
-    const t0 = t; let pts = 0, here = pos, ok = true, pickDone = 1;
-    const events = [];
-    // out of the tower zone = across the line before auto ends, not a finished action (T01.4); a robot length takes about a second
-    const step = (a, to) => { if (!leftTower && to !== 'start' && to !== 'tower' && t < AUTO - 1 && t < deadAt) leftTower = true; const r = run(a, here, to); t += r.dt * slack; here = to; return r; };
-    if (best.load) {
-      for (let i = 0; i < best.load.k; i++) {
-        if (best.load.p.supply === 'hp') {
-          if (!hp[best.load.p.piece].length) break; // a partner took the last one
-          const ready = hp[best.load.p.piece].shift(), there = t + (here === best.load.p.zone ? 0 : best.load.cp.travel);
-          if (ready > there) t += ready - there;
-        }
-        const r = step(best.load.p, best.load.p.zone);
-        if (R && t > deadAt) break;
-        if (r.ok) { held[best.load.p.piece]++; if (left[best.load.p.id] !== undefined) left[best.load.p.id]--; if (!R) pickDone = r.pDone; }
-        else { ok = false; if (best.load.p.supply === 'hp') hp[best.load.p.piece].unshift(t); }
+    // execute
+    const t0 = t;
+    let pts = 0, ok = true, here = pos, pickDone = 1, pickId = null;
+    const cones = [];
+    const slackNow = t >= AUTO && idle > 0 && !best.endsAuto ? 1 / (1 - idle) : 1;
+    for (const a of best.seq) {
+      if (a.type === 'score' && held <= 0) continue; // its cone was never picked up
+      const r = run(a, here);
+      t += r.dt * slackNow; here = a.zone;
+      if (R && t > END) { ok = false; break; } // past the buzzer: it doesn't count
+      if (!r.ok) {
+        ok = false;
+        if (a.type === 'score') { held--; continue; } // dropped this cone, place the rest
+        if (a.type === 'pickup') continue; // one cone fewer on board
+        if (a.id === 'balance_auto') autoBalanced = true;
+        break;
       }
+      if (a.type === 'score') {
+        const p = actionPoints(game, a, t, filled[a.node]) * (R ? 1 : r.pDone * pickDone); // expected: chance the pickup and place both land
+        if (a.link && linkRow(game, a.node) && (filled[a.node] + 1) % game.links.size === 0) links++;
+        filled[a.node]++; if (left[a.id] !== undefined) left[a.id]--; pts += p; held--;
+        cones.push({ t, node: a.node, pts: p, pick: pickId });
+      } else if (a.type === 'pickup') {
+        held++; pickId = a.id; if (left[a.id] !== undefined) left[a.id]--; if (!R) pickDone = r.pDone;
+        if (best.mob && !mobility) { pts += best.mob; mobility = true; }
+      } else if (a.id === 'mobility') { pts += a.points; mobility = true; }
+      else if (a.id === 'balance_auto') { pts += R ? (r.ok ? a.points.ok : a.points.fail) : actionPoints(game, a, t, 0, r.p); autoBalanced = true; }
     }
-    // deliver: re-plan the order with what is actually on board, then play it
-    const dv = deliveries(here, t, held);
-    for (const x of dv.seq) {
-      if (!held[x.piece]) continue;
-      if (R && (t > END || t > deadAt)) break;
-      const r = step(x.a, x.z);
-      if (R && (t > END || t > deadAt)) { ok = false; break; } // past the buzzer (or broken): doesn't count
-      held[x.piece]--;
-      if (!r.ok) { // a missed shot rolls back to midfield; a dropped panel is out of play
-        ok = false; if (x.piece === 'bubble' && left.pickup_bubble_floor !== undefined) left.pickup_bubble_floor++;
-        continue;
-      }
-      giveBack(x.piece, t);
-      const before = val(x.d.id);
-      const e = x.piece === 'bubble' ? bubbleEffect(game, before, t < AUTO) : panelEffect(game, before);
-      setVal(x.d.id, e.v);
-      let gain = e.pts + ownPts(game, e.v) - ownPts(game, before);
-      const bonusKey = `${side}|${abs(x.d.id)}`;
-      if (t < AUTO && e.v >= game.ownership.fullAt && !world.bonus.has(bonusKey)) { world.bonus.add(bonusKey); gain += game.ownership.autoFullBonus; }
-      const w = R ? 1 : r.pDone * pickDone; // plan mode: expected points
-      pts += gain * w; total += e.pts * w + (gain - e.pts) * w; scored[x.piece]++;
-      events.push({ t, piece: x.piece, district: x.d.id, before, after: e.v, pts: e.pts, own: gain - e.pts });
-      world.log.push({ t, side, piece: x.piece, district: abs(x.d.id), before: side * before, after: side * e.v });
-    }
+    if (held > 0 && best.seq.at(-1).type === 'score') held = 0; // out of time or dropped: nothing left to place
     pos = here;
-    steps.push({ t0, tLeft: END - t0, dt: t - t0, label: best.label + (ok ? '' : ' (missed)'), pts, total, seq: [...(best.load ? Array(best.load.k).fill(best.load.p.id) : []), ...dv.seq.map((x) => x.a.id)], events, phase: t0 < AUTO ? 'auto' : 'teleop' });
-    yield t;
+    if (best.endsAuto) { t = Math.max(t, AUTO); pos = 'charge'; }
+    total += pts;
+    steps.push({ t0, tLeft: END - t0, dt: t - t0, label: best.label + (ok ? '' : ' (missed)'), pts, total, seq: best.seq.map((a) => a.id), cones, phase: t0 < AUTO ? 'auto' : 'teleop' });
+    if (best.endsAuto) held = 0;
   }
 
   // endgame
-  let endPts = 0;
-  const b = t < deadAt ? bestEnd(pos) : null;
-  if (b && t + b.c.time <= END) {
-    const t0 = t;
-    if (R) { const r = run(b.a, pos, b.a.zone); t = Math.max(t + r.dt, b.lock + r.dt - b.c.travel); endPts = r.ok && t <= END ? b.a.points.ok : b.a.points.fail; }
-    else { t = Math.max(t + b.c.time, b.lock + b.c.align); endPts = b.v; }
-    total += endPts;
-    steps.push({ t0, tLeft: END - t0, dt: t - t0, label: b.a.label, pts: endPts, total, seq: [b.a.id], events: [], phase: 'endgame' });
-    yield t;
+  if (endAction) {
+    const c = cost(endAction, pos);
+    if (t + c.time <= END) {
+      const t0 = t;
+      let pts;
+      if (R) { const r = run(endAction, pos); t += r.dt; pts = r.ok && t <= END ? endAction.points.ok : endAction.points.fail; }
+      else { t += c.time; pts = actionPoints(game, endAction, t, 0, c.p); }
+      total += pts;
+      steps.push({ t0, tLeft: END - t0, dt: t - t0, label: endAction.id === 'park' ? 'Park' : 'Endgame balance', pts, total, seq: [endAction.id], phase: 'endgame' });
+    }
   }
-  const board = Object.fromEntries(game.districts.map((d) => [d.id, val(d.id)]));
-  const owned = { partial: 0, full: 0 };
-  for (const v of Object.values(board)) { if (v >= game.ownership.fullAt) owned.full++; else if (v >= game.ownership.partialAt) owned.partial++; }
-  return { steps, total, end: t, left: END - t, board, owned, scored, endPts, endAction: b?.a.id ?? null, leftTower, arch, tier, idle, speed, deadAt: Number.isFinite(deadAt) ? deadAt : null };
-
-  function deliverLabel(dv) {
-    const by = {};
-    for (const x of dv.seq) { const k = `${x.piece === 'panel' ? 'panel' : 'bubble'}`; (by[k] ||= []).push(x.d.id); }
-    return Object.entries(by).map(([k, ids]) => `${ids.length} ${k}${ids.length > 1 ? 's' : ''} → ${[...new Set(ids)].join(' ')}`).join(', ');
-  }
+  return { steps, total, end: t, left: END - t, filled, links, mobility, arch, tier, idle, speed };
 }
 
-// Monte Carlo: n sampled matches -> score list (each match uses its own seed: reproducible)
+// Monte Carlo: n sampled matches -> score list
 export function monteCarlo(game, lib, archId, tier, rngFactory, n = 300) {
   const scores = [];
   for (let i = 0; i < n; i++) scores.push(planMatch(game, lib, archId, tier, { random: rngFactory(i + 1) }).total);
