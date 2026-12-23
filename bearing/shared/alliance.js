@@ -21,7 +21,7 @@ function pickRobot(game, R) {
 }
 
 // one alliance: robots [{arch, tier, defend}], slowed: being defended
-function playAlliance(game, lib, robots, R, slowed) {
+export function playAlliance(game, lib, robots, R, slowed) {
   const auto = game.match.auto;
   const cap = Object.fromEntries(game.actions.filter((a) => a.type === 'score' && a.capacity).map((a) => [a.node, a.capacity]));
   const canRow = (arch) => new Set(game.archetypes.find((a) => a.id === arch).can.filter((x) => x.startsWith('score_')).map((x) => game.actions.find((a) => a.id === x).node));

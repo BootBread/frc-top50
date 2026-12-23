@@ -6,59 +6,188 @@
 <title>BEARing</title>
 <meta name="claude:search" content="BEARing is an FRC robotics strategy workbook built from simulated match runs of the 2023 cones-only game. Students compare robot archetypes, cycle points per second, match timelines, mechanism targets and a Wish, Prefer, Demand sheet. It looks like a set of spreadsheet-style strategy slides with light and dark themes.">
 <link rel="stylesheet" href="lib/style.css">
+<style>
+  /* the answer, with the robot big beside it */
+  .hero { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 22px; align-items: stretch; margin: 20px 0; }
+  .hero .stage { background: var(--tint); border-radius: 14px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 4px 10px; padding: 18px; min-height: 260px; }
+  .hero .stage figure { margin: 0; text-align: center; font-weight: 650; font-size: 15px; line-height: 1.25; } .hero .stage svg { display: block; margin: 0 auto 6px; }
+  .hero > div:last-child { display: flex; flex-direction: column; } .hero #tiles { flex: 1; display: grid; }
+  .hero .stage.many figure { width: 118px; font-size: 13.5px; }
+  .hero .answer { margin: 0 0 12px; } .hero .answer .ans { white-space: nowrap; } .hero .tiles { margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(140px, 46%), 1fr)); }
+  @media (max-width: 1000px) { .hero .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 12px; } .hero > div:last-child { display: contents; } .hero .answer { order: 1; margin: 0; } .hero .stage { order: 2; min-height: 0; padding: 12px; } .hero #tiles { order: 3; } .hero .stage:not(.many) svg { width: 170px; height: 170px; } .hero .stage.many figure { width: 92px; } .hero .stage.many svg { width: 84px; height: 84px; } }
+  /* six steps */
+  .path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 26px; }
+  .path > li { position: relative; display: flex; }
+  .path > li::after { content: "→"; position: absolute; right: -23px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--accent); }
+  .path > li:nth-child(3n)::after { content: none; }
+  .path a { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 14px 16px; color: var(--ink); background: var(--bg); }
+  .path a:hover, .path a:focus-visible { border-color: var(--accent); background: var(--surface); text-decoration: none; }
+  .path .ttl { display: flex; gap: 10px; align-items: center; font: 500 19px/1.2 var(--serif); }
+  .path .num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 700 15px var(--sans); }
+  .path .prev { flex: 1; min-height: 92px; display: flex; flex-direction: column; justify-content: center; }
+  .path .cap { font-size: 13px; color: var(--muted); margin: 0 0 6px; line-height: 1.3; }
+  @media (max-width: 900px) and (min-width: 621px) { .path { grid-template-columns: repeat(2, minmax(0, 1fr)); } .path > li:nth-child(3)::after { content: "→"; } .path > li:nth-child(2n)::after { content: none; } }
+  @media (max-width: 620px) { .path { grid-template-columns: minmax(0, 1fr); gap: 24px; } .path > li::after, .path > li:nth-child(3n)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -25px; transform: translateX(-50%); } .path > li:last-child::after { content: none; } }
+  .mb { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; gap: 7px 10px; align-items: center; font-size: 13.5px; line-height: 1.2; } .mb i { height: 14px; background: var(--surface); border-radius: 4px; } .path a:hover .mb i { background: var(--bg); } .mb u { display: block; height: 100%; border-radius: 3px 4px 4px 3px; background: var(--accent); min-width: 2px; } .mb b { text-align: right; }
+  .paper { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); padding: 10px 14px; box-shadow: 3px 3px 0 var(--grey); } .paper ul { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.5; }
+  /* the game */
+  .game { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 24px; align-items: center; } @media (max-width: 860px) { .game { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+  .worth { list-style: none; margin: 0; padding: 0; } .worth li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.3; } .worth li:last-child { border-bottom: 0; }
+  .worth .p { font-weight: 650; font-size: 22px; letter-spacing: -.01em; white-space: nowrap; text-align: right; } .worth .p small { font-size: 13px; font-weight: 400; } .worth li span small { display: block; } .worth li .p small { display: inline; }
+  .pin { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 14px; }
+  .clock { display: flex; gap: 2px; height: 38px; margin-top: 18px; } .clock i { font-style: normal; display: grid; place-items: center; font-size: 14.5px; font-weight: 550; background: var(--accent-soft); min-width: 0; } .clock i:first-child { background: var(--auto-3); border-radius: 8px 0 0 8px; } .clock i:last-child { border-radius: 0 8px 8px 0; }
+  .clocknote { font-size: 14px; margin: 6px 0 0; } .clocknote b { font-weight: 550; } .clocknote::before { content: "↑ "; }
+  .gridbox { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 24px; align-items: center; } @media (max-width: 860px) { .gridbox { grid-template-columns: minmax(0, 1fr); gap: 6px; } } .gridbox p { margin: 0; font-size: 16px; }
+  /* words and more pages */
+  .words { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; } .words button { border-radius: 99px; padding: 8px 15px; min-height: 42px; } .words button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  #def { min-height: 3em; margin: 0; font-size: 17px; }
+  .more-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px; margin: 10px 0 0; } .more-row a { border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; color: var(--ink); font-weight: 650; line-height: 1.3; } .more-row a small { display: block; font-weight: 400; margin-top: 3px; } .more-row a:hover { border-color: var(--accent); background: var(--surface); text-decoration: none; }
+  dl.all { columns: 2 320px; column-gap: 32px; margin: 0; } dl.all dt { break-after: avoid; }
+  h3.sec { font: 500 27px/1.2 var(--serif); letter-spacing: -.01em; margin: 40px 0 14px; }
+</style>
 </head>
 <body>
 <main>
-<h2>Sim day, in one place</h2>
-<p>BEARing turns runs from the 3D sim into the answers a team needs on kickoff weekend: which cycles are worth doing, which robot scores the most, and how fast each mechanism has to be. It follows a strategic design method (rules → robot actions → cycles → points per second → match plan), with the sim supplying the cycle times. Until the team's sim logs real runs, practice data built from the 2023 season stands in.</p>
+<h2 class="ask">What robot should we build?</h2>
+<p class="lead">BEARing plays this game thousands of times and shows which robot scores the most.</p>
+<div id="pick"></div>
+<div class="hero" aria-live="polite">
+  <div class="stage" id="stage"></div>
+  <div><div class="answer" id="answer">Working it out…</div><div id="tiles"></div></div>
+</div>
 
-<div class="story" id="story"><p class="hint">Working it out…</p></div>
+<h3 class="sec">Six steps to our plan</h3>
+<ol class="path" id="path"></ol>
 
-<h3>New here? Start with this</h3>
-<ul>
-  <li><b>What it is:</b> a tool for deciding what robot to build. It plays the game on paper thousands of times and shows what scores.</li>
-  <li><b>The numbers are practice data.</b> They're built from the 2023 FRC season, not from our robot. Use them to compare ideas and to learn the method. Real sim runs will replace them.</li>
-  <li><b>Read in this order:</b> <a href="cycles.html">Cycles</a> (what is each trip worth?), <a href="timeline.html">Timeline</a> (what does a match look like?), <a href="archetypes.html">Archetypes</a> (which robot?), <a href="report.html">Report</a> (the short answer).</li>
-  <li><b>Words:</b> <b>median</b> = the middle result, half of matches score more. <b>DOF</b> = degrees of freedom, how many separate motions the robot has. <b>RP</b> = ranking point.</li>
-</ul>
-
-<h3>The sim day steps</h3>
-<table class="t">
-  <tr><th>#</th><th>Step</th><th>Page</th><th>Status</th></tr>
-  <tr><td>1</td><td>Enter the game: zones, pieces, points, capacity, phases</td><td><a href="data/game-2023.json">game file</a></td><td>2023 cones only, from the cones-only game manual (27 nodes, links in every row, carry 2 at most), loaded</td></tr>
-  <tr><td>2</td><td>List every robot action (the black-box list)</td><td><a href="cycles.html">Cycles</a></td><td id="s-actions">–</td></tr>
-  <tr><td>3</td><td>Grind sim matches; every action logged with timestamps</td><td><a href="timing.html">Timing</a></td><td id="s-runs">–</td></tr>
-  <tr><td>4</td><td>Generate every scoring cycle and rank it by points per second</td><td><a href="cycles.html">Cycles</a></td><td id="s-cycles">–</td></tr>
-  <tr><td>5</td><td>Plan a full match for each archetype at each tier</td><td><a href="timeline.html">Timeline</a></td><td id="s-plans">–</td></tr>
-  <tr><td>6</td><td>Compare archetypes, sweep competency, score spread, ranking points</td><td><a href="archetypes.html">Archetypes</a>, <a href="analysis.html">Analysis</a></td><td>Ready</td></tr>
-  <tr><td>7</td><td>Print the report for the day-2 meeting</td><td><a href="report.html">Report</a></td><td>Ready</td></tr>
-</table>
-
-<h3>Tiers</h3>
-<p>Every number comes in four tiers, named by how far a driver sits from the typical one: <b>+2σ</b> (97.7th percentile, about the top 85 teams), <b>+1σ</b> (84th, a playoff pick), <b>Mean</b> (50th, typical) and <b>−1σ</b> (16th, struggling). These are true bell-curve bands. A sim run is tagged with the tier its driver was playing at.</p>
+<section class="card" id="game" style="margin-top:44px"></section>
+<div class="duo">
+  <section class="card" id="levels"></section>
+  <section class="card" id="words"></section>
+</div>
+<h3 class="sec">More to explore</h3>
+<nav class="more-row" id="more" aria-label="More pages"></nav>
+<div id="folds" style="margin-top:26px"></div>
 </main>
 <script type="module">
-import { masthead, footer, loadAll, $, f1 } from './lib/ui.js';
-import { listCycles, planMatch, monteCarlo, MATCHES } from './shared/model.js';
+import { OPEN, masthead, footer, loadAll, $, esc, f1, param, setParams, PATH, MORE } from './lib/ui.js';
+import * as V from './lib/viz.js';
+import { listCycles, planMatch, monteCarlo, archById, MATCHES } from './shared/model.js';
+import { mcMean, measured, MECHS } from './shared/targets.js';
+import { NOISE } from './shared/wpd.js';
 import { rng } from './shared/rng.js';
+import { tripName, endless, ROW } from './lib/page-cycles.js';
+import { gameField, pinDot, clock, teamDots, pctOf, miniBars, miniMatch, miniRobots, miniSpeeds, miniPlan } from './lib/page-start.js';
 masthead('index.html'); footer();
 const { game, data, lib } = await loadAll();
-const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d');
-$('#s-actions').textContent = `${game.actions.length} actions`;
-$('#s-runs').textContent = `${sims.length} sim runs, ${data.actions.length.toLocaleString()} action rows`;
-const cyc = listCycles(game, lib, '+2σ');
-$('#s-cycles').textContent = `${cyc.length} cycles found`;
-const plans = game.archetypes.flatMap((a) => game.tiers.map((t) => ({ a, t, p: planMatch(game, lib, a.id, t.id), med: monteCarlo(game, lib, a.id, t.id, (i) => rng(1000 + i), MATCHES)[MATCHES / 2] })));
-$('#s-plans').textContent = `${plans.length} plans (${game.archetypes.length} archetypes × ${game.tiers.length} tiers)`;
-const best = (tier) => plans.filter((x) => x.t.id === tier).sort((x, y) => y.med - x.med || y.p.total - x.p.total)[0];
-const b254 = best('+2σ'), b702 = best('mean');
-const topCycle = cyc.find((c) => c.kind === 'cycle' && !c.pickup.capacity); // repeatable: endless pickup
-$('#story').innerHTML = `<ul>
-<li>Best robot at +2σ: <span class="ans">${b254.a.name}, median ${Math.round(b254.med)} pts</span>. At the mean: ${b702.a.name}, median ${Math.round(b702.med)} pts <span class="sub">(${MATCHES} sampled matches each)</span>.</li>
-<li>Best repeatable one-cone cycle at +2σ: <b>${topCycle.label}</b>, ${f1(topCycle.time)} s for ${f1(topCycle.points)} pts (${topCycle.pps.toFixed(2)} pts/s).</li>
-<li>Charge station: engaging in the endgame is worth ${cyc.find((c) => c.id === 'balance_end').pps.toFixed(2)} pts/s at +2σ, more than any cone cycle.</li>
-<li>The best +2σ robot fills ${b254.p.filled.high} of 9 high and ${b254.p.filled.mid} of 9 mid nodes and makes ${b254.p.links} link${b254.p.links === 1 ? '' : 's'}${b254.p.filled.high >= 9 && b254.p.filled.mid >= 9 ? ': past that, extra speed only buys 2-point hybrid cones (the capacity wall)' : ''}.</li>
-</ul>`;
+let tier = param('tier', OPEN.tier); if (!game.tiers.some((t) => t.id === tier)) tier = game.tiers[0].id;
+const T = (id) => game.tiers.find((t) => t.id === id), word = (id) => V.tierWord(T(id)), A = Object.fromEntries(game.actions.map((a) => [a.id, a]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, pause = () => new Promise((r) => setTimeout(r, 0));
+
+// every robot at one level: same seeds and match count as the other pages
+const memo = {};
+const level = (t) => (memo[t] ??= game.archetypes.map((a) => { const s = monteCarlo(game, lib, a.id, t, (i) => rng(1000 + i), MATCHES); return { a, t: T(t), p: planMatch(game, lib, a.id, t), s, med: s[MATCHES / 2] }; }).sort((x, y) => y.med - x.med || y.p.total - x.p.total));
+
+$('#pick').innerHTML = V.tierChips(game, tier, 'How good are we?');
+V.onPick('tier', (v) => { tier = v; own = false; setParams({ tier }); draw(); });
+let own = !!param('arch', ''); // a robot the student already picked on another page stays picked
+
+const names = (l) => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
+function draw() {
+  const all = level(tier), win = all[0], tied = all.filter((x) => Math.round(x.med) === Math.round(win.med)), pts = Math.round(win.med), next = all[tied.length], simple = [...tied].sort((x, y) => x.a.dof - y.a.dof)[0];
+  const lv = `${/^[AEIOU]/.test(word(tier)) ? 'An' : 'A'} ${word(tier).toLowerCase()} team`;
+  $('#answer').innerHTML = tied.length > 1 ? `For ${lv[0].toLowerCase()}${lv.slice(1)} it is a tie. ${names(tied.map((x) => `<span class="ans">${esc(x.a.name)}</span>`))} ${tied.length > 2 ? 'all' : 'both'} score about ${pts} points.${tied.filter((x) => x.a.dof === simple.a.dof).length === 1 ? ` The ${esc(simple.a.name)} has the fewest moving parts.` : ''}`
+    : `${lv} should build the <span class="ans">${esc(win.a.name)}</span>. It scores about ${pts} points in a ${V.term('median', 'typical match')}.`;
+  $('#stage').className = `stage${tied.length > 1 ? ' many' : ''}`;
+  $('#stage').innerHTML = (tied.length > 1 ? tied : [win]).map((x) => `<figure>${V.robotPic(x.a, { size: tied.length > 1 ? 112 : 230, color: V.robotVar(game, x.a.id) })}${esc(x.a.name)}</figure>`).join('');
+  const q = (x, p) => Math.round(x.s[Math.floor(p * x.s.length)]), second = next ? [{ k: 'Next best robot', v: Math.round(next.med), unit: 'points', note: esc(next.a.name) }] : [];
+  $('#tiles').innerHTML = V.tiles(tied.length > 1 ? [...tied.map((x) => ({ k: esc(x.a.name), v: Math.round(x.med), unit: 'points', tone: 'star', note: `${q(x, .1)} to ${q(x, .9)} in most matches` })), ...second]
+    : [{ k: 'Typical match', v: pts, unit: 'points', tone: 'star', note: 'half score more' }, { k: 'Bad match', v: q(win, .1), unit: 'points', note: '1 in 10 is worse' }, { k: 'Great match', v: q(win, .9), unit: 'points', tone: 'good', note: '1 in 10 is better' }, ...second]);
+  if (!own) setParams({ arch: win.a.id }); // the menu and the Next button carry the winner along
+  drawPath(win); V.mount('#dots', (w) => teamDots(game, tier, w)); drawLevelList();
+}
+
+// the six steps, each with something real from its page
+let run = 0;
+async function drawPath(win) {
+  const id = win.a.id, med = Object.fromEntries(level(tier).map((x) => [x.a.id, x.med])), qs = `?arch=${id}&tier=${encodeURIComponent(tier)}`, me = ++run;
+  const trips = listCycles(game, lib, tier, id).filter(endless), top = ['high', 'mid', 'low'].map((r) => trips.find((c) => c.score.node === r)).filter(Boolean).sort((a, b) => b.pps - a.pps);
+  const key = ['place_high', 'place_mid', 'place_low'].find((k) => win.a.can.includes(MECHS.find((m) => m.key === k)?.needs[0])), mech = MECHS.find((m) => m.key === key), row = ROW[key.slice(6)];
+  const cones = win.p.filled.high + win.p.filled.mid + win.p.filled.low, bal = win.p.steps.filter((s) => s.seq.some((x) => x.startsWith('balance'))).length;
+  const prev = [
+    ['Points per second', miniBars(top.map((c) => ({ name: tripName(game, c, { cones: false }), v: c.pps })), (v) => v.toFixed(2))],
+    [`${plural(cones, 'cone')}${bal ? ` and ${plural(bal, 'balance')}` : ''}`, miniMatch(game, win.p)],
+    ['Points in a typical match', miniRobots(game, med)],
+    [`Seconds to score in the ${row}`, miniSpeeds(game, game.tiers.map((t) => ({ id: t.id, v: measured(lib, mech, t.id, id) })), tier)],
+    ['Points we lose without it', '<div id="must" class="mb"></div>'],
+    ['One page for the team meeting', miniPlan(game, win.a, [`<b>${esc(win.a.name)}</b>`, `${Math.round(win.med)} points`, `best trip: ${esc(tripName(game, top[0], { cones: false }).toLowerCase())}`])],
+  ];
+  $('#path').innerHTML = PATH.map(([href, , title], i) => `<li><a href="${href}${qs}"><span class="ttl"><span class="num">${i + 1}</span>${esc(title)}</span><span class="prev"><span class="cap">${esc(prev[i][0])}</span>${prev[i][1]}</span></a></li>`).join('');
+  // the must-have prices need extra matches, so they arrive a moment later (same call as the Must-haves page)
+  await pause(); if (me !== run) return;
+  const NAME = { [`score_${key.slice(6)}`]: ROW[key.slice(6)].replace(/^./, (x) => x.toUpperCase()), pickup_dbl: 'Shelf pickup', pickup_staged: 'Staged cones', balance_end: 'Balance at end', balance_auto: 'Balance in auto', mobility: 'Leave our zone' }, k = `${id}|${tier}`; memo.must ??= {};
+  if (!memo.must[k]) {
+    const base = mcMean(game, lib, id, tier, { n: 100 }), out = [];
+    for (const x of Object.keys(NAME).filter((x) => win.a.can.includes(x))) { out.push({ name: NAME[x], v: base - mcMean(game, lib, id, tier, { without: [x], n: 100 }) }); await pause(); if (me !== run) return; }
+    memo.must[k] = out.filter((x) => x.v >= NOISE).sort((p, q) => q.v - p.v).slice(0, 3); // under 1 point is sampling noise
+  }
+  $('#must').outerHTML = miniBars(memo.must[k], (v) => `−${v.toFixed(0)}`);
+}
+
+// ---- the game, read from the game file
+function drawGame() {
+  const { high, mid, low } = Object.fromEntries(game.actions.filter((a) => a.type === 'score').map((a) => [a.node, a])), L = game.links, plus = high.points.auto - high.points.teleop, same = [high, mid, low].every((a) => a.points.auto - a.points.teleop === plus);
+  $('#game').innerHTML = `<h3>The game in one picture</h3><p class="say">Fetch cones on the right. Score them on the left. You get ${game.match.length} seconds.</p>
+    <div class="game"><div id="field"></div><ul class="worth">
+      <li>${pinDot(1)}<span>Score a cone<small>high, middle or low row${same ? `; +${plus} in auto` : ''}</small></span><span class="p">${high.points.teleop} · ${mid.points.teleop} · ${low.points.teleop}<small> pts</small></span></li>
+      <li>${pinDot(2)}<span>${V.term('charge station', 'Balance')}<small>in auto, or at the end</small></span><span class="p">${A.balance_auto.points.ok} · ${A.balance_end.points.ok}<small> pts</small></span></li>
+      <li>${pinDot(3)}<span>Leave our zone<small>in ${V.term('auto')}</small></span><span class="p">${A.mobility.points}<small> pts</small></span></li></ul></div>
+    <div class="gridbox"><div>${V.nodeGrid({ high: L.size }, { points: { high: high.points.teleop, mid: mid.points.teleop, low: low.points.teleop } })}</div><p><b>${L.size === 3 ? 'Three' : L.size} side by side is a ${V.term('link')}: +${L.points} points.</b> One cone per spot.</p></div>
+    ${clock(game)}`;
+  V.mount('#field', (w) => gameField(game, w));
+}
+
+// ---- the four levels
+$('#levels').innerHTML = `<h3>How good is good?</h3><p class="say">Each dot is 1 team out of 100. Tap a level.</p><div id="lvpick"></div><div id="dots"></div><p id="lvsay" class="so" style="margin:10px 0 0"></p>`;
+function drawLevelList() {
+  $('#lvpick').innerHTML = V.chips('lv', '', game.tiers.map((t) => ({ v: t.id, label: V.tierWord(t) })), tier).replace('<legend></legend>', '<legend class="skip">Team level</legend>');
+  $('#lvsay').innerHTML = `<b>${word(tier)}:</b> ${esc(T(tier).level.replace(/,.*/, '').toLowerCase())}.`;
+}
+V.onPick('lv', (v) => { tier = v; own = false; setParams({ tier }); const c = document.querySelector(`input[name=tier][value="${CSS.escape(v)}"]`); if (c) c.checked = true; draw(); document.querySelector(`input[name=lv][value="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); });
+
+// ---- words you will hear
+const HEAR = [['cycle', 'Cycle'], ['points per second', 'Points per second'], ['median', 'Median'], ['archetype', 'Archetype'], ['dof', 'DOF'], ['ranking point', 'RP'], ['link', 'Link'], ['auto', 'Auto'], ['teleop', 'Teleop'], ['endgame', 'Endgame'], ['wpd', 'WPD']];
+$('#words').innerHTML = `<h3>Words you will hear</h3><p class="say">Tap one.</p><div class="words">${HEAR.map(([k, n], i) => `<button type="button" data-w="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div><p id="def" aria-live="polite"><b>${HEAR[0][1]}:</b> ${esc(V.WORDS[HEAR[0][0]])}</p>`;
+$('#words').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; for (const x of document.querySelectorAll('#words [data-w]')) x.setAttribute('aria-pressed', x === b); $('#def').innerHTML = `<b>${b.textContent}:</b> ${esc(V.WORDS[b.dataset.w])}`; });
+
+$('#more').innerHTML = MORE.map(([href, name, why]) => `<a href="${href}" data-keep>${esc(name)}<small>${esc(why)}</small></a>`).join('');
+
+// ---- the fine print, folded
+function drawFolds() {
+  const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d'), hi = '+2σ', cyc = listCycles(game, lib, hi), plans = game.archetypes.length * game.tiers.length, b = level(hi)[0], m = level('mean')[0], topCycle = cyc.find(endless), f = b.p.filled;
+  const step = (n, what, page, status) => `<tr><td>${n}</td><td>${what}</td><td>${page}</td><td>${status}</td></tr>`, a = (h, t) => `<a href="${h}" data-keep>${t}</a>`;
+  $('#folds').innerHTML = V.fold('What is this site?', `<ul>
+      <li><b>What it is:</b> a tool for deciding what robot to build. It plays the game on paper thousands of times and shows what scores.</li>
+      <li><b>The numbers are practice data.</b> They're built from the 2023 FRC season, not from our robot. Use them to compare ideas and to learn the method. Real sim runs will replace them.</li>
+      <li><b>In a hurry?</b> Read ${a('cycles.html', 'Cycles')} (what is each trip worth?), ${a('timeline.html', 'Match')} (what does a match look like?), ${a('archetypes.html', 'Robots')} (which robot?) and ${a('report.html', 'Our plan')} (the short answer).</li>
+      <li><b>The method:</b> rules → robot actions → cycles → points per second → match plan. It is a strategic design method, with the 3D sim supplying the cycle times.</li></ul>`)
+    + V.fold('The answer in detail', `<ul>
+      <li>Best robot at +2σ: <span class="ans">${esc(b.a.name)}, median ${Math.round(b.med)} pts</span>. At the mean: ${esc(m.a.name)}, median ${Math.round(m.med)} pts <span class="sub">(${MATCHES} sampled matches each)</span>.</li>
+      <li>Best repeatable one-cone cycle at +2σ: <b>${esc(topCycle.label)}</b>, ${f1(topCycle.time)} s for ${f1(topCycle.points)} pts (${topCycle.pps.toFixed(2)} pts/s).</li>
+      <li>Charge station: engaging in the endgame is worth ${cyc.find((c) => c.id === 'balance_end').pps.toFixed(2)} pts/s at +2σ, more than any cone cycle.</li>
+      <li>The best +2σ robot fills ${f.high} of 9 high and ${f.mid} of 9 mid nodes and makes ${plural(b.p.links, 'link')}${f.high >= 9 && f.mid >= 9 ? ': past that, extra speed only buys 2-point hybrid cones (the capacity wall)' : ''}.</li></ul>`)
+    + V.fold('The sim day checklist', `<div class="scroll"><table class="t"><tr><th>#</th><th>Step</th><th>Page</th><th>Status</th></tr>`
+      + step(1, 'Enter the game: zones, pieces, points, capacity, phases', '<a href="data/game-2023.json">game file</a>', '2023 cones only, from the cones-only game manual (27 nodes, links in every row, carry 2 at most), loaded')
+      + step(2, 'List every robot action (the black-box list)', a('cycles.html', 'Cycles'), `${game.actions.length} actions`)
+      + step(3, 'Grind sim matches; every action logged with timestamps', a('timing.html', 'The data'), `${sims.length} sim runs, ${data.actions.length.toLocaleString()} action rows`)
+      + step(4, 'Generate every scoring cycle and rank it by points per second', a('cycles.html', 'Cycles'), `${cyc.length} cycles found`)
+      + step(5, 'Plan a full match for each archetype at each tier', a('timeline.html', 'Match'), `${plans} plans (${game.archetypes.length} archetypes × ${game.tiers.length} tiers)`)
+      + step(6, 'Compare archetypes, sweep competency, score spread, ranking points', `${a('archetypes.html', 'Robots')}, ${a('analysis.html', 'What if?')}`, 'Ready')
+      + step(7, 'Print the report for the day-2 meeting', a('report.html', 'Our plan'), 'Ready') + `</table></div>`)
+    + V.fold('The four levels, exactly', `<p>Every number comes in four tiers, named by how far a driver sits from the typical one: <b>+2σ</b> (97.7th percentile, about the top 85 teams), <b>+1σ</b> (84th, a playoff pick), <b>Mean</b> (50th, typical) and <b>−1σ</b> (16th, struggling). These are true bell-curve bands. A sim run is tagged with the tier its driver was playing at.</p>`)
+    + V.fold('All the words', `<dl class="all">${Object.entries(V.WORDS).map(([k, v]) => `<dt><b>${esc(/^(dof|wpd)$/.test(k) ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1))}</b></dt><dd style="margin:0 0 8px">${esc(v)}</dd>`).join('')}</dl>`);
+}
+drawGame(); await pause(); draw(); await pause(); drawFolds();
 </script>
 </body>
 </html>

@@ -3,98 +3,206 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Timeline · BEARing</title>
+<title>Match · BEARing</title>
 <link rel="stylesheet" href="lib/style.css">
+<style>
+  /* the match player */
+  .player { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); grid-template-areas: "field board" "field now" "field grid" "strip strip" "ctl ctl"; grid-template-rows: auto auto 1fr auto auto; gap: 12px 24px; }
+  .p-board { grid-area: board; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; }
+  .p-board div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px 8px; min-width: 0; }
+  .p-board small { display: block; font-size: 13px; line-height: 1.3; }
+  .p-board b { display: block; font: 600 32px/1.1 var(--sans); letter-spacing: -.02em; }
+  .p-board .pts { background: var(--tint); border-color: var(--accent); }
+  .p-now { grid-area: now; min-height: 50px; display: flex; align-items: center; gap: 10px; font-size: 15.5px; line-height: 1.35; }
+  .phase { flex: none; font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+  .phase.auto { background: var(--auto); box-shadow: inset 0 0 0 1.5px var(--copper-rule); }
+  .phase.end { background: var(--grey); box-shadow: inset 0 0 0 1.5px var(--copper-rule); }
+  #match { background: var(--bg); } .p-sub { font: 500 19px/1.25 var(--serif); margin: 20px 0 8px; }
+  .p-grid { grid-area: grid; } .p-strip { grid-area: strip; } .p-ctl { grid-area: ctl; }
+  .p-field { grid-area: field; position: relative; min-width: 0; }
+  .bigplay { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; border: 3px solid var(--bg); background: var(--accent); color: var(--on-accent); display: grid; place-items: center; box-shadow: 0 4px 18px rgba(0, 0, 0, .3); }
+  .bigplay svg { width: 38px; height: 38px; margin-left: 5px; } .bigplay[hidden] { display: none; }
+  .pop { position: absolute; font: 700 25px/1 var(--sans); color: var(--ink); background: var(--hl); border: 1.5px solid var(--hl-rule); border-radius: 99px; padding: 5px 11px; pointer-events: none; transform: translate(-20%, -50%); animation: pop 1.1s ease-out forwards; }
+  @keyframes pop { 0% { opacity: 0; margin-top: 8px; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -42px; } }
+  /* strips */
+  .ts { position: relative; height: 58px; } .ts::before { content: ""; position: absolute; inset: 18px 0 0; background: var(--surface); border-radius: 7px; box-shadow: inset 0 0 0 1px var(--line); }
+  .ts .au { position: absolute; left: 0; top: 0; bottom: 0; background: var(--auto); border-right: 2px dashed var(--copper-rule); border-radius: 7px 0 0 7px; text-decoration: none; }
+  .tb { position: absolute; top: 18px; bottom: 0; padding: 0; min-width: 0; min-height: 0; display: grid; place-items: center; overflow: hidden; border: 0; border-bottom: 5px solid var(--c); border-radius: 7px; background: color-mix(in srgb, var(--c) 27%, var(--bg)); box-shadow: inset 0 0 0 1px var(--c), 0 0 0 1px var(--bg); color: var(--ink); font-size: 14px; }
+  .tb.bal { background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--c) 36%, var(--bg)) 0 5px, color-mix(in srgb, var(--c) 18%, var(--bg)) 5px 10px); }
+  .tb b { font-weight: 700; line-height: 1; } .tb.tiny b { display: none; }
+  .cn { position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; z-index: 1; } .cn svg { display: block; }
+  .left { position: absolute; top: 18px; bottom: 0; right: 0; display: grid; place-items: center; font-style: normal; font-size: 13px; color: var(--muted); text-align: center; line-height: 1.15; }
+  .tx { position: relative; height: 20px; margin-top: 4px; font-size: 12.5px; color: var(--muted); } .tx span { position: absolute; transform: translateX(-50%); white-space: nowrap; } .tx span:first-child { transform: none; } .tx span:last-child { transform: translateX(-100%); }
+  .p-strip .ts { height: 78px; } .p-strip .ts::before, .p-strip .tb, .p-strip .left { top: 24px; } .p-strip .tb { font-size: 16px; } .p-strip button.tb:hover { background: color-mix(in srgb, var(--c) 48%, var(--bg)); } .p-strip button.tb:focus-visible { z-index: 3; outline-offset: -3px; }
+  .bands { position: relative; height: 25px; font-size: 13px; font-weight: 700; margin-bottom: 3px; } .bands span { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; overflow: hidden; background: var(--surface); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 0 1px var(--bg); white-space: nowrap; } .bands .a { background: var(--auto); } .bands .e { background: var(--grey); } .bands .short { display: none; }
+  .rail { position: relative; } .veil { position: absolute; top: 0; bottom: 0; right: 0; background: color-mix(in srgb, var(--bg) 66%, transparent); pointer-events: none; z-index: 2; }
+  .head { position: absolute; top: -28px; bottom: -14px; width: 0; border-left: 3px solid var(--ink); margin-left: -1.5px; pointer-events: none; z-index: 3; }
+  .scrub { display: block; width: calc(100% + 24px); height: 30px; margin: 0 -12px; padding: 0; appearance: none; background: transparent; cursor: pointer; position: relative; z-index: 4; }
+  .scrub::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(var(--line-strong), var(--line-strong)) center / calc(100% - 24px) 6px no-repeat; } .scrub::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line-strong); }
+  .scrub::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--ink); border: 3px solid var(--bg); box-shadow: 0 0 0 1.5px var(--ink); } .scrub::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); border: 3px solid var(--bg); }
+  .p-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .p-ctl button { min-height: 46px; padding: 0 16px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+  .p-ctl .go { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-size: 17px; padding: 0 24px; min-width: 200px; } .p-ctl .spd { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); } .p-ctl .spd button { padding: 0 13px; font-weight: 500; } .p-ctl .spd [aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+  /* strips to compare */
+  .cmp { display: grid; grid-template-columns: 178px minmax(0, 1fr) 66px; gap: 4px 14px; align-items: center; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 10px; padding: 5px 6px; margin: 0 -6px; font: inherit; color: inherit; } button.cmp { cursor: pointer; } button.cmp:hover { background: var(--surface); } .cmp.on { background: var(--accent-soft); }
+  .cmp-n { display: flex; gap: 9px; align-items: center; font-size: 14.5px; line-height: 1.25; min-width: 0; } .cmp-n small { display: block; font-size: 13px; font-weight: 400; } .cmp-n .robot { flex: none; } .cmp-v { font: 650 20px/1 var(--sans); text-align: right; white-space: nowrap; } .cmp-v small { font-weight: 400; font-size: 13px; } .cmp.on .cmp-n > span { font-weight: 700; }
+  .cmp + .cmp { margin-top: 3px; } .cmp-x { pointer-events: none; padding-top: 0; }
+  .swatch { width: 13px; height: 13px; border-radius: 4px; flex: none; }
+  .keyline { display: flex; flex-wrap: wrap; gap: 5px 18px; font-size: 13.5px; color: var(--muted); margin: 0 0 8px; } .keyline span { display: inline-flex; gap: 7px; align-items: center; } .keyline i { width: 20px; height: 13px; border-radius: 3px; flex: none; }
+  .so { font: 500 20px/1.4 var(--serif); margin: 24px 0; padding: 14px 20px; border-left: 4px solid var(--hl-rule); background: var(--surface); border-radius: 0 12px 12px 0; } .so b { font-family: var(--sans); font-size: 16px; display: block; }
+  @media (max-width: 720px) {
+    .player { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "board" "field" "now" "strip" "ctl" "grid"; gap: 10px; }
+    .p-board b { font-size: 26px; } .p-board div { padding: 7px 10px; } .bigplay { width: 64px; height: 64px; margin: -32px 0 0 -32px; } .bigplay svg { width: 28px; height: 28px; }
+    .tb.thin b { display: none; } .p-ctl .go { flex: 1 1 100%; } .p-ctl .spd { margin-left: 0; flex: 1 1 100%; } .p-ctl .spd button { flex: 1; padding: 0 4px; } .p-ctl .trip { flex: 1; } .p-strip .tb { font-size: 13px; }
+    .cmp { grid-template-columns: minmax(0, 1fr) auto; } .cmp .st { grid-column: 1 / -1; grid-row: 2; } .cmp .tb b { font-size: 12px; } .cmp-x .cmp-n, .cmp-x .cmp-v { display: none; } .bands .long { display: none; } .bands .short { display: inline; } .bands { font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .p-ctl .spd { display: none; } .pop { display: none; } }
+  @media print { .p-ctl, .bigplay, .scrub { display: none !important; } }
+</style>
 </head>
 <body>
 <main>
-<h2>Match timeline</h2>
-<p>What a full match looks like for one robot. At every decision the planner runs the cycle with the most points per second that still has room to score, and leaves for the charge station when the time left drops to what the endgame needs.</p>
-<div class="controls">
-  <span><label for="arch">Robot</label><select id="arch"></select></span>
-  <span><label for="tier">Tier</label><select id="tier"></select></span>
-</div>
-<div class="story" id="story"></div>
-
-<h3 class="slide" id="title">Example: Assessing Peak Performance</h3>
-<div class="two">
-  <div class="scroll"><table class="sheet" id="steps"></table></div>
-  <div>
-    <div class="sheet-title">The grid at the end</div>
-    <div id="grid"></div>
-    <p class="hint">Every node takes a cone: 9 high, 9 mid, 9 hybrid. Every 3 side by side in a row is a link.</p>
-  </div>
-</div>
-
-<h3 class="slide">Example: Same Robot, Different Competency</h3>
-<p class="slide-sub" id="compsub"></p>
-<div class="sheets" id="comp"></div>
-
-<h3 class="slide">Every Archetype, Cycles/Match</h3>
-<p class="slide-sub" id="cmpsub"></p>
-<div class="sheets" id="compare"></div>
+<h2 class="ask">What does a whole match look like?</h2>
+<p class="lead">Pick a robot, press Play, and watch 150 seconds turn into points.</p>
+<div id="pick"></div>
+<div class="answer" id="answer" aria-live="polite">Working it out…</div>
+<div id="out"></div>
 </main>
 <script type="module">
-import { masthead, footer, loadAll, $, esc, f1, param, setParams } from './lib/ui.js';
+import { OPEN, masthead, footer, loadAll, $, esc, f1, param, setParams } from './lib/ui.js';
+import { tierChips, robotChips, onPick, tierWord, tierVar, robotVar, robotPic, term, stack, nodeGrid, lines, histo, card, fold, mount } from './lib/viz.js';
 import { planMatch, monteCarlo, archById, listCycles, MATCHES } from './shared/model.js';
 import { rng } from './shared/rng.js';
-import { timelineSheet, cycleText } from './lib/sheets.js';
+import { timelineSheet, cycleText, cycleCount } from './lib/sheets.js';
+import { timeSplit } from './shared/analysis.js';
+import { tracks, stateAt, strip, axisRow, matchField, fieldGeo, cargo, pointSources, stepName, addOf, coneSvg } from './lib/page-match.js';
 masthead('timeline.html'); footer();
 const { game, lib } = await loadAll();
-$('#arch').innerHTML = game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
-$('#tier').innerHTML = game.tiers.map((t) => `<option value="${t.id}">${t.label} (${t.desc})</option>`).join('');
-$('#arch').value = param('arch', 'high_balance');
-$('#tier').value = param('tier', game.tiers[0].id); if (!$('#tier').value) $('#tier').value = game.tiers[0].id;
-const LEVEL = Object.fromEntries(game.tiers.map((t) => [t.id, t.level]));
+const known = (list, v, fb) => (list.some((x) => x.id === v) ? v : fb);
+let arch = known(game.archetypes, param('arch', OPEN.arch), game.archetypes[0].id), tier = known(game.tiers, param('tier', OPEN.tier), game.tiers[0].id);
+const LEN = game.match.length, AUTO = game.match.auto, LEVEL = Object.fromEntries(game.tiers.map((t) => [t.id, t.level]));
+const s1 = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, tierOf = (id) => game.tiers.find((t) => t.id === id), calm = matchMedia('(prefers-reduced-motion: reduce)');
+$('#pick').innerHTML = tierChips(game, tier) + robotChips(game, arch);
+onPick('tier', (v) => { tier = v; render(); }); onPick('arch', (v) => { arch = v; render(); });
 
-function gridHtml(filled) {
-  // every node takes a cone; cones fill side by side, so links are easy to read
-  const row = (name, key) => {
-    let n = filled[key], cells = '';
-    for (let c = 1; c <= 9; c++) { const on = n > 0; if (on) n--; cells += `<div class="node ${on ? 'on' : ''}"></div>`; }
-    return `<div class="rl">${name}</div>${cells}`;
-  };
-  return `<div class="gridpic">${row('High', 'high')}${row('Mid', 'mid')}${row('Hybrid', 'low')}</div>`;
-}
-
-const sheet = timelineSheet;
-
-const mcCache = new Map();
+const mcCache = new Map(), planCache = new Map();
 const mc = (a, t) => { const k = a + t; if (!mcCache.has(k)) mcCache.set(k, monteCarlo(game, lib, a, t, (i) => rng(1000 + i), MATCHES)); return mcCache.get(k); };
+const planOf = (a, t) => { const k = a + t; if (!planCache.has(k)) planCache.set(k, planMatch(game, lib, a, t)); return planCache.get(k); };
 const q = (s, p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
 const mcText = (s) => `${MATCHES} sampled matches: median ${q(s, 0.5)}, 10th–90th percentile ${q(s, 0.1)}–${q(s, 0.9)}`;
+const conesOf = (p) => p.filled.high + p.filled.mid + p.filled.low;
+// whole numbers that still add up to the rounded total
+function shares(o, total) { const keys = Object.keys(o), r = Object.fromEntries(keys.map((k) => [k, Math.floor(o[k] + 1e-9)])); let gap = total - keys.reduce((s, k) => s + r[k], 0); for (const k of [...keys].sort((a, b) => (o[b] % 1) - (o[a] % 1))) if (gap > 0 && o[k] > .01) { r[k]++; gap--; } return r; }
 
-function render() {
-  const arch = $('#arch').value, tier = $('#tier').value;
-  setParams({ arch, tier });
-  const A = archById(game, arch);
-  const p = planMatch(game, lib, arch, tier);
-  $('#title').textContent = `Example: ${A.name}, ${LEVEL[tier]} (${tier})`;
-  $('#steps').innerHTML = sheet(p, `${LEVEL[tier]}_${A.name}_Match`).replace(/^<table class="sheet">|<\/table>$/g, '');
-  $('#grid').innerHTML = gridHtml(p.filled);
-  const cones = p.filled.high + p.filled.mid + p.filled.low;
-  const s = mc(arch, tier);
-  $('#story').innerHTML = `<ul>
-  <li>${mcText(s)} pts.</li>
-  <li>The match below is played at average pace, <span class="ans">${f1(p.total)} pts</span> (higher than the median: slow matches lose more than fast ones gain): ${cones} cones (${p.filled.high} high, ${p.filled.mid} mid, ${p.filled.low} hybrid), ${p.links} link${p.links === 1 ? '' : 's'}, ${p.mobility ? 'mobility, ' : ''}${(p.steps.at(-1)?.label ?? 'no endgame').toLowerCase()}.</li>
-  ${p.filled.high >= 9 && p.filled.mid >= 9 ? '<li>It fills every high and mid cone node. Past this speed, more cones only go to the hybrid row: the capacity wall.</li>' : ''}
-  </ul>`;
-
-  // same robot, slower drivers: like a ball-only robot at 15/20/25/30 s cycles
-  const best = listCycles(game, lib, tier, arch).filter((x) => x.kind === 'cycle').sort((x, y) => y.pps - x.pps)[0];
-  const levels = [0.8, 1, 1.5, 2];
-  $('#compsub').textContent = `${A.name} with ${tier} timings scaled. The only thing that changes is how fast every action happens.`;
-  $('#comp').innerHTML = levels.map((m, i) => {
-    const pp = planMatch(game, lib, arch, tier, { speed: m });
-    const cyc = best ? ` · ≈${Math.round(best.time * m)} sec/cycle` : '';
-    return `<div>${sheet(pp, `Competency ${String.fromCharCode(65 + i)} <span class="sub">· ${m}× time${cyc} · ${cycleText(pp)} · ${+pp.total.toFixed(1)} pts</span>`)}</div>`;
-  }).join('');
-
-  const plans = game.archetypes.map((a) => ({ a, pp: planMatch(game, lib, a.id, tier) })).sort((x, y) => y.pp.total - x.pp.total);
-  $('#cmpsub').textContent = `${LEVEL[tier]} (${tier}) timings for every robot, best first. Peach rows are autonomous.`;
-  $('#compare').innerHTML = plans.map(({ a, pp }, i) => `<div>${sheet(pp, `${String.fromCharCode(65 + i)}) ${esc(a.name)} <span class="sub">· ${a.dof} DOF · ${cycleText(pp)} · ${+pp.total.toFixed(1)} pts</span>`, mcText(mc(a.id, tier)))}</div>`).join('');
+// ---------- the player ----------
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z" fill="currentColor"/></svg>';
+let P = null, T = LEN, tr = null, geo = null, speed = 10, playing = false, last = 0, timer = 0, seen = 0;
+const clock = (t) => { const s = Math.max(0, Math.ceil(LEN - t - 1e-6)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const endT0 = () => P.steps.find((s) => s.phase === 'endgame')?.t0 ?? LEN;
+function bands() {
+  const e = endT0(), w = (a, b) => `left:${a / LEN * 100}%;width:${(b - a) / LEN * 100}%`;
+  return `<div class="bands"><span class="a" style="${w(0, AUTO)}">Auto</span><span style="${w(AUTO, e)}">People drive</span>${e < LEN ? `<span class="e" style="${w(e, LEN)}"><i class="long" style="font-style:normal">${(LEN - e) / LEN > .06 ? 'Endgame' : 'End'}</i><i class="short" style="font-style:normal">End</i></span>` : ''}</div>`;
 }
-$('#arch').onchange = render; $('#tier').onchange = render;
+function whyDone() {
+  const left = Math.round(P.left), A = game.actions.filter((a) => a.type === 'score' && P.arch.can.includes(a.id));
+  if (left < 6) return 'It used the whole match.';
+  return A.length && A.every((a) => P.filled[a.node] >= (a.capacity ?? Infinity)) ? `Every spot it can reach is full, with ${left} seconds left.` : `${left} seconds left: too short for one more trip.`;
+}
+function playerHtml(color) {
+  const left = P.left >= 14 ? `<em class="left" style="left:${(P.end / LEN * 100).toFixed(1)}%">${Math.round(P.left)} s left</em>` : '';
+  return `<div class="player" id="player"><div class="p-board"><div class="pts"><small>Points</small><b id="pPts"></b></div><div><small>Time left</small><b id="pClock"></b></div><div><small>Cones</small><b id="pCones"></b></div></div>
+    <div class="p-field"><div id="pField"></div><button type="button" class="bigplay" id="bigplay" tabindex="-1" aria-hidden="true">${PLAY}</button></div>
+    <div class="p-now"><span class="phase" id="pPhase"></span><span id="pNow"></span></div><div class="p-grid" id="pGrid"></div>
+    <div class="p-strip">${bands()}<div class="rail">${strip(game, P, { color, buttons: true }).replace(/<\/div>$/, `${left}</div>`)}<div class="veil" id="veil"></div><div class="head" id="head"></div></div>
+      <input type="range" class="scrub" id="scrub" min="0" max="${LEN}" step="1" aria-label="Time in the match">${axisRow(game)}</div>
+    <div class="p-ctl"><button type="button" class="go" id="go"></button><button type="button" class="trip" data-hop="-1">◀ Trip back</button><button type="button" class="trip" data-hop="1">Next trip ▶</button><span class="spd" role="group" aria-label="Speed">Speed ${[[1, '1×'], [5, '5×'], [10, '10×'], [25, '25×']].map(([v, n]) => `<button type="button" data-speed="${v}" aria-pressed="${v === speed}">${n}</button>`).join('')}</span></div></div>`;
+}
+let gridKey = '', botHas = -1;
+function paint() {
+  if (!P || !geo || !$('#pPts')) return;
+  const s = stateAt(tr, P, T), seg = s.seg, done = T >= LEN - 1e-6 || seg.kind === 'done', n = s.filled.high + s.filled.mid + s.filled.low;
+  $('#pPts').textContent = Math.round(s.score); $('#pClock').textContent = clock(T); $('#pCones').textContent = n;
+  const key = JSON.stringify(s.filled); if (key !== gridKey) { gridKey = key; $('#pGrid').innerHTML = nodeGrid(s.filled); }
+  const ph = done ? ['', 'Final'] : T < AUTO ? ['auto', 'Auto'] : T >= endT0() ? ['end', 'Endgame'] : ['', 'Driving'], pe = $('#pPhase'); pe.className = `phase ${ph[0]}`; pe.textContent = ph[1];
+  const trip = done ? null : P.steps[seg.step], trips = cycleCount(P).total, k = trip?.cones?.length && trip.seq[0].startsWith('pickup') ? P.steps.slice(0, seg.step + 1).filter((x) => x.seq[0].startsWith('pickup')).length : 0;
+  const now = done ? whyDone() : `${k ? `Trip ${k} of ${trips}: ` : ''}${k ? seg.say[0].toLowerCase() + seg.say.slice(1) : seg.say}.`; if ($('#pNow').textContent !== now) $('#pNow').textContent = now;
+  const x = `${T / LEN * 100}%`; $('#veil').style.left = x; $('#head').style.left = x;
+  const sc = $('#scrub'); if (document.activeElement !== sc || playing) sc.value = Math.round(T); sc.setAttribute('aria-valuetext', `${Math.round(T)} seconds in, ${Math.round(s.score)} points, ${s1(n, 'cone')}. ${now}`);
+  const [bx, by] = geo.at(seg.from, seg.to, s.u), bot = $('#bot'); bot.setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
+  if (botHas !== seg.held) { botHas = seg.held; $('#cargo').innerHTML = cargo(seg.held, geo.small); }
+  $('#nowpath').setAttribute('d', seg.kind === 'drive' || seg.kind === 'wait' && seg.from !== seg.to ? geo.d(seg.from, seg.to) : '');
+  document.querySelectorAll('#pField svg.field > g[transform]:not(#bot)').forEach((c, i) => c.setAttribute('opacity', i < s.staged ? .13 : 1));
+  $('#go').innerHTML = playing ? 'Pause' : T >= LEN ? '▶ Play the match' : T > 0 ? '▶ Keep playing' : '▶ Play the match'; $('#bigplay').hidden = playing || T < LEN;
+  // points that landed since the last frame float up from the grid
+  if (playing && !calm.matches) for (const e of tr.events) if (e.t > seen && e.t <= T) { const v = Math.round(e.pts); if (v < 1) continue; const [px, py] = e.node ? [geo.X(2), geo.Y(14)] : e.leave ? [geo.X(17), geo.Y(9)] : [geo.X(12.9), geo.Y(9)], el = Object.assign(document.createElement('span'), { className: 'pop', textContent: `+${v}` }); el.style.left = `${px}px`; el.dataset.at = px.toFixed(0); el.style.top = `${py + 36 * document.querySelectorAll(`.pop[data-at="${px.toFixed(0)}"]`).length}px`; /* two cones at once: one label under the other */ $('.p-field').append(el); setTimeout(() => el.remove(), 1100); }
+  seen = T;
+}
+function frame(now) { if (!playing) return; T = Math.min(LEN, T + (now - last) / 1000 * speed); last = now; if (T >= LEN) playing = false; paint(); if (playing) requestAnimationFrame(frame); }
+const stopsAt = () => [0, ...P.steps.map((s) => s.t0 + s.dt), LEN].filter((x, i, a) => !i || x - a[i - 1] > .5);
+function play(on) {
+  clearInterval(timer); playing = on; if (on && T >= LEN) T = 0; seen = T;
+  if (on && calm.matches) timer = setInterval(() => { T = stopsAt().find((x) => x > T + .1) ?? LEN; if (T >= LEN) { playing = false; clearInterval(timer); } paint(); }, 1300); // less motion: jump from trip to trip
+  else if (on) { last = performance.now(); requestAnimationFrame(frame); }
+  paint();
+}
+const seek = (t) => { T = Math.min(LEN, Math.max(0, t)); seen = T; paint(); };
+const hop = (d) => { const all = stopsAt(); play(false); seek(d > 0 ? all.find((x) => x > T + .1) ?? LEN : [...all].reverse().find((x) => x < T - .1) ?? 0); };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'go' || b.id === 'bigplay') play(!playing);
+  else if (b.dataset.hop) hop(+b.dataset.hop);
+  else if (b.dataset.speed) { speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }
+  else if (b.dataset.go) seek(P.steps[+b.dataset.go].t0);
+  else if (b.dataset.watch) { arch = b.dataset.watch; const r = document.querySelector(`input[name=arch][value="${arch}"]`); if (r) r.checked = true; render(); $('#match').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); play(true); }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'scrub') { play(false); seek(+e.target.value); } });
+document.addEventListener('keydown', (e) => { // arrow keys anywhere in the player move the playhead
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.matches('input') || !e.target.closest('#player')) return;
+  e.preventDefault(); play(false); seek(Math.round(T) + (e.key === 'ArrowRight' ? 1 : -1));
+});
+
+// ---------- the page ----------
+const bare = (t) => t.replace(/^<table class="sheet">|<\/table>$/g, '');
+function render() {
+  setParams({ arch, tier });
+  const A = archById(game, arch), t = tierOf(tier), color = robotVar(game, arch), p = planOf(arch, tier), cones = conesOf(p), c = cycleCount(p), total = Math.round(p.total);
+  play(false); P = p; tr = tracks(game, lib, p); T = LEN; gridKey = ''; botHas = -1; geo = null;
+  $('#answer').innerHTML = `${/^[aeiou]/i.test(t.desc) ? 'An' : 'A'} ${esc(t.desc)} <b>${esc(A.name)}</b>${/bot|scorer/i.test(A.name) ? '' : ' robot'} makes ${s1(c.total, 'trip')}, scores ${s1(cones, 'cone')} and ends near <span class="ans">${total} points</span>.`;
+
+  const s = mc(arch, tier), src = pointSources(game, p), sh = shares(src, total), sec = shares(timeSplit(game, lib, p), LEN);
+  const tiers = [...game.tiers].map((x) => ({ t: x, p: planOf(arch, x.id) })), best = tiers[0], low = tiers.at(-1);
+  const six = game.archetypes.map((a) => ({ a, p: planOf(a.id, tier) })).sort((x, y) => y.p.total - x.p.total);
+  const fast = planMatch(game, lib, arch, tier, { speed: 0.8 }), up = Math.round(fast.total) - total;
+  const slow = [...p.steps].filter((x) => x.cones?.length && x.seq[0].startsWith('pickup')).sort((a, b) => b.dt - a.dt)[0], scores = game.actions.filter((a) => a.type === 'score' && A.can.includes(a.id)), full = scores.length && scores.every((a) => p.filled[a.node] >= (a.capacity ?? Infinity));
+  const soWhat = up > 0 ? `Do everything 20% faster and this plan goes from ${total} to ${total + up} points.${slow ? ` Start with the longest trip: ${Math.round(slow.dt)} seconds.` : ''}` : full ? 'Going faster adds nothing here: every spot this robot can reach is full. It needs more reach, not more speed.' : conesOf(fast) <= cones ? 'Going 20% faster is not enough for one more cone here. It takes a bigger jump.' : 'Going 20% faster adds less than a point here.';
+  const row = ({ on, name, sub, pic, p: pp, color: col, watch }) => { const inner = `<span class="cmp-n">${pic}<span>${esc(name)}<small>${esc(sub)}</small></span></span><span class="st">${strip(game, pp, { color: col })}</span><span class="cmp-v">${Math.round(pp.total)}<small> pts</small></span>`; return watch ? `<button type="button" class="cmp${on ? ' on' : ''}" data-watch="${watch}" aria-label="Watch ${esc(name)}: ${Math.round(pp.total)} points, ${s1(conesOf(pp), 'cone')}">${inner}</button>` : `<div class="cmp${on ? ' on' : ''}">${inner}</div>`; };
+  const axis = `<div class="cmp cmp-x"><span class="cmp-n"></span><span class="st">${axisRow(game)}</span><span class="cmp-v"></span></div>`;
+  const count = (pp) => s1(conesOf(pp), 'cone');
+  const hasBal = A.can.some((x) => x.startsWith('balance'));
+
+  $('#out').innerHTML = card('Watch the match', playerHtml(color), { say: 'This is a plan, not a recording. The computer picks the best next trip every time.', cls: 'try' }).replace('<section', '<section id="match"')
+    + fold(`This match as a spreadsheet: every trip, its seconds and its points`, `<div class="scroll"><table class="sheet" id="steps">${bare(timelineSheet(p, `${LEVEL[tier]}_${esc(A.name)}_Match`))}</table></div>
+      <p>Played at average pace: ${f1(p.total)} pts. ${cones} cones (${p.filled.high} high, ${p.filled.mid} mid, ${p.filled.low} hybrid), ${p.links} link${p.links === 1 ? '' : 's'}, ${p.mobility ? 'mobility, ' : ''}${esc((p.steps.at(-1)?.label ?? 'no endgame').toLowerCase())}.</p>`, { id: 'sheet' })
+    + `<div class="duo">${card(`Where the ${total} points come from`, `<div id="src">${stack({ unit: 'pts', fmt: (v) => Math.round(v), parts: [{ name: 'Cones', v: sh.cones, color: 'var(--cone)' }, { name: 'Links', v: sh.links, color: 'var(--accent)', tip: `Links, three cones side by side: ${sh.links} points` }, { name: 'Balancing', v: sh.balance, color: 'var(--copper-rule)' }, { name: hasBal ? 'Leaving in auto' : 'Leaving and parking', v: sh.other, color: 'var(--faint)' }] })}</div><h4 class="p-sub">And where the ${LEN} seconds go</h4>${stack({ unit: 's', fmt: (v) => Math.round(v), parts: [{ name: 'Driving', v: sec.drive, color: 'var(--accent)' }, { name: 'Grabbing', v: sec.pick, color: 'var(--cone)' }, { name: 'Placing', v: sec.place, color: 'var(--accent-ink)' }, { name: hasBal ? 'Balancing' : 'Parking', v: sec.charge, color: 'var(--copper-rule)' }, { name: 'Waiting or left over', v: sec.wait, color: 'var(--grey)' }] })}`, { say: hasBal ? `Balancing on the ${term('charge station')} earns ${sh.balance}. A ${term('link')} is a three-in-a-row bonus.` : `It never balances on the ${term('charge station')}. A ${term('link')} is a three-in-a-row bonus.` })}
+      ${card(`Play it ${MATCHES} times and the score bounces around`, '<div id="hist"></div>', { say: `8 out of 10 land between ${q(s, 0.1)} and ${q(s, 0.9)} points. The ${term('median', 'middle one')} scores ${q(s, 0.5)}.` })}</div>`
+    + card(conesOf(best.p) > conesOf(low.p) ? `Better teams fit in more cones: ${conesOf(best.p)} instead of ${conesOf(low.p)}` : 'The same robot at four team levels', `<div class="keyline"><span>${coneSvg(16)}a cone scores</span><span><i style="background:repeating-linear-gradient(-55deg,var(--copper-rule) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--copper-rule)"></i>balance or park</span></div>${tiers.map((x) => row({ on: x.t.id === tier, name: tierWord(x.t), sub: count(x.p), pic: `<i class="swatch" style="background:${tierVar(game, x.t.id)}"></i>`, p: x.p, color: tierVar(game, x.t.id) })).join('')}${axis}<div id="climb" style="margin-top:22px"></div>`, { say: `The same robot, ${esc(A.name)}. Better teams move faster and miss less.` })
+    + card('All six robots on one clock', `${six.map(({ a, p: pp }) => row({ on: a.id === arch, name: a.name, sub: count(pp), pic: robotPic(a, { size: 48, color: robotVar(game, a.id) }), p: pp, color: robotVar(game, a.id), watch: a.id })).join('')}${axis}`, { say: 'Best plan first. Tap a robot to watch its match.' })
+    + `<p class="so"><b>So what?</b>${soWhat}</p>`
+    + fold('Same robot at four paces: full spreadsheets', '<div id="compBox"></div>', { id: 'paces' }) + fold('All six robots: full spreadsheets', '<div id="sixBox"></div>', { id: 'sixfold' })
+    + fold('How the plan is made', `<ul><li>At every decision the planner runs the cycle with the most points per second that still has room to score.</li><li>It leaves for the charge station when the time left drops to what the endgame needs.</li><li>The robot on the field map moves between the plan's real stops at the plan's times. The curves between them are drawn, not recorded.</li><li>The plan is one match at average pace. It is usually higher than the median, because slow matches lose more than fast ones gain.</li><li>A cone counts for a little less than its full points, because some tries miss. That is why one can add 4 instead of 5.</li><li>Every node takes a cone: 9 high, 9 mid, 9 hybrid. Every 3 side by side in a row is a link.</li>${p.filled.high >= 9 && p.filled.mid >= 9 ? '<li>This plan fills every high and mid cone node. Past this speed, more cones only go to the hybrid row: the capacity wall.</li>' : ''}<li>${mcText(s)} pts.</li></ul>`);
+
+  mount('#pField', (w) => { geo = fieldGeo(game, w); botHas = -1; queueMicrotask(paint); return matchField(game, tr, { w, color }); });
+  mount('#hist', (w) => histo({ w, scores: s, color, marks: [{ x: p.total, label: `this plan: ${total}` }] }));
+  mount('#climb', (w) => lines({ w, h: Math.min(300, Math.max(230, w * .34)), x0: 0, x1: LEN, xTicks: [0, 15, 30, 60, 90, 120, 150].filter((x) => w > 520 || x !== 15), xLabel: 'seconds into the match', yLabel: 'points so far', marks: [{ x: AUTO, label: 'people start driving' }], label: 'Points building up over the match at four team levels',
+    series: tiers.map((x) => ({ name: tierWord(x.t), color: tierVar(game, x.t.id), bold: x.t.id === tier, pts: [{ x: 0, y: 0, tip: 'Start: 0 points' }, ...x.p.steps.map((st, i) => ({ x: st.t0 + st.dt, y: st.total, tip: `${tierWord(x.t)}, ${Math.round(st.t0 + st.dt)} s: ${Math.round(st.total)} points. ${stepName(x.p, i)}` }))] })) }));
+
+  // the long sheets are built when somebody opens them
+  const lazy = (id, fn) => { const d = $(id); d.addEventListener('toggle', () => { if (d.open && !d.dataset.done) { d.dataset.done = '1'; fn(); } }); };
+  lazy('#paces', () => { // same robot, slower drivers: every time in the plan multiplied
+    const bestC = listCycles(game, lib, tier, arch).filter((x) => x.kind === 'cycle').sort((x, y) => y.pps - x.pps)[0];
+    $('#compBox').innerHTML = `<p>${esc(A.name)} with ${tier} timings scaled. The only thing that changes is how fast every action happens.</p><div class="sheets">` + [0.8, 1, 1.5, 2].map((m, i) => { const pp = planMatch(game, lib, arch, tier, { speed: m }); return `<div>${timelineSheet(pp, `Competency ${String.fromCharCode(65 + i)} <span class="sub">· ${m}× time${bestC ? ` · ≈${Math.round(bestC.time * m)} sec/cycle` : ''} · ${cycleText(pp)} · ${+pp.total.toFixed(1)} pts</span>`)}</div>`; }).join('') + '</div>';
+  });
+  lazy('#sixfold', () => { $('#sixBox').innerHTML = `<p>${LEVEL[tier]} (${tier}) timings for every robot, best first. Peach rows are autonomous.</p><div class="sheets">` + six.map(({ a, p: pp }, i) => `<div>${timelineSheet(pp, `${String.fromCharCode(65 + i)}) ${esc(a.name)} <span class="sub">· ${a.dof} DOF · ${cycleText(pp)} · ${+pp.total.toFixed(1)} pts</span>`, mcText(mc(a.id, tier)))}</div>`).join('') + '</div>'; });
+}
 render();
 </script>
 </body>

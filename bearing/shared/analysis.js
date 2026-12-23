@@ -351,7 +351,7 @@ export { quantile };
 
 // ---------- plain SVG strings (no DOM, so node can build them too) ----------
 // Archetype colors follow the archetype (game order), never its rank.
-export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#8f5bd6', '#5f6670'];
+export const SERIES = ['var(--robot-0)', 'var(--robot-1)', 'var(--robot-2)', 'var(--robot-3)', 'var(--robot-4)', 'var(--robot-5)', '#8f5bd6', '#5f6670']; // light and dark steps live in lib/style.css
 export const archColor = (game, id) => SERIES[Math.max(0, game.archetypes.findIndex((a) => a.id === id)) % SERIES.length] || SERIES.at(-1);
 // tiers are ordinal: one cerulean ramp, strongest = best tier. CSS vars so dark mode can flip it.
 const TIER_RAMP = ['var(--tier-0)', 'var(--tier-1)', 'var(--tier-2)', 'var(--tier-3)'];

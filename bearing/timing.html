@@ -3,97 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Timing · BEARing</title>
+<title>Where the numbers come from · BEARing</title>
 <link rel="stylesheet" href="lib/style.css">
+<style>
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; margin: 14px 0 18px; } .flow > div { position: relative; border: 1.5px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; background: var(--surface); } .flow > div + div::before { content: "→"; position: absolute; left: -29px; top: 50%; transform: translateY(-50%); font-size: 23px; color: var(--accent); }
+  .flow b { display: block; font: 650 27px/1.1 var(--sans); letter-spacing: -.02em; } .flow span { font-size: 14px; color: var(--muted); line-height: 1.3; display: block; } .flow > div:last-child { background: var(--hl); border-color: var(--hl-rule); } .flow > div:last-child :is(b, span) { color: var(--hl-ink); }
+  .rr { border-top: 1px solid var(--line-strong); } .rr > button, .rh { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 200px 1fr 62px 172px 74px; gap: 16px; align-items: center; padding: 9px 6px; cursor: pointer; border-radius: 8px; } .rr > button:hover { background: var(--surface); } .rr > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .rh { cursor: default; font-size: 13px; color: var(--muted); padding: 4px 6px; } .rn { font-size: 15px; font-weight: 600; line-height: 1.25; } .rn::after { content: " ▾"; color: var(--accent); } [aria-expanded=true] .rn::after { content: " ▴"; } .rv { font-size: 16px; font-weight: 650; text-align: right; white-space: nowrap; } .rs { font-size: 13.5px; white-space: nowrap; } .rs b { font-size: 16px; }
+  .rt { position: relative; display: block; height: 26px; } .rt::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; height: 1px; background: var(--line-strong); } .rt s { position: absolute; top: 8px; height: 11px; border-radius: 6px; opacity: .38; } .rt i { position: absolute; top: 13px; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--bg); } ul.key .rt i { border-radius: 50%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; } .rt i.rough { background: linear-gradient(90deg, var(--c) 50%, var(--bg) 50%); border: 2.5px solid var(--c); } .rt i.guess { background: var(--bg); border: 2.5px dashed var(--c); }
+  .rx { position: relative; display: block; height: 16px; } .rx em { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 12.5px; } .op { padding: 2px 6px 16px; } .op .duo { gap: 10px 30px; } #field { max-width: 860px; margin: 0 auto; } .op h4 { font-size: 15px; margin: 8px 0 0; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; text-align: center; border: 2.5px dashed var(--accent); border-radius: 14px; padding: 24px 16px; background: var(--bg); } .drop.over { background: var(--accent-soft); } .drop b { font-size: 18px; } .drop input[type=file] { max-width: 100%; min-height: 46px; } #reset { min-height: 44px; border-radius: 10px; font-weight: 650; margin-top: 12px; } #importmsg { color: var(--bad); font-weight: 650; } pre.sheet { overflow-x: auto; font: 12.5px/1.5 var(--mono); background: var(--surface); padding: 12px; border-radius: 8px; } h4.t { font-size: 16px; margin: 20px 0 4px; }
+  @media (max-width: 720px) { .flow { grid-template-columns: 1fr; gap: 26px; } .flow > div { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; padding: 9px 14px; } .flow > div + div::before { content: "↓"; left: 24px; top: -14px; } .rh { display: none; } .rr > button { grid-template-columns: 1fr auto; gap: 2px 10px; } .rr .rt { grid-column: 1 / -1; grid-row: 2; } .rr .rs { justify-self: start; } }
+</style>
 </head>
 <body>
 <main>
-<h2>Timing library</h2>
-<p>How long each action takes and how often it works, built from every logged action. Each row is one attempt with three timestamps: travel is arrive − start, align + execute is end − arrive. Practice runs are left out and jams are held for review.</p>
-<div class="story" id="story"></div>
-
-<h3>Align + execute, by time class</h3>
-<p class="hint">Median seconds per attempt, with the 10th–90th percentile range, success rate and attempt count. Click a row for each archetype's own numbers.</p>
-<div class="scroll"><table class="t" id="align"></table></div>
-
-<h3>Travel between zones</h3>
-<p class="hint">Median driving seconds, undefended. Pairs nobody drove are estimated from each tier's fitted speed.</p>
-<div class="scroll"><table class="t" id="travel"></table></div>
-
-<h3>Data checks</h3>
-<div id="checks"></div>
-
-<h3 id="import">Load your own runs</h3>
-<p>Drop in a <code>runs.jsonl</code> from the sim's logger (or a converted tagging sheet). It stays in this browser only.</p>
-<p><input type="file" id="file" accept=".jsonl,.json,.txt"> <button id="reset">Back to the fake data</button> <span class="hint" id="importmsg"></span></p>
+<h2 class="ask">Where do these numbers come from?</h2>
+<p class="lead">Time one action over and over. Take the middle. That is our number.</p>
+<div class="answer" id="answer"></div>
+<div id="top"></div>
+<div id="pick"></div>
+<div id="how" class="duo"></div>
+<section class="card" id="times"><h3 id="ttl"></h3><div id="keys"></div><div id="rows"></div></section>
+<div id="more"></div>
+<section class="card try" id="import"><h3>Use your own runs</h3><p class="say">The planning pages switch to your numbers. The file stays in this browser.</p>
+  <div class="drop" id="drop"><b>Drop a runs.jsonl file here</b><input type="file" id="file" accept=".jsonl,.json,.txt" aria-label="Choose a runs file"><span class="hint" id="importmsg" role="status"></span></div><button type="button" id="reset"></button></section>
+<div id="folds"></div>
 </main>
 <script type="module">
-import { masthead, footer, loadAll, $, esc, f2, pct, badgeHtml, RUNS_KEY } from './lib/ui.js';
-import { parseRuns, travelFor } from './shared/stats.js';
+import { OPEN, masthead, footer, loadAll, $, esc, f2, pct, badgeHtml, param, setParams, RUNS_KEY } from './lib/ui.js';
+import { tierChips, tierWord, tierVar, robotVar, robotPic, onPick, card, fold, tiles, stack, tenths, hbars, ladder, fieldMap, mount } from './lib/viz.js';
+import { parseRuns, travelFor, badge, ARCH_MIN } from './shared/stats.js';
+import { plain, SURE, sortTries, exampleTry, stamps, pile, span, ticks, onField } from './lib/page-data.js';
 masthead('timing.html'); footer();
-const { game, data, lib } = await loadAll();
-const tiers = game.tiers.map((t) => t.id);
+const { game, data, lib, own } = await loadAll();
+const tiers = game.tiers.map((t) => t.id), word = (id) => tierWord(game.tiers.find((t) => t.id === id)), classes = Object.keys(game.timeClasses).filter((tc) => tc !== 'drive'), A = (tc, t, a) => lib.align[[tc, t, a].filter(Boolean).join('|')], big = (n) => n.toLocaleString('en-US'), r1 = (x) => +x.toFixed(1), fake = !!data.meta?.fake;
+const most = own ? tiers.map((t) => [t, classes.reduce((n, tc) => n + (A(tc, t)?.n ?? 0), 0)]).sort((a, b) => b[1] - a[1])[0][0] : OPEN.tier; // your own file: open on the level it has most tries for
+let tier = param('tier', most), open = null; if (!tiers.includes(tier)) tier = most;
+const c = lib.checks, cells = classes.flatMap((tc) => tiers.map((t) => A(tc, t))).filter((s) => s?.n), solid = cells.filter((s) => badge(s.attempts) === 'solid').length, N = sortTries(data, lib);
 
-// ----- align table
-const cell = (s) => s ? `${f2(s.median)} s <span class="sub">${f2(s.p10)}–${f2(s.p90)}</span><br>${pct(s.success)} ok ${badgeHtml(s.attempts)}` : '<span class="sub">no runs</span>';
-let html = `<tr><th>Time class</th>${tiers.map((t) => `<th><span class="tierlbl">${t}</span> <span class="sub">${game.tiers.find((x) => x.id === t).desc}</span></th>`).join('')}</tr>`;
-for (const [tc, info] of Object.entries(game.timeClasses)) {
-  if (tc === 'drive') continue;
-  html += `<tr class="click" data-tc="${tc}"><td>${esc(info.label)}</td>${tiers.map((t) => `<td>${cell(lib.align[`${tc}|${t}`])}</td>`).join('')}</tr>`;
+// ----- the way from a run to an answer
+$('#answer').innerHTML = `${own ? 'Your file has' : 'Our plans start with'} <span class="ans">${big(data.actions.length)} timed ${data.actions.length === 1 ? 'try' : 'tries'}</span>${own ? ' in it.' : '.'} ${fake ? 'They are made up for now, to match how much real 2023 robots scored.' : ''}`;
+const src = Object.entries(c.bySource).map(([k, v]) => `${big(v)} ${k === 'sim3d' ? '3D sim' : k}`).join(', ');
+$('#top').innerHTML = card('From a run to an answer', `<div class="flow"><div><b>${big(data.runs.size)}</b><span>runs: ${esc(src)}</span></div><div><b>${big(data.actions.length)}</b><span>tries, each one timed</span></div><div><b>${cells.length}</b><span>middle times, one per action and level</span></div><div><b>Answers</b><span>on the planning pages</span></div></div>${stack({ unit: 'tries', fmt: big, label: 'What happened to every try', parts: [{ name: 'Used for times', v: N.used, color: 'var(--accent)' }, { name: 'Second tries, for success only', v: N.extra, color: 'var(--tier-3)' }, { name: 'Practice, left out', v: N.practice, color: 'var(--line-strong)' }, { name: 'Video, to double-check', v: N.video, color: 'var(--robot-3)' }, { name: 'Jams, set aside', v: N.held, color: 'var(--bad)' }] })}`);
+$('#how').innerHTML = `${card('One try gets three stamps', '<div id="stamps"></div>', { say: 'The clock splits driving from doing.' })}${card('Many tries make one time', '<div id="pile"></div><ul class="key"><li><i style="background:var(--accent)"></i>8 of 10 tries</li><li><i style="background:var(--tier-3)"></i>the quickest and slowest</li></ul>', { say: '<span id="pilesay"></span>' })}`;
+const one = exampleTry(data); if (one) mount('#stamps', (w) => stamps(one, game, w));
+
+// ----- every action at one level
+$('#pick').innerHTML = tierChips(game, tier);
+const sureMark = (s) => { const b = badge(s.attempts); return `<span class="badge ${b}" title="${s.attempts} tries: ${SURE[b][1]}">${SURE[b][0]} ${b}</span>`; };
+function draw() {
+  const list = classes.map((tc) => ({ tc, s: A(tc, tier) })).filter((x) => x.s?.n).sort((a, b) => a.s.median - b.s.median), max = Math.max(1, ...list.map((x) => x.s.p90)) * 1.04, col = 'var(--accent)', here = new Set(list.map((x) => badge(x.s.attempts)));
+  const top = list.at(-1), hard = [...list].filter((x) => x.s.success != null).sort((a, b) => a.s.success - b.s.success)[0];
+  $('#ttl').textContent = list.length ? `${word(tier)}: ${plain(game, top.tc).toLowerCase()} is slowest` + (hard === top ? ', and fails most' : `, ${plain(game, hard.tc).toLowerCase()} fails most`) : `No runs at the ${word(tier)} level yet`;
+  $('#keys').innerHTML = list.length ? `<ul class="key"><li>${span({ p10: 15, median: 50, p90: 85 }, 100, col, 'solid').replace('class="rt"', 'class="rt" style="width:56px"')}dot = middle, band = 8 of 10 tries</li>${Object.entries(SURE).filter(([k]) => here.has(k)).map(([k, [m, t]]) => `<li><span class="badge ${k}">${m} ${k}</span>${t}</li>`).join('')}</ul>` : '';
+  $('#rows').innerHTML = !list.length ? '<p class="say">Pick another level, or load a file with runs at this one.</p>' : `<div class="rh"><span></span><span class="rx">${ticks(max).map((x) => `<em style="left:${x / max * 100}%">${x} s</em>`).join('')}</span><span></span><span>How often it works</span><span>How sure</span></div>` + list.map(({ tc, s }) => `<div class="rr"><button type="button" data-tc="${tc}" aria-expanded="${open === tc}"><span class="rn">${esc(plain(game, tc))}</span>${span(s, max, col, badge(s.attempts))}<span class="rv">${r1(s.median)} s</span><span class="rs">${s.success == null ? '–' : tenths(s.success).replace(' tabindex="0"', '')}</span>${sureMark(s)}</button>${open === tc ? `<div class="op"><p class="say">${big(s.attempts)} tries at ${word(tier)} level. ${s.success == null ? '' : `It works ${pct(s.success)} of the time.`} 8 of 10 take ${r1(s.p10)} to ${r1(s.p90)} s.</p><h4>Each robot's own middle time</h4>${robots(tc)}</div>` : ''}</div>`).join('');
+  const ph = A('place_high', tier)?.n ? 'place_high' : list[0]?.tc, s = ph && A(ph, tier);
+  if (s) { $('#pilesay').innerHTML = `${big(s.n)} tries at "${esc(plain(game, ph).toLowerCase())}", ${word(tier)} level. `; mount('#pile', (w) => pile({ w, s })); } else { $('#pilesay').textContent = 'No tries at this level yet.'; $('#pile').innerHTML = ''; }
+  drawField();
 }
-$('#align').innerHTML = html;
-$('#align').addEventListener('click', (e) => {
-  const tr = e.target.closest('tr.click'); if (!tr) return;
-  const next = tr.nextElementSibling;
-  if (next?.classList.contains('detail')) { next.remove(); tr.classList.remove('open'); return; }
-  tr.classList.add('open');
-  const tc = tr.dataset.tc;
-  const rows = game.archetypes.map((a) => `<tr><td>${esc(a.name)}</td>${tiers.map((t) => { const s = lib.align[`${tc}|${t}|${a.id}`]; return `<td>${s ? `${f2(s.median)} s · ${pct(s.success)} · n ${s.attempts}` : '<span class="sub">–</span>'}</td>`; }).join('')}</tr>`).join('');
-  tr.insertAdjacentHTML('afterend', `<tr class="detail"><td colspan="${tiers.length + 1}"><table class="t"><tr><th>Archetype</th>${tiers.map((t) => `<th><span class="tierlbl">${t}</span></th>`).join('')}</tr>${rows}</table><span class="hint">An archetype uses its own row once it has 15 attempts; otherwise the whole tier's.</span></td></tr>`);
-});
+const robots = (tc) => { const list = game.archetypes.map((a) => ({ a, s: A(tc, tier, a.id) })).filter((x) => x.s?.n); return hbars({ unit: 's', rows: list.map(({ a, s }) => ({ name: a.name, v: s.median, color: robotVar(game, a.id), pic: robotPic(a, { size: 40, color: robotVar(game, a.id) }), note: `${big(s.attempts)} tries`, muted: s.attempts < ARCH_MIN, tip: `${a.name}: ${r1(s.median)} s, works ${pct(s.success)} of ${s.attempts} tries` })) }) + (list.some((x) => x.s.attempts < ARCH_MIN) ? `<p class="hint">Faded: fewer than ${ARCH_MIN} tries, so we use everyone's time instead.</p>` : ''); };
 
-// ----- travel table
-const zones = Object.keys(game.zones);
-const pairs = [];
-for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++) pairs.push([zones[i], zones[j]]);
-const used = pairs.filter(([a, b]) => tiers.some((t) => travelFor(lib, a, b, t).scope === 'runs'));
-$('#travel').innerHTML = `<tr><th>From</th><th>To</th>${tiers.map((t) => `<th class="n"><span class="tierlbl">${t}</span></th>`).join('')}</tr>` + used.map(([a, b]) => `<tr><td>${esc(game.zones[a].label)}</td><td>${esc(game.zones[b].label)}</td>${tiers.map((t) => { const s = travelFor(lib, a, b, t); return `<td class="n">${f2(s.median)} s <span class="sub">${s.scope === 'runs' ? 'n ' + s.n : 'est.'}</span></td>`; }).join('')}</tr>`).join('') + `<tr><td colspan="2"><i>Fitted speed (straight-line ft ÷ s)</i></td>${tiers.map((t) => `<td class="n">${lib.speed[t].toFixed(1)} ft/s</td>`).join('')}</tr>`;
+// ----- driving, and whether to trust it
+$('#more').innerHTML = card('How long is the drive?', '<div id="field"></div>', { say: '<span id="fsay"></span>' }) + card('Can we trust it?', '<div id="trust"></div>');
+function drawField() {
+  const T = [['dbl_sub', 24, .66], ['sgl_sub', -24, .62], ['staged', 60, .72], ['charge', 0, .55]].filter(([z]) => game.zones[z] && game.zones.grid).map(([to, bow, at]) => ({ from: 'grid', to, bow, at, m: travelFor(lib, 'grid', to, tier) })), far = T[0];
+  $('#fsay').textContent = far ? `${word(tier)} teams need ${r1(far.m.median)} s from the shelf to our grid, one way, no defense.` : '';
+  mount('#field', (w) => { const trips = T.map((t) => ({ ...t, time: `${r1(t.m.median)} s`, label: `${game.zones[t.to].label} to our grid: ${t.m.median.toFixed(1)} s, ${t.m.scope === 'runs' ? `${big(t.m.n)} drives` : 'estimated from speed'}` })); return fieldMap(game, { w, trips, labels: w < 520 ? ['grid', 'dbl_sub', 'sgl_sub'] : ['grid', 'charge', 'staged', 'dbl_sub', 'sgl_sub'], extra: onField(game, w, trips) }); });
+  const vids = Object.entries(lib.video).filter(([k, v]) => k.split('|').length === 2 && !k.startsWith('drive|') && lib.align[k] && v.attempts >= 5).length, off = c.mismatches.length, d = c.defensePenalty[tier];
+  $('#trust').innerHTML = tiles([{ k: 'Solid times', v: solid, unit: `of ${cells.length}`, note: '30 tries or more', tone: solid >= cells.length / 2 ? 'good' : 'warn' }, ...(vids ? [{ k: 'Video disagrees', v: off, unit: `of ${vids}`, note: fake ? 'video checks, made up too for now' : 'checks against match video', tone: off ? 'warn' : 'good' }] : []), { k: 'Broken lines', v: data.errors.length, note: 'in the file', tone: data.errors.length ? 'bad' : 'good' }, ...(Number.isFinite(d) ? [{ k: 'Defense adds', v: r1(d), unit: 's', note: `to a ${word(tier)} drive` }] : [])])
+    + `<p class="say" style="margin:0"><b>So what?</b> Compare ideas with these numbers. ${fake ? 'Time your own robot before you promise a score.' : solid < cells.length / 2 ? 'Keep logging: most of these times need more tries.' : off ? 'Re-time the actions where video disagrees.' : ''}</p>`;
+}
 
-// ----- checks
-const c = lib.checks;
-const mm = c.mismatches.map((m) => { const [tc, t] = m.key.split('|'); return `<tr><td>${esc(game.timeClasses[tc].label)}</td><td>${t}</td><td class="n">${f2(m.sim.median)} s · ${pct(m.sim.success)}</td><td class="n">${f2(m.video.median)} s · ${pct(m.video.success)}</td><td class="flag">${Math.abs(m.dt) > 0.25 ? `time ${m.dt > 0 ? '+' : ''}${Math.round(m.dt * 100)}%` : ''} ${Math.abs(m.ds) > 0.05 ? `success ${m.ds > 0 ? '+' : ''}${Math.round(m.ds * 100)} pts` : ''}</td></tr>`; }).join('');
-const out = c.outliers.slice().sort((a, b) => b.time / b.median - a.time / a.median).slice(0, 8).map((o) => { const [tc, t] = o.key.split('|'); return `<tr><td>${esc(o.row.run_id)}</td><td>${esc(game.timeClasses[tc].label)}</td><td>${t}</td><td class="n">${f2(o.time)} s</td><td class="n">${(o.time / o.median).toFixed(1)}× median</td></tr>`; }).join('');
-$('#checks').innerHTML = `
-<table class="t">
-<tr><td>Runs by source</td><td>${Object.entries(c.bySource).map(([k, v]) => `${v} ${k === 'sim3d' ? '3D sim' : k}`).join(', ')}</td></tr>
-<tr><td>Practice runs left out</td><td>${c.practiceRuns} runs (${c.practiceRows} rows): flagged practice in the run log (about 1 in 5 runs in this fake data)</td></tr>
-<tr><td>Held for review</td><td>${c.outliers.length} attempts over 3× their median (jams)</td></tr>
-<tr><td>Defense penalty</td><td>${tiers.map((t) => `${t}: +${f2(c.defensePenalty[t])} s`).join(' · ')} per defended trip</td></tr>
-<tr><td>Parse problems</td><td>${data.errors.length ? data.errors.slice(0, 5).map(esc).join('<br>') : 'none'}</td></tr>
-</table>
-<p><b>Sim vs video spot checks</b> <span class="hint">flagged when time differs by more than 25% or success by more than 5 points</span></p>
-${mm ? `<table class="t"><tr><th>Time class</th><th>Tier</th><th class="n">Sim</th><th class="n">Video</th><th>Flag</th></tr>${mm}</table>` : '<p class="hint">No mismatches.</p>'}
-<p><b>Worst held attempts</b></p>
-<table class="t"><tr><th>Run</th><th>Time class</th><th>Tier</th><th class="n">Time</th><th class="n"></th></tr>${out}</table>`;
-
-const hi = lib.align['place_high|+2σ'], hi702 = lib.align['place_high|mean'], v = lib.video['place_high|+2σ'];
-$('#story').innerHTML = `<ul>
-<li>A high cone takes <span class="ans">${f2(hi.median)} s</span> to line up and place at +2σ and ${f2(hi702.median)} s at the mean, and works ${pct(hi.success)} vs ${pct(hi702.success)} of the time.</li>
-${v ? `<li>Video spot checks${data.meta?.fake ? ' (also made up for now)' : ''} say elite high cones work ${pct(v.success)} of the time, against ${pct(hi.success)} in the sim: a sim robot never jams.</li>` : ''}
+// ----- the full tables
+const cell = (s) => (s ? `${f2(s.median)} s <span class="sub">${f2(s.p10)}–${f2(s.p90)}</span><br>${pct(s.success)} ok ${badgeHtml(s.attempts)}` : '<span class="sub">no runs</span>'), head = (n = '') => tiers.map((t) => `<th${n}>${word(t)} <span class="sub">${esc(game.tiers.find((x) => x.id === t).label)}</span></th>`).join('');
+const zones = Object.keys(game.zones), pairs = zones.flatMap((a, i) => zones.slice(i + 1).map((b) => [a, b])).filter(([a, b]) => tiers.some((t) => travelFor(lib, a, b, t).scope === 'runs')), both = (t) => `${word(t)} <span class="sub">${esc(game.tiers.find((x) => x.id === t)?.label ?? t)}</span>`, box = (h) => `<div class="scroll"><table class="t">${h}</table></div>`, name = (tc) => esc(game.timeClasses[tc]?.label ?? tc);
+const mm = c.mismatches.map((m) => { const [tc, t] = m.key.split('|'); return `<tr><td>${name(tc)}</td><td>${both(t)}</td><td class="n">${f2(m.sim.median)} s · ${pct(m.sim.success)}</td><td class="n">${f2(m.video.median)} s · ${pct(m.video.success)}</td><td class="flag">${Math.abs(m.dt) > 0.25 ? `time ${m.dt > 0 ? '+' : ''}${Math.round(m.dt * 100)}%` : ''} ${Math.abs(m.ds) > 0.05 ? `success ${m.ds > 0 ? '+' : ''}${Math.round(m.ds * 100)} pts` : ''}</td></tr>`; }).join('');
+const out = c.outliers.slice().sort((a, b) => b.time / b.median - a.time / a.median).slice(0, 8).map((o) => { const [tc, t] = o.key.split('|'); return `<tr><td>${esc(o.row.run_id)}</td><td>${name(tc)}</td><td>${both(t)}</td><td class="n">${f2(o.time)} s</td><td class="n">${(o.time / o.median).toFixed(1)}× the middle</td></tr>`; }).join('');
+const hi = A('place_high', '+2σ'), av = A('place_high', 'mean'), v = lib.video['place_high|+2σ'];
+$('#folds').innerHTML = fold('Every action at every level', `<p class="hint">Middle (median) seconds per try, with the 10th–90th percentile range, success rate and number of tries. Click a row for each robot's own numbers.</p><div class="scroll"><table class="t" id="align"><tr><th>Action</th>${head()}</tr>${classes.map((tc) => `<tr class="click" data-tc="${tc}" tabindex="0" role="button" aria-expanded="false"><td>${name(tc)}</td>${tiers.map((t) => `<td>${cell(A(tc, t))}</td>`).join('')}</tr>`).join('')}</table></div>`, { id: 'alltimes' })
+  + fold('Every drive between two spots', `<p class="hint">Middle driving seconds, undefended. Pairs nobody drove are estimated from each level's fitted speed.</p>${box(`<tr><th>From</th><th>To</th>${head(' class="n"')}</tr>${pairs.map(([a, b]) => `<tr><td>${esc(game.zones[a].label)}</td><td>${esc(game.zones[b].label)}</td>${tiers.map((t) => { const s = travelFor(lib, a, b, t); return `<td class="n">${f2(s.median)} s <span class="sub">${s.scope === 'runs' ? 'n ' + s.n : 'est.'}</span></td>`; }).join('')}</tr>`).join('')}<tr><td colspan="2"><i>Fitted speed (straight-line ft ÷ s)</i></td>${tiers.map((t) => `<td class="n">${lib.speed[t].toFixed(1)} ft/s</td>`).join('')}</tr>`)}`, { id: 'travel' })
+  + fold('Data checks, video checks and the worst jams', `${box(`<tr><td>Runs by source</td><td>${esc(src)}</td></tr><tr><td>Practice runs left out</td><td>${c.practiceRuns} runs (${c.practiceRows} rows): flagged practice in the run log${fake ? ' (about 1 in 5 runs in this fake data)' : ''}</td></tr><tr><td>Held for review</td><td>${c.outliers.length} attempts over 3× their median (jams)</td></tr><tr><td>Defense penalty</td><td>${tiers.map((t) => `${both(t)}: +${f2(c.defensePenalty[t])} s`).join(' · ')} per defended trip</td></tr><tr><td>Parse problems</td><td>${data.errors.length ? data.errors.slice(0, 5).map(esc).join('<br>') : 'none'}</td></tr>`)}
+<h4 class="t">Sim vs video spot checks</h4><p class="hint">Flagged when time differs by more than 25% or success by more than 5 points.</p>${mm ? ladder({ unit: 'out of 100 tries work', better: 'high', x0: 0, x1: 104, fmt: (x) => Math.round(x), key: [{ name: '3D sim', color: 'var(--accent)' }, { name: 'Match video', color: 'var(--robot-3)' }], rows: c.mismatches.map((m) => { const [tc, t] = m.key.split('|'); return { name: plain(game, tc), note: word(t), dots: [{ v: (m.sim.success ?? 1) * 100, name: '3D sim', color: 'var(--accent)' }, { v: (m.video.success ?? 1) * 100, name: 'Match video', color: 'var(--robot-3)' }] }; }) }) + box(`<tr><th>Action</th><th>Level</th><th class="n">Sim</th><th class="n">Video</th><th>Flag</th></tr>${mm}`) : '<p class="hint">No mismatches.</p>'}
+<h4 class="t">Worst held attempts</h4>${out ? box(`<tr><th>Run</th><th>Action</th><th>Level</th><th class="n">Time</th><th class="n"></th></tr>${out}`) : '<p class="hint">None.</p>'}`, { id: 'checks' })
+  + fold('How a try becomes a number', `<ul>
+<li>Each row is one attempt with three timestamps: travel is arrive − start, align + execute is end − arrive. Practice runs are left out and jams are held for review.</li>
+${hi && av ? `<li>A high cone takes <span class="ans">${f2(hi.median)} s</span> to line up and place at +2σ and ${f2(av.median)} s at the mean, and works ${pct(hi.success)} vs ${pct(av.success)} of the time.</li>` : ''}
+${v && hi ? `<li>Video spot checks${fake ? ' (also made up for now)' : ''} say elite high cones work ${pct(v.success)} of the time, against ${pct(hi.success)} in the sim: a sim robot never jams.</li>` : ''}
 <li>${c.outliers.length} jammed attempts are held back so they don't skew the medians; the sampled matches still use the full spread.</li>
-${data.meta?.fake ? "<li>These runs are fake: action times are estimates set so robots score about as many pieces a match as real 2023 robots did, until the team's 3D sim logs real ones.</li>" : ''}
-</ul>`;
+<li>Second tries count for success, but not for time: a robot that is already lined up is quicker.</li>
+<li>A robot type uses its own row once it has ${ARCH_MIN} attempts; otherwise the whole level's.</li>
+${fake ? "<li>These runs are fake: action times are estimates set so robots score about as many pieces a match as real 2023 robots did, until the team's 3D sim logs real ones. <a href=\"history.html\">See how fast real teams are</a>.</li>" : ''}</ul>`, { id: 'method' })
+  + fold('What a runs file looks like', `<p class="hint">One line per run and one per try, from the sim's logger or a converted tagging sheet. Times are seconds into the match.</p><pre class="sheet">${[data.meta, [...data.runs.values()][0], ...data.actions.slice(0, 3)].filter(Boolean).map((o) => { const { student, ...rest } = o; return esc(JSON.stringify(rest)); }).join('\n')}</pre>`);
+const toggle = (tr) => {
+  const next = tr.nextElementSibling; if (next?.classList.contains('detail')) { next.remove(); tr.classList.remove('open'); tr.setAttribute('aria-expanded', 'false'); return; }
+  tr.classList.add('open'); tr.setAttribute('aria-expanded', 'true');
+  tr.insertAdjacentHTML('afterend', `<tr class="detail"><td colspan="${tiers.length + 1}"><table class="t"><tr><th>Robot</th>${tiers.map((t) => `<th>${word(t)}</th>`).join('')}</tr>${game.archetypes.map((a) => `<tr><td>${esc(a.name)}</td>${tiers.map((t) => { const s = A(tr.dataset.tc, t, a.id); return `<td>${s ? `${f2(s.median)} s · ${pct(s.success)} · n ${s.attempts}` : '<span class="sub">–</span>'}</td>`; }).join('')}</tr>`).join('')}</table><span class="hint">A robot uses its own row once it has ${ARCH_MIN} attempts; otherwise the whole level's.</span></td></tr>`);
+};
+$('#align').addEventListener('click', (e) => { const tr = e.target.closest('tr.click'); if (tr) toggle(tr); });
+$('#align').addEventListener('keydown', (e) => { const tr = e.target.closest('tr.click'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
+$('#rows').addEventListener('click', (e) => { const b = e.target.closest('[data-tc]'); if (!b) return; open = open === b.dataset.tc ? null : b.dataset.tc; draw(); document.querySelector(`#rows [data-tc="${b.dataset.tc}"]`)?.focus({ preventScroll: true }); });
+onPick('tier', (t) => { tier = t; setParams({ tier }); draw(); });
+draw();
 
-// ----- import
-$('#file').addEventListener('change', async (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  const text = await f.text();
-  const d = parseRuns(text);
+// ----- load your own runs: same key and format as always
+$('#reset').textContent = own ? 'Go back to the practice data' : 'Back to the practice data';
+async function load(f) {
+  if (!f) return;
+  const text = await f.text(), d = parseRuns(text);
   if (!d.actions.length) { $('#importmsg').textContent = `No action rows found. ${d.errors.slice(0, 3).join('; ')}`; return; }
   try { localStorage.setItem(RUNS_KEY, text); } catch { $('#importmsg').textContent = 'Too big to keep in this browser.'; return; }
   location.reload();
-});
+}
+$('#file').addEventListener('change', (e) => load(e.target.files[0]));
+const drop = $('#drop'); for (const n of ['dragenter', 'dragover']) drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }); for (const n of ['dragleave', 'drop']) drop.addEventListener(n, () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => { e.preventDefault(); load(e.dataTransfer.files[0]); });
 $('#reset').addEventListener('click', () => { localStorage.removeItem(RUNS_KEY); location.reload(); });
+if (location.hash) { const d = document.getElementById(decodeURIComponent(location.hash.slice(1))), f = d?.closest('details'); if (f) f.open = true; d?.scrollIntoView(); }
 </script>
 </body>
 </html>

@@ -153,7 +153,7 @@ export function planMatch(game, lib, archId, tier, opts = {}) {
     const optional = ['score_mid', 'score_low', 'balance_auto'].filter((x) => can.has(x) && !(x === 'balance_auto' && opts.forceAutoBalance));
     if (optional.length) {
       // one strategy per robot + tier (+ overall pace): small mechanism tweaks don't re-pick it, so their gains aren't strategy noise
-      const key = JSON.stringify([archId, [...can].sort().join(','), tier, Math.round((opts.speed ?? 1) * 10) / 10, opts.scale?.drive ? Math.round(opts.scale.drive * 10) / 10 : 1, opts.without || [], opts.capacity || {}, opts.forceAutoBalance || false, opts.hold || 0]);
+      const key = JSON.stringify([archId, holdOf(arch, game), [...can].sort().join(','), tier, Math.round((opts.speed ?? 1) * 10) / 10, opts.scale?.drive ? Math.round(opts.scale.drive * 10) / 10 : 1, opts.without || [], opts.capacity || {}, opts.forceAutoBalance || false, opts.hold || 0]);
       let cache = AUTO_CHOICE.get(lib); if (!cache) AUTO_CHOICE.set(lib, (cache = new Map()));
       if (!cache.has(key)) {
         const subsets = [[]];

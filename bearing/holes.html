@@ -3,101 +3,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game Holes · BEARing</title>
+<title>Alliances · BEARing</title>
 <link rel="stylesheet" href="lib/style.css">
+<style>
+  .picks { display: flex; flex-wrap: wrap; gap: 0 34px; } .picks .chips { margin: 8px 0; }
+  .so { background: var(--tint); border-radius: 10px; padding: 11px 15px; margin: 16px 0 0; font-size: 16px; line-height: 1.45; } .so b { margin-right: 3px; }
+  .card .say { max-width: none; } .card { scroll-margin-top: 80px; } .honest { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+  .wait { padding: 70px 0; text-align: center; }
+  /* wins out of 100, around the middle line */
+  .vs { margin: 10px 0 4px; } .halves .vs-r { grid-template-columns: minmax(150px, 44%) 1fr 48px; } .vs.pics .vs-r:not(.vs-h) { min-height: 48px; } .vs-r { display: grid; grid-template-columns: minmax(150px, 34%) 1fr 48px; gap: 12px; align-items: center; min-height: 38px; border-radius: 6px; }
+  .vs-n { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.25; } .vs-n small { display: block; font-size: 12.5px; } .vs-n .robot { flex: none; }
+  .vs-t { position: relative; height: 24px; background: var(--surface); border-radius: 5px; } .vs-t i { position: absolute; top: 0; bottom: 0; } .vs-t i.up { background: var(--accent); border-radius: 0 5px 5px 0; } .vs-t i.dn { background: var(--robot-1); border-radius: 5px 0 0 5px; } .vs-t u { position: absolute; top: -8px; bottom: -8px; border-left: 2px solid var(--ink); }
+  .vs-v { font-size: 17px; text-align: right; white-space: nowrap; } .vs-h { min-height: 24px; } .vs-h .vs-t { background: none; height: 20px; } .vs-h em { position: absolute; font: 12.5px var(--sans); color: var(--muted); padding: 0 8px; white-space: nowrap; } .vs-h .vs-v { font-size: 13px; }
+  /* guess the winner */
+  .sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: stretch; } .side { --c: var(--accent); border: 2px solid var(--c); border-radius: 14px; background: var(--bg); padding: 12px 12px 14px; display: grid; gap: 10px; align-content: start; } .side.red { --c: var(--bad); } .side h4 { margin: 0; color: var(--c); font-size: 17px; display: flex; justify-content: space-between; } .side.won { box-shadow: 0 0 0 4px var(--hl); } .versus { align-self: center; font: 500 24px var(--serif); color: var(--muted); }
+  .lineup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .bot { text-align: center; line-height: 1.2; display: grid; justify-items: center; align-content: start; gap: 2px; } .bot svg { max-width: 100%; height: auto; } .bot b { font-size: 14.5px; } .bot small { font-size: 12.5px; } .dtag { font-size: 12px; font-weight: 650; background: var(--warn-bg); color: var(--warn); border-radius: 99px; padding: 1px 8px; }
+  .side button, #next { min-height: 48px; font-size: 16px; font-weight: 650; border-radius: 99px; background: var(--c, var(--accent)); color: var(--bg); border-color: transparent; padding: 8px 22px; } #next { background: var(--accent); color: var(--on-accent); }
+  .side .pts { font-size: 40px; line-height: 1; font-weight: 650; letter-spacing: -.02em; } .side .pts small { font-size: 15px; font-weight: 400; } .sbar { display: flex; gap: 2px; height: 26px; background: var(--surface); border-radius: 5px; } .sbar i { min-width: 2px; border-radius: 3px; } .result { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-top: 16px; } .result p { margin: 0; font-size: 17px; flex: 1 1 300px; }
+  /* jobs */
+  .jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px 34px; } .jobs h4 { margin: 6px 0 0; font-size: 16px; } .jobs p { margin: 4px 0 0; font-size: 14.5px; color: var(--muted); } svg.viz .cv { font: 650 17px var(--sans); fill: var(--ink); }
+  .halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 10px 36px; align-items: start; } .halves > * { min-width: 0; } .halves h4 { margin: 6px 0; font-size: 16px; }
+  .bubble-spot { cursor: pointer; } .bubble-spot text { font: 700 17px var(--sans); fill: var(--bg); } .bubble-spot:focus-visible { outline: 3px solid var(--focus); }
+  .hb { grid-template-columns: minmax(150px, 40%) 1fr 74px; }
+  @media (max-width: 700px) {
+    .picks { display: block; } .sides { grid-template-columns: 1fr; gap: 8px; } .versus { justify-self: center; }
+    .vs-r, .halves .vs-r { grid-template-columns: 1fr 40px; gap: 2px 10px; padding: 4px 0; } .vs-t { grid-column: 1 / -1; grid-row: 2; height: 20px; } .vs-h, .halves .vs-h { grid-template-columns: 1fr; padding: 0; } .vs-h > span:first-child, .vs-h > span:last-child { display: none; } .vs-h .vs-t { grid-row: 1; }
+    .hb { grid-template-columns: 1fr auto; }
+  }
+</style>
 </head>
 <body>
 <main>
-<h2>Game holes</h2>
-<p>A game hole is something whose control decides matches more than its point value suggests. This page plays random 3v3 matches: robots drawn from every archetype, with tiers mixed the way a typical event is. All three plans share one grid, four staged cones and one auto engage. It then asks: <b>when an alliance was ahead on X, how often did it win?</b></p>
-<div class="controls">
-  <span><label for="n">Matches</label><select id="n"><option>500</option><option selected>1000</option><option>3000</option></select></span>
-  <span><label for="def">Defense</label><select id="def"><option value="0">Never</option><option value="0.3" selected>30% of alliances</option><option value="0.6">60% of alliances</option></select></span>
-  <span><label for="seed">Draw</label><select id="seed"><option value="77">A</option><option value="78">B</option><option value="79">C</option></select></span>
-</div>
-<div class="story" id="story"><p class="hint">Playing matches…</p></div>
-
-<h3 class="slide" id="wins">Breakdown – What Wins Matches</h3>
-<p class="slide-sub">For every match with a winner: the alliance ahead on each stat, and how often that alliance won. 50% means the stat tells you nothing.</p>
-<div class="sheet-title">Strategy and alliance signals <small>(not points themselves)</small></div>
-<div class="scroll"><table class="sheet" id="report"></table></div>
-<div class="sheet-title" style="margin-top:18px">Score parts <small>(and alliance strength: these are points or who's on the alliance, so of course they predict wins; compare them with each other)</small></div>
-<div class="scroll"><table class="sheet" id="parts"></table></div>
-<p class="hint">“Differs in” is the share of matches where the two alliances weren't tied on that stat. A stat that wins 85% of the time but rarely differs matters less than one that wins 75% in every match.</p>
-
-<h3 class="slide" id="where">Breakdown – Who Controls Where</h3>
-<p class="slide-sub">The same numbers grouped by place on the field: the strongest signal in each place.</p>
-<div class="sheets narrow" id="places"></div>
-
-<h3 class="slide" id="room">Breakdown – Running Out of Grid</h3>
-<p class="slide-sub">Three robots share one grid. How often an alliance fills each row, and how many cones per match have nowhere to go.</p>
-<div class="sheets narrow">
-  <div><table class="sheet" id="cap"></table></div>
-  <div><div class="sheet-title">Alliance scores</div><div id="hist"></div></div>
-</div>
-
-<p class="hint" style="margin-top:24px"><b>What this sim leaves out:</b> collisions, fouls, and alliances that plan together. It follows the cones-only game manual: 9 cone nodes a row, links in every row (counted as if each row is filled in side-by-side threes), 3 points for each supercharged node once the grid is full, and 42 human player cones per alliance. Defense is modelled as the weakest robot giving up teleop scoring to make the other alliance's drives 30% slower. Robots are planned one at a time, then merged onto the shared grid, so a full row sends a robot's cones to another row it can reach instead of changing its plan. Read these as directions, not odds.</p>
+<h2 class="ask">What wins with three robots?</h2>
+<p class="lead">We played a pile of random matches, three robots against three. Here is what winners did.</p>
+<div class="picks" id="picks"></div>
+<div id="out"><p class="wait">Working it out…</p></div>
 </main>
 <script type="module">
 import { masthead, footer, loadAll, $, esc, f1, pct, param, setParams, busy } from './lib/ui.js';
-import { simMatches, holeReport, capacityReport, scores, TIER_MIX } from './shared/alliance.js';
-import { histogram, bars } from './shared/analysis.js';
+import * as V from './lib/viz.js';
+import * as P from './lib/page-alliances.js';
+import { crew } from './lib/page-whatif.js';
+import { holeReport, capacityReport, scores, TIER_MIX } from './shared/alliance.js';
+masthead('holes.html'); footer();
+const ask = crew(1), data = await loadAll(), { game, lib } = data; ask.load(data);
 
-masthead('holes.html');
-const { game, lib } = await loadAll();
-footer();
-for (const k of ['n', 'def', 'seed']) { const v = param(k, ''); if (v && [...$('#' + k).options].some((o) => o.value === v)) $('#' + k).value = v; }
+const CH = { def: ['0', '0.3', '0.6'], n: ['500', '1000', '3000'], seed: ['77', '78', '79'] }, S = { def: '0.3', n: '1000', seed: '77', place: 'Grid', dig: 'jobs' };
+const DIG = { jobs: 'Who does what', room: 'Room on the grid', where: 'Where it’s won', defense: 'Defense', scores: 'Good scores' };
+for (const k in CH) if (CH[k].includes(param(k, ''))) S[k] = param(k, '');
+S.dig = [location.hash.slice(1), param('dig', '')].find((x) => DIG[x]) || 'jobs';
+$('#picks').innerHTML = V.chips('def', 'Defense', [{ v: '0', label: 'Never' }, { v: '0.3', label: 'Sometimes', sub: '30% of sides' }, { v: '0.6', label: 'Often', sub: '60% of sides' }], S.def)
+  + V.chips('n', 'Matches', CH.n.map((v) => ({ v, label: (+v).toLocaleString() })), S.n) + V.chips('seed', 'Shuffle', CH.seed.map((v, i) => ({ v, label: 'ABC'[i] })), S.seed);
 
-function render() {
-  const n = +$('#n').value, defense = +$('#def').value, seed = +$('#seed').value;
-  setParams({ n, def: defense, seed });
-  const M = simMatches(game, lib, n, { seed, defense });
-  const H = holeReport(M), C = capacityReport(game, M);
+// every stat in plain words: [as a row, as part of a sentence]
+const SAY = { autoPts: 'More points in auto', autoEngage: 'Only side to balance in auto', endEngages: 'More robots balanced at the end', charge: 'More charge station points', mobility: 'More robots left home in auto', high: 'More cones up high', mid: 'More cones in the middle row', low: 'More cones down low', links: 'More links', cones: 'More cones scored', pickup_dbl: 'More cones from the shelf', pickup_sgl: 'More cones from the chute', pickup_floor: 'More tipped cones picked up', pickup_staged: 'More staged cones', defense: 'Only side playing defense', best: 'Better best robot', worst: 'Better weakest robot', wasted: 'Fewer cones with nowhere to go', noSupply: 'Loading zone ran out less often' };
+const MAIN = ['links', 'high', 'autoPts', 'autoEngage', 'mid', 'endEngages', 'defense', 'low'];
+const PLACE = { Grid: 'Grid', 'Loading zone': 'Loading zone', 'Charge station': 'Charge station', 'Middle of field': 'Middle of field', Phase: 'Auto', Strategy: 'Defense', Alliance: 'Who’s on it' };
+const so = (html) => `<p class="so"><b>So what?</b> ${html}</p>`, avg = (xs) => xs.reduce((s, x) => s + x, 0) / (xs.length || 1), of100 = (x) => Math.round(x * 100), num = (n) => ['no', 'one', 'two', 'three'][n], cap = (s) => s[0].toUpperCase() + s.slice(1);
+const rowOf = (r) => ({ name: SAY[r.f.key], v: r.winPct, note: r.decides < 0.2 ? `comes up in ${of100(r.decides)} of 100` : '', tip: `${SAY[r.f.key]}: that side won ${of100(r.winPct)} of 100. The two sides differed in ${of100(r.decides)} of 100 matches. Winners averaged ${f1(r.winAvg)}, losers ${f1(r.loseAvg)}.` });
 
-  // tier rows say who's on the alliance, not what to do: they sit with the score parts as context
-  const who = (r) => r.f.key === 'best' || r.f.key === 'worst';
-  const sig = H.rows.filter((r) => !r.f.part && !who(r)), parts = H.rows.filter((r) => r.f.part || who(r));
-  const top = sig.filter((r) => r.decides > 0.2).slice(0, 3);
-  const table = (rs, marks) => `<tr><th>Stat</th><th>Where</th><th class="v">Ahead wins</th><th></th><th class="v">Differs in</th><th class="v">Winner avg</th><th class="v">Loser avg</th></tr>` +
-    rs.map((r) => `<tr class="${marks.includes(r) ? 'mark' : ''}"><td>${esc(r.f.label)}${r.f.lowerBetter ? ' <span class="sub">(fewer is better)</span>' : ''}</td><td class="sub">${esc(r.f.group)}</td><td class="n"><b>${Number.isFinite(r.winPct) ? pct(r.winPct) : '–'}</b></td>
-      <td style="min-width:120px"><div style="height:8px;border-radius:4px;background:var(--accent);opacity:.75;width:${Math.max(0, (r.winPct - 0.5) * 200)}%"></div></td>
-      <td class="n">${pct(r.decides)}</td><td class="n">${f1(r.winAvg)}</td><td class="n">${f1(r.loseAvg)}</td></tr>`).join('');
-  $('#report').innerHTML = table(sig, top);
-  $('#parts').innerHTML = table(parts, parts.filter((r) => r.decides > 0.3).slice(0, 2));
+let guess = null, tally = { right: 0, played: 0 };
+async function render() {
+  const n = +S.n, defense = +S.def, seed = +S.seed; setParams({ n, def: defense, seed });
+  const M = await ask('matches', { n, seed, defense }), H = holeReport(M), C = capacityReport(game, M), R = Object.fromEntries(H.rows.map((x) => [x.f.key, x])), ok = (r) => Number.isFinite(r.winPct);
+  const sides = M.flatMap((m) => [{ bots: m.red, a: m.r, o: m.b }, { bots: m.blue, a: m.b, o: m.r }]).map((s) => ({ ...s, win: s.a.score > s.o.score ? 1 : s.a.score < s.o.score ? 0 : null }));
+  const wins = (list) => { const d = list.filter((s) => s.win != null); return { v: avg(d.map((s) => s.win)), n: list.length, pts: avg(list.map((s) => s.a.score)) }; };
+  const can = (b, id) => game.archetypes.find((a) => a.id === b.arch).can.includes(id), having = (f) => wins(sides.filter((s) => s.bots.some(f)));
+  const main = H.rows.filter((r) => MAIN.includes(r.f.key) && ok(r) && r.decides > 0.2), top = main[0];
 
-  const groups = [...new Set(H.rows.map((r) => r.f.group))];
-  $('#places').innerHTML = groups.map((g) => {
-    const rs = H.rows.filter((r) => r.f.group === g);
-    return `<div><table class="sheet"><caption>${esc(g)}</caption><tr><th>Stat</th><th class="v">Ahead wins</th><th class="v">Differs in</th></tr>${rs.map((r, i) => `<tr class="${i === 0 ? 'mark' : ''}"><td>${esc(r.f.label)}</td><td class="n">${Number.isFinite(r.winPct) ? pct(r.winPct) : '–'}</td><td class="n">${pct(r.decides)}</td></tr>`).join('')}</table></div>`;
-  }).join('');
+  // who is on the alliance: by level and by robot
+  const byTier = game.tiers.map((t) => ({ t, ...having((b) => b.tier === t.id) })), byBot = game.archetypes.map((a) => ({ a, ...having((b) => b.arch === a.id) })).sort((x, y) => y.v - x.v);
+  const span = (l) => Math.max(...l.map((x) => x.v)) - Math.min(...l.map((x) => x.v)), skill = span(byTier) > span(byBot), bestTier = [...byTier].sort((x, y) => y.v - x.v)[0];
 
-  const RP = game.ranking, sides = M.flatMap((m) => [m.r, m.b]), linkShare = (k) => pct(sides.filter((a) => a.links >= k).length / sides.length);
-  const rowName = { high: 'High row', mid: 'Mid row', low: 'Hybrid row' };
-  $('#cap').innerHTML = `<caption>Per alliance, per match</caption><tr><th>Row</th><th class="v">Nodes</th><th class="v">Avg filled</th><th class="v">Full</th></tr>` +
-    C.filter((c) => c.row !== 'wasted').map((c) => `<tr class="${c.full > 0.4 ? 'mark' : ''}"><td>${rowName[c.row]}</td><td class="n">${c.cap}</td><td class="n">${f1(c.avg)}</td><td class="n">${pct(c.full)}</td></tr>`).join('') +
-    `<tr class="grey"><td>Cones with nowhere to go</td><td></td><td class="n">${f1(C.at(-1).avg)}</td><td class="n">${pct(C.at(-1).full)} <span class="sub">had any</span></td></tr>` +
-    `<tr><td>Reached ${RP.links} links (sustainability)</td><td></td><td></td><td class="n">${linkShare(RP.links)}</td></tr><tr><td>Reached ${RP.linksCoop} links (enough with co-op)</td><td></td><td></td><td class="n">${linkShare(RP.linksCoop)}</td></tr>`;
-  const S = scores(M);
-  const sorted = [...S].sort((a, b) => a - b), q = (p) => sorted[Math.floor(p * (sorted.length - 1))];
-  $('#hist').innerHTML = bars({ bins: histogram(S, 5), color: 'var(--accent)', label: 'alliance score histogram', marks: [{ x: q(0.5), label: 'median' }] }) +
-    `<p class="hint">Median ${q(0.5)} pts, 10th–90th ${q(0.1)}–${q(0.9)}. Tier mix: ${game.tiers.map((t) => `${t.label} ${Math.round((TIER_MIX[t.id] ?? 0) * 100)}%`).join(', ')}.</p>`;
+  // how many robots on one job: 0, 1, 2 or 3
+  const job = (id) => [0, 1, 2, 3].map((k) => { const list = sides.filter((s) => s.bots.filter((b) => can(b, id)).length === k); return { k, ...wins(list), full: avg(list.map((s) => (s.a.high >= C[0].cap ? 1 : 0))) }; });
+  const JOB = [['score_high', 'Can score high', 'var(--robot-0)'], ['balance_end', 'Can balance', 'var(--robot-2)'], ['pickup_staged', 'Can pick up off the floor', 'var(--robot-3)']].map(([id, name, color]) => {
+    const c = job(id), big = c.filter((x) => x.n >= sides.length * 0.05), best = big.reduce((a, b) => (b.v > a.v ? b : a)), near = big.filter((x) => best.v - x.v < Math.max(0.03, 0.75 * Math.sqrt(1 / x.n + 1 / best.n))); // gaps this small can be luck
+    const good = big.map((x) => x.k).filter((k) => k >= near[0].k && k <= near.at(-1).k);
+    return { id, name, color, c, big, line: good.length === big.length ? 'Any number does about as well.' : `${cap(good.map((k) => (k ? num(k) : 'zero')).join(good.length > 2 ? ', ' : ' or ').replace(/, (?=[^,]*$)/, ' or '))} worked best.` };
+  });
+  const hi = JOB[0].c, third = Math.round(hi[3].pts - hi[2].pts), wall = C.find((c) => c.row === 'high'), waste = C.at(-1), RP = game.ranking, links = (k) => sides.filter((s) => s.a.links >= k).length / sides.length;
 
-  // defense effect: score of a defended alliance vs not
-  const def = M.flatMap((m) => [[m.r, m.b.defense], [m.b, m.r.defense]]);
-  const avg = (xs) => xs.reduce((s, x) => s + x, 0) / (xs.length || 1);
-  const hit = avg(def.filter(([, d]) => d).map(([a]) => a.score)), free = avg(def.filter(([, d]) => !d).map(([a]) => a.score));
-  const capWall = C.find((c) => c.row === 'high');
-  const r = Object.fromEntries(H.rows.map((x) => [x.f.key, x]));
-  $('#story').innerHTML = `<ul>
-    <li>Strongest signals that aren't points themselves: ${top.map((x) => `<span class="ans">${esc(x.f.label)}</span> (${pct(x.winPct)})`).join(', ')}. Pickup counts follow who's on the alliance (elite robots cycle more), so read them as “busy alliances win”, not “use this station”.</li>
-    <li>The charge station: an auto engage wins ${pct(r.autoEngage.winPct)} of the matches where only one alliance got it, and more endgame engages wins ${pct(r.endEngages.winPct)}. Scouting and practice time there pays.</li>
-    <li>The alliance with the better weakest robot wins ${pct(r.worst.winPct)}: a third robot that can't score drags the whole alliance down.</li>
-    <li>The high row fills in ${pct(capWall.full)} of alliance-matches, so a second high-cone robot often ends up placing mid.</li>
-    ${defense > 0 ? `<li>Defense: alliances being defended averaged ${f1(hit)} pts against ${f1(free)} pts otherwise.</li>` : ''}
-  </ul>`;
+  // defense: what it takes from them, what it costs us
+  const mean = (f) => avg(sides.filter(f).map((s) => s.a.score)), hit = mean((s) => s.o.defense), free = mean((s) => !s.o.defense), ours = mean((s) => s.a.defense), usual = mean((s) => !s.a.defense), take = Math.round(free - hit), cost = Math.round(usual - ours);
+  const all = [...scores(M)].sort((a, b) => a - b), q = (p) => all[Math.floor(p * (all.length - 1))];
+  const row = (k) => C.find((c) => c.row === k);
+
+  const first1 = Math.round(hi[1].pts - hi[0].pts), panels = {
+    jobs: () => `<section class="card" id="jobs"><h3>Who should do which job?</h3><p class="say">Wins out of 100, by how many of the three robots can do it.</p><div class="jobs">${JOB.map((j) => `<div><h4>${j.name}</h4><div id="job-${j.id}"></div><p>${j.line}</p></div>`).join('')}</div>
+      ${so(first1 > third && third >= 0 ? `Get at least one high scorer. Sides with one averaged about ${first1} points more than sides with none. A third came with ${third ? `${third < first1 * 0.6 ? 'only ' : ''}${third} more` : 'almost no more'}.` : `Sides with more high scorers averaged more: about ${first1} points for the first, ${third} for the third.`)}</section>`,
+    room: () => `<section class="card" id="room"><h3>Three robots share one grid</h3><div class="halves"><div><h4>An average side fills this much</h4>${V.nodeGrid({ high: Math.round(row('high').avg), mid: Math.round(row('mid').avg), low: Math.round(row('low').avg) })}</div>
+      <div><h4>How often it happens, out of 100</h4>${V.hbars({ fmt: of100, max: 1, rows: [{ name: 'High row full', v: wall.full }, { name: 'Middle row full', v: row('mid').full }, { name: 'Low row full', v: row('low').full }, { name: 'Cones with nowhere to go', v: waste.full }, { name: `${RP.linksCoop} links or more`, note: 'bonus point with co-op', v: links(RP.linksCoop), color: 'var(--robot-2)' }, { name: `${RP.links} links or more`, note: 'bonus point', v: links(RP.links), color: 'var(--robot-2)' }] })}</div></div>
+      ${so(`The high row fills up for ${of100(wall.full)} of 100 sides. Agree before the match who moves down a row.`)}</section>`,
+    where: () => `<section class="card" id="where"><h3>Where are matches won?</h3><p class="say">Tap a place. The number is its strongest sign of a win, out of 100.</p><div class="halves"><div><div id="map"></div>${V.chips('place', 'Show', Object.entries(PLACE).map(([v, label]) => ({ v, label })), S.place)}</div><div id="placelist"></div></div></section>`,
+    defense: () => `<section class="card" id="defense"><h3>${!defense ? 'Does defense work?' : take >= cost + 2 ? 'Defense came out a little ahead' : take > cost - 2 ? 'Defense was about even' : 'Defense cost more than it took'}</h3>${defense > 0 ? V.hbars({ unit: 'pts', fmt: Math.round, rows: [{ name: 'Their score', note: 'left alone', v: free, color: 'var(--muted)' }, { name: 'Their score', note: 'we defend', v: hit, color: 'var(--bad)' }, { name: 'Our score', note: 'all three score', v: usual, color: 'var(--muted)' }, { name: 'Our score', note: 'one robot defends', v: ours, color: 'var(--accent)' }] }) + so(`Defended sides scored about ${take} points less. Sides that defended scored about ${cost} less. ${take > cost - 2 ? 'If you defend, send the robot that scores least.' : 'Keep all three scoring.'}`) : '<p>Nobody plays defense in this set. Pick “Sometimes” at the top to find out.</p>'}</section>`,
+    scores: () => `<section class="card" id="scores"><h3>What’s a good score?</h3><div id="hist"></div>${so(`8 of 10 sides score ${q(0.1)} to ${q(0.9)} points, and the middle one scores ${q(0.5)}. Plan for a robot that adds a third of that.`)}</section>`,
+  };
+
+  $('#out').innerHTML = `<div class="answer">When one side ${top.f.key === 'links' ? `had more ${V.term('link', 'links')}` : `led in ${esc(top.f.label.toLowerCase())}`}, it won <span class="ans">${of100(top.winPct)} of 100</span> matches. Sides with ${/^E/.test(V.tierWord(bestTier.t)) ? 'an' : 'a'} ${V.tierWord(bestTier.t)} robot won ${of100(bestTier.v)} of 100.</div>
+    <section class="card" id="wins"><h3>What did winners do more of?</h3>${P.versus(main.map(rowOf))}
+      <p class="honest">Patterns in ${n.toLocaleString()} pretend matches. These go along with winning; they don’t prove what caused it.</p></section>
+    <section class="card try" id="guess"><h3>Guess the winner</h3><div id="match"></div></section>
+    <section class="card" id="who"><h3>${skill ? 'Pick partners for skill first, robot second' : 'The robot matters as much as the skill'}</h3><p class="say">Wins out of 100 for sides with at least one. The line is 50: no difference.</p>
+      <div class="halves"><div><h4>How good they are</h4>${P.versus(byTier.map((x) => ({ name: V.tierWord(x.t), v: x.v, tip: `Sides with at least one ${V.tierWord(x.t)} robot won ${of100(x.v)} of 100 and averaged ${Math.round(x.pts)} points` })), { head: false })}</div>
+      <div><h4>What they built</h4>${P.versus(byBot.map((x) => ({ name: x.a.name, v: x.v, pic: V.robotPic(x.a, { size: 36, color: V.robotVar(game, x.a.id) }), tip: `Sides with at least one ${x.a.name} won ${of100(x.v)} of 100 and averaged ${Math.round(x.pts)} points` })), { head: false })}</div></div>
+      ${so(skill ? `Scout how well teams play, not only what they built.` : `Scout what teams built as well as how they play.`)}</section>
+    ${V.chips('dig', 'Look closer', Object.entries(DIG).map(([v, label]) => ({ v, label })), S.dig)}<div id="dig"></div>
+    ${V.fold('Show every stat in tables', tables(H))}${V.fold('Show the grid table', gridTable(C, links))}
+    ${V.fold('How the sim plays, and what it leaves out', `<ul><li>Strategy people call these <b>game holes</b>: things whose control decides matches more than their point value suggests.</li><li>Robots are drawn from every type, with levels mixed the way a typical event is: ${game.tiers.map((t) => `${t.label} ${Math.round((TIER_MIX[t.id] ?? 0) * 100)}%`).join(', ')}.</li><li>Three plans share one grid, four staged cones and one auto engage.</li><li>Left out: collisions, fouls, and alliances that plan together.</li><li>It follows the cones-only game manual: 9 cone nodes a row, and links in every row, counted as if each row is filled in side-by-side threes.</li><li>Once the grid is full, each supercharged node is worth 3 points. Human players have 42 cones per alliance.</li><li>Defense: the weakest robot gives up teleop scoring, and the other alliance’s drives get 30% slower.</li><li>Robots are planned one at a time, then merged onto the shared grid. A full row sends a robot’s cones to another row it can reach instead of changing its plan.</li><li>Pickup counts follow who’s on the alliance (better robots make more trips), so read them as “busy alliances win”, not “use this station”.</li><li>Read all of this as directions, not odds.</li></ul>`)}`;
+
+  // where on the field
+  const best = (g) => H.rows.find((r) => r.f.group === g && ok(r)), spots = { Grid: 'grid', 'Charge station': 'charge', 'Middle of field': 'staged', 'Loading zone': 'lz_floor' };
+  const place = () => {
+    V.mount('#map', (w) => { const F = game.field, p = 10, k = (w - p * 2) / F.length, c = (z) => [p + game.zones[z].x * k, p + (F.width - game.zones[z].y) * k]; return V.fieldMap(game, { w, labels: [], extra: Object.entries(spots).map(([g, z]) => { const b = best(g); if (!b) return ''; const [x, y] = c(z), r = (15 + Math.max(0, b.winPct - 0.5) * 22) * (w < 420 ? 0.8 : 1); return `<g class="bubble-spot" data-place="${g}" role="button"${V.tip(`${g}. ${SAY[b.f.key]}: that side won ${of100(b.winPct)} of 100`)}><circle cx="${x + (z === 'grid' ? 6 : 0)}" cy="${y}" r="${r}" fill="${S.place === g ? 'var(--ink)' : 'var(--accent)'}" class="ring"/><text x="${x + (z === 'grid' ? 6 : 0)}" y="${y + 6}" text-anchor="middle"${w < 420 ? ' style="font-size:15px"' : ''}>${of100(b.winPct)}</text><text x="${Math.max(x, 26)}" y="${y + r + 16}" text-anchor="middle" class="ax ink halo" style="font:600 12.5px var(--sans);fill:var(--ink)">${w < 420 ? { Grid: 'Grid', 'Charge station': 'Balance', 'Middle of field': 'Middle', 'Loading zone': 'Loading' }[g] : g}</text></g>`; }).join('') }); });
+    const rs = H.rows.filter((r) => r.f.group === S.place); $('#placelist').innerHTML = `<h4>${PLACE[S.place]}</h4>${rs.some(ok) ? P.versus(rs.filter(ok).map(rowOf)) : '<p>Nothing to compare here in this set.</p>'}${rs.some((r) => !ok(r)) ? `<p class="honest">${rs.filter((r) => !ok(r)).map((r) => SAY[r.f.key]).join(', ')}: never came up.</p>` : ''}`;
+  };
+  const dig = (k) => {
+    S.dig = k; $('#dig').innerHTML = panels[k]();
+    if (k === 'jobs') for (const j of JOB) V.mount(`#job-${j.id}`, (w) => P.cols({ w, h: 170, max: 0.75, bars: j.c.map((x) => ({ name: x.k === 1 ? '1 robot' : `${x.k}`, v: x.v, top: x.n < 50 ? 'too few' : of100(x.v), color: j.color, dim: !j.big.includes(x), tip: `${cap(num(x.k))} robot${x.k === 1 ? '' : 's'}: won ${of100(x.v)} of 100, average ${Math.round(x.pts)} points (${x.n} sides${j.big.includes(x) ? '' : ', too few to trust'})` })), label: `Wins out of 100 by number of robots that ${j.name.toLowerCase()}` }));
+    if (k === 'scores') V.mount('#hist', (w) => V.histo({ w, scores: all, xLabel: 'points for one side', marks: [{ x: q(0.5), label: 'middle' }] }));
+    if (k === 'where') place();
+  };
+  onDig = (k) => { setParams({ dig: k }); dig(k); }; dig(S.dig);
+  onPlace = (g) => { S.place = g; const r = document.querySelector(`input[name=place][value="${g}"]`); if (r) r.checked = true; place(); };
+
+  // guess the winner: real matches from this set
+  const deal = () => { do { guess = { m: M[Math.floor(Math.random() * M.length)], said: null }; } while (guess.m.r.score === guess.m.b.score); show(); };
+  const show = () => {
+    const { m, said } = guess, a = [['red', 'Red', m.red, m.r], ['blue', 'Blue', m.blue, m.b]], w = m.r.score > m.b.score ? 'red' : 'blue', max = Math.max(m.r.score, m.b.score), pr = P.pieces(game, m.r), pb = P.pieces(game, m.b), sign = w === 'red' ? 1 : -1, gap = P.PIECES.map(([k, name]) => ({ k, name, d: (pr[k] - pb[k]) * sign })).sort((x, y) => y.d - x.d)[0], [W, L] = w === 'red' ? [pr, pb] : [pb, pr];
+    $('#match').innerHTML = `<div class="sides">${a.map(([id, name, bots, s], i) => `${i ? '<div class="versus">vs</div>' : ''}<div class="side ${id}${said && w === id ? ' won' : ''}"><h4><span>${name}</span>${said && w === id ? '<span>★ won</span>' : ''}</h4>${P.lineup(game, bots, { tierWord: V.tierWord })}${said ? `<div class="pts">${Math.round(s.score)}<small> points</small></div>${P.scoreBar(id === 'red' ? pr : pb, max, name)}${V.nodeGrid({ high: s.high, mid: s.mid, low: s.low })}` : `<button type="button" data-say="${id}">${name} wins</button>`}</div>`).join('')}</div>
+      ${said ? `<ul class="key">${P.PIECES.map(([, name, c]) => `<li><i style="background:${c}"></i>${name}</li>`).join('')}</ul><div class="result"><p><b>${said === w ? 'You called it.' : 'Not this time.'}</b> Biggest gap: ${gap.name.toLowerCase()}, ${Math.round(W[gap.k])} points against ${Math.round(L[gap.k])}. You’re ${tally.right} for ${tally.played}.</p><button type="button" id="next">Next match</button></div>` : ''}`;
+  };
+  onGuess = (e) => { const b = e.target.closest('[data-say]'); if (b && !guess.said) { guess.said = b.dataset.say; tally.played++; if ((guess.m.r.score > guess.m.b.score ? 'red' : 'blue') === guess.said) tally.right++; show(); $('#next').focus({ preventScroll: true }); } else if (e.target.id === 'next') deal(); };
+  deal();
 }
-function go() { busy(render, 'Playing matches…'); }
-for (const k of ['n', 'def', 'seed']) $('#' + k).onchange = go;
+let onPlace = () => {}, onGuess = () => {}, onDig = () => {};
+V.onPick('dig', (k) => onDig(k));
+V.onPick('place', (g) => onPlace(g));
+document.addEventListener('click', (e) => { const s = e.target.closest?.('.bubble-spot'); if (s) onPlace(s.dataset.place); else if (e.target.closest?.('#match')) onGuess(e); });
+document.addEventListener('keydown', (e) => { const s = e.target.closest?.('.bubble-spot'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPlace(s.dataset.place); } });
+
+// ---------- the full tables ----------
+function tables(H) {
+  const who = (r) => r.f.key === 'best' || r.f.key === 'worst', sig = H.rows.filter((r) => !r.f.part && !who(r)), parts = H.rows.filter((r) => r.f.part || who(r)), w = (r) => (Number.isFinite(r.winPct) ? pct(r.winPct) : '–');
+  const table = (rs, marks) => `<div class="scroll"><table class="sheet"><tr><th>Stat</th><th>Where</th><th class="v">Ahead wins</th><th class="v">Differs in</th><th class="v">Winner avg</th><th class="v">Loser avg</th></tr>${rs.map((r) => `<tr class="${marks.includes(r) ? 'mark' : ''}"><td>${esc(r.f.label)}${r.f.lowerBetter ? ' <span class="sub">(fewer is better)</span>' : ''}</td><td class="sub">${esc(r.f.group)}</td><td class="n"><b>${w(r)}</b></td><td class="n">${pct(r.decides)}</td><td class="n">${f1(r.winAvg)}</td><td class="n">${f1(r.loseAvg)}</td></tr>`).join('')}</table></div>`;
+  const groups = [...new Set(H.rows.map((r) => r.f.group))];
+  return `<p class="hint">For every match with a winner: the alliance ahead on each stat, and how often that alliance won. 50% means the stat tells you nothing. ${H.ties} of the matches were ties.</p>
+    <div class="sheet-title">Strategy signals <small>(not points themselves)</small></div>${table(sig, sig.filter((r) => r.decides > 0.2).slice(0, 3))}
+    <div class="sheet-title">Score parts and alliance strength <small>(points or who’s on the alliance, so of course they predict wins)</small></div>${table(parts, parts.filter((r) => r.decides > 0.3).slice(0, 2))}
+    <p class="hint">“Differs in” is the share of matches where the two alliances weren’t tied on that stat. A stat that wins 85% of the time but rarely differs matters less than one that wins 75% in every match.</p>
+    <div class="sheet-title">The same numbers by place <small>(yellow = the strongest signal in each place)</small></div><div class="sheets narrow">${groups.map((g) => `<div><table class="sheet"><caption>${esc(g)}</caption><tr><th>Stat</th><th class="v">Ahead wins</th><th class="v">Differs in</th></tr>${H.rows.filter((r) => r.f.group === g).map((r, i) => `<tr class="${i ? '' : 'mark'}"><td>${esc(r.f.label)}</td><td class="n">${w(r)}</td><td class="n">${pct(r.decides)}</td></tr>`).join('')}</table></div>`).join('')}</div>`;
+}
+function gridTable(C, links) {
+  const RP = game.ranking, name = { high: 'High row', mid: 'Mid row', low: 'Hybrid row' };
+  return `<div class="scroll"><table class="sheet"><caption>Per alliance, per match</caption><tr><th>Row</th><th class="v">Nodes</th><th class="v">Avg filled</th><th class="v">Full</th></tr>${C.filter((c) => c.row !== 'wasted').map((c) => `<tr class="${c.full > 0.4 ? 'mark' : ''}"><td>${name[c.row]}</td><td class="n">${c.cap}</td><td class="n">${f1(c.avg)}</td><td class="n">${pct(c.full)}</td></tr>`).join('')}<tr class="grey"><td>Cones with nowhere to go</td><td></td><td class="n">${f1(C.at(-1).avg)}</td><td class="n">${pct(C.at(-1).full)} <span class="sub">had any</span></td></tr><tr><td>Reached ${RP.links} links (sustainability)</td><td></td><td></td><td class="n">${pct(links(RP.links))}</td></tr><tr><td>Reached ${RP.linksCoop} links (enough with co-op)</td><td></td><td></td><td class="n">${pct(links(RP.linksCoop))}</td></tr></table></div>`;
+}
+
+let turn = 0, first = true;
+const go = () => busy(async () => { const me = ++turn; await ask('matches', { n: +S.n, seed: +S.seed, defense: +S.def }); if (me !== turn) return; await render(); if (first && location.hash) (document.getElementById(location.hash.slice(1)) || $('#dig')).scrollIntoView(); first = false; }, 'Playing matches…');
+for (const k in CH) V.onPick(k, (v) => { S[k] = v; go(); });
 go();
 </script>
 </body>

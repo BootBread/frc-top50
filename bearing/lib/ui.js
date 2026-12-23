@@ -24,20 +24,35 @@ document.addEventListener('click', (e) => {
   document.querySelector('[data-theme-toggle]')?.focus();
 });
 
-const PAGES = [
-  ['index.html', 'Home'], ['cycles.html', 'Cycles'], ['timeline.html', 'Timeline'],
-  ['archetypes.html', 'Archetypes'], ['analysis.html', 'Analysis'], ['targets.html', 'Targets'], ['holes.html', 'Holes'], ['wpd.html', 'WPD'], ['history.html', 'History'], ['team.html', '9408'], ['report.html', 'Report'], ['timing.html', 'Data', 'right'],
+// The way through the site: six numbered steps, then the extras under "More".
+// [file, name in the menu, title of the "Next" button, why]
+export const PATH = [
+  ['cycles.html', 'Cycles', 'What is each trip worth?', 'Find out which ways to score are worth the time.'],
+  ['timeline.html', 'Match', 'Watch a whole match', 'See those trips fill up 150 seconds.'],
+  ['archetypes.html', 'Robots', 'Which robot should we build?', 'Compare six robots, or design your own.'],
+  ['targets.html', 'Goals', 'How fast does it have to be?', 'Turn the plan into numbers a prototype can hit.'],
+  ['wpd.html', 'Must-haves', 'What do we build first?', 'Sort every idea: must have, should have, nice to have.'],
+  ['report.html', 'Our plan', 'Put it all on one page', 'The short version to bring to the team meeting.'],
 ];
+export const MORE = [
+  ['analysis.html', 'What if?', 'Go faster, miss less, play a match'],
+  ['holes.html', 'Alliances', 'Three robots against three'],
+  ['history.html', 'Past seasons', 'How fast real teams are'],
+  ['team.html', 'Our team: 9408', 'Where we stand, and what to work on'],
+  ['timing.html', 'The data', 'Where the numbers come from; add your own runs'],
+];
+// Where every page opens. Strong (+1σ): match13 has 9408 above it, and below Elite, in 2024, 2025 and 2026. The robot is the best one at that level.
+export const OPEN = { tier: '+1σ', arch: 'high_hopper' };
+let here = 'index.html';
 export const RUNS_KEY = 'bearing.runs';
 
 export function masthead(current) {
-  const nav = PAGES.map(([href, name, side]) => {
-    const cls = side ? ` class="${side}"` : '';
-    if (!href) return `<span class="soon" title="Coming in a later phase">${name}</span>`;
-    return href === current ? `<b${cls} aria-current="page">${name}</b>` : `<a${cls} href="${href}" data-keep>${name}</a>`;
-  }).join('');
+  here = current;
+  const item = (href, name, step) => { const t = `${step ? `<span class="step">${step}</span>` : ''}${name}`; return href === current ? `<b aria-current="page">${t}</b>` : `<a href="${href}" data-keep>${t}</a>`; };
+  const nav = item('index.html', 'Start') + PATH.map(([href, name], i) => item(href, name, i + 1)).join('');
+  const more = `<details class="more${MORE.some(([h]) => h === current) ? ' here' : ''}"><summary>More</summary><div>${MORE.map(([href, name, why]) => (href === current ? `<b aria-current="page">${name}<small>${why}</small></b>` : `<a href="${href}" data-keep>${name}<small>${why}</small></a>`)).join('')}</div></details>`;
   document.body.insertAdjacentHTML('afterbegin', `
-    <header class="mast"><div class="bar"><a class="brand" href="index.html"><svg class="logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M12 2.6v2"/><path d="M12 19.4v2"/><path d="M2.6 12h2"/><path d="M19.4 12h2"/></g><g transform="rotate(35 12 12)"><path d="M12 4.6 14.6 12H9.4z" fill="var(--accent)"/><path d="M12 19.4 9.4 12h5.2z" fill="currentColor" opacity=".35"/></g><circle cx="12" cy="12" r="1.3" fill="var(--bg)" stroke="currentColor" stroke-width="1"/></svg><b>BEARing</b><span>Which way to head on kickoff weekend</span></a><nav class="top" aria-label="Pages">${nav}</nav><button type="button" class="theme" id="bigbtn" aria-pressed="false" title="Bigger text for a projector or screen share">Projector</button>${themeButton()}</div></header>
+    <header class="mast"><div class="bar"><a class="brand" href="index.html"><svg class="logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><g stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M12 2.6v2"/><path d="M12 19.4v2"/><path d="M2.6 12h2"/><path d="M19.4 12h2"/></g><g transform="rotate(35 12 12)"><path d="M12 4.6 14.6 12H9.4z" fill="var(--accent)"/><path d="M12 19.4 9.4 12h5.2z" fill="currentColor" opacity=".35"/></g><circle cx="12" cy="12" r="1.3" fill="var(--bg)" stroke="currentColor" stroke-width="1"/></svg><b>BEARing</b><span>Which way to head on kickoff weekend</span></a><nav class="top" aria-label="Pages">${nav}</nav>${more}<button type="button" class="theme" id="bigbtn" aria-pressed="false" title="Bigger text for a projector or screen share">Projector</button>${themeButton()}</div></header>
     <div class="fake" id="datanote">Loading data…</div><div id="busy" class="busy-pill" role="status" aria-live="polite"></div>`);
   document.body.insertAdjacentHTML('afterbegin', '<a class="skip" href="#main">Skip to content</a>');
   const main = document.querySelector('main'); if (main && !main.id) main.id = 'main';
@@ -48,6 +63,8 @@ export function masthead(current) {
   big(wasBig);
   $('#bigbtn').onclick = () => { const on = !document.documentElement.classList.contains('big'); big(on); try { localStorage.setItem('bearing.big', on ? '1' : '0'); } catch { /* storage blocked */ } };
   { const nav = document.querySelector('nav.top'), cur = nav && nav.querySelector('b'); if (nav && cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2; }
+  document.addEventListener('click', (e) => { const m = document.querySelector('details.more[open]'); if (m && !m.contains(e.target)) m.open = false; });
+  document.addEventListener('keydown', (e) => { const m = document.querySelector('details.more[open]'); if (e.key === 'Escape' && m) { m.open = false; m.querySelector('summary').focus(); } });
   jumpLinks();
 }
 
@@ -83,7 +100,7 @@ const showError = (msg) => {
   n.dataset.err = '1'; n.classList.add('err');
   n.innerHTML = `<b>Something broke on this page:</b> ${esc(msg)}. Reload to try again; if it keeps happening, the numbers below may be stale.`;
 };
-window.addEventListener('error', (e) => showError(e.message || 'script error'));
+window.addEventListener('error', (e) => { if (!/ResizeObserver loop/.test(e.message)) showError(e.message || 'script error'); }); // that one is a harmless browser notice
 window.addEventListener('unhandledrejection', (e) => showError(String(e.reason?.message || e.reason)));
 
 let cache = null;
@@ -99,7 +116,7 @@ export async function loadAll() {
   const note = document.getElementById('datanote');
   if (note) note.innerHTML = own
     ? `Your runs: ${data.runs.size} runs, ${data.actions.length} action rows · ${game.name} · <a href="timing.html#import">change</a>`
-    : `<b>Fake data</b> ${game.name} · ${sims} sim runs + ${data.runs.size - sims} video checks, ${data.actions.length.toLocaleString()} action rows · <a href="timing.html#import">load your own</a>${refused ? `<br><b>Your saved runs were not used:</b> ${esc(refused)}.` : ''}`;
+    : `<b>Practice data</b> Made-up runs based on real 2023 numbers. Good for comparing ideas, not a promise. <a href="timing.html">Where it comes from</a>${refused ? `<br><b>Your saved runs were not used:</b> ${esc(refused)}.` : ''}`;
   cache = { game, data, lib, own: !!own };
   return cache;
 }
@@ -166,6 +183,8 @@ const QUOTES = [
 ];
 
 export function footer() {
+  const i = PATH.findIndex(([h]) => h === here), next = here === 'index.html' ? PATH[0] : i >= 0 ? PATH[i + 1] : null;
+  document.body.insertAdjacentHTML('beforeend', `<div class="nextwrap"><a class="next" data-keep href="${next ? next[0] : 'index.html'}"><small>${next ? `Next: step ${PATH.indexOf(next) + 1} of ${PATH.length}` : 'Back to the start'}</small><b>${next ? next[2] : 'See all the steps'}</b>${next ? `<span>${next[3]}</span>` : ''}</a></div>`);
   const [q, who] = QUOTES[Math.floor(Math.random() * QUOTES.length)];
   document.body.insertAdjacentHTML('beforeend', `<footer class="quote"><q>${esc(q)}</q> <span class="who">— ${esc(who)}</span></footer>`);
 }

@@ -5,81 +5,232 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cycles · BEARing</title>
 <link rel="stylesheet" href="lib/style.css">
+<style>
+  .answer .ans { white-space: nowrap; }
+  /* trips on the left, the picked trip on the right */
+  .pick2 { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 22px; align-items: start; margin: 22px 0; } .pick2 > div { display: grid; gap: 22px; } #race { grid-column: 1 / -1; }
+  .pick2 .card { margin: 0; min-width: 0; }
+  @media (max-width: 900px) { .pick2 { grid-template-columns: minmax(0, 1fr); gap: 16px; } .pick2 > div { display: contents; } #rank { order: 1; } #trip { order: 2; } #race { order: 3; } #once { order: 4; } #levels { order: 5; } }
+  .trips { display: grid; gap: 2px; margin: 0 -8px; }
+  button.trip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; width: 100%; text-align: left; border: 1.5px solid transparent; border-radius: 10px; background: none; padding: 6px 8px 8px; font-size: 14.5px; line-height: 1.25; }
+  button.trip:hover { background: var(--surface); border-color: transparent; }
+  button.trip[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+  .trip .hb-t { grid-column: 1 / -1; height: 14px; }
+  .trip .val { font-weight: 650; font-size: 15px; }
+  .win { display: inline-block; background: var(--hl); color: var(--hl-ink); border-radius: 99px; padding: 0 8px; font-size: 12px; font-weight: 650; margin-left: 6px; }
+  .trip small { white-space: nowrap; }
+  .more-btn { margin-top: 10px; }
+  /* points ÷ seconds = points per second */
+  .eq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 14px 0 8px; }
+  .eq > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-width: 84px; }
+  .eq > div b { display: block; font-size: 26px; line-height: 1.1; letter-spacing: -.02em; font-weight: 600; }
+  .eq > div small { font-size: 13px; }
+  .eq > div.out { background: var(--hl); border-color: var(--hl-rule); } .eq > div.out b, .eq > div.out small { color: var(--hl-ink); }
+  .eq > span { font-size: 24px; color: var(--muted); }
+  .dot { border-bottom: 2px dotted var(--accent); }
+  .play { position: relative; }
+  .play .cursor { position: absolute; top: -5px; height: 56px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); display: none; }
+  .playing .cursor { display: block; }
+  .row-btn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0; font-size: 14px; }
+  button.go { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 650; padding: 8px 16px; border-radius: 99px; min-height: 42px; }
+  button.go:hover { background: var(--accent-ink); }
+  .often { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; font-size: 14.5px; margin: 12px 0 0; }
+  /* the race */
+  .lane { display: grid; grid-template-columns: minmax(120px, 20%) minmax(0, 1fr) 74px; gap: 14px; align-items: center; margin: 12px 0; border-radius: 8px; }
+  .ln-n { font-size: 14.5px; line-height: 1.25; } .ln-n small, .ln-v small { display: block; font-size: 12.5px; }
+  .lane.best .ln-n { font-weight: 650; } .ln-n small { font-weight: 400; }
+  .ln-t { position: relative; height: 42px; border-radius: 8px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+  .ln-t .tb { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--grey); overflow: hidden; display: grid; place-items: center; font-style: normal; }
+  .lane.best .ln-t .tb, .lane.on .ln-t .tb { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .ln-t .tb b { display: flex; justify-content: center; }
+  .racing .lane .ln-t .tb { background: linear-gradient(90deg, var(--accent-soft) calc(var(--f, 0) * 100%), transparent 0); box-shadow: inset 0 0 0 1px var(--line-strong); } .racing .ln-t .tb b { opacity: .15; } .racing .ln-t .tb.on b { opacity: 1; } .racing .lane .ln-t .tb.on { background: var(--accent-soft); }
+  .racing .ln-t em { opacity: 0; }
+  .ln-t em { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 10px; font-style: normal; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .ln-v { font-size: 16px; line-height: 1.2; } .ln-v b { white-space: nowrap; }
+  @media (max-width: 620px) { .lane { grid-template-columns: 1fr auto; gap: 4px 10px; margin: 16px 0; } .lane .ln-t { grid-column: 1 / -1; grid-row: 2; } .ln-v { display: flex; gap: 8px; align-items: baseline; } }
+  .whatif { border-top: 1px solid var(--line-strong); margin-top: 18px; padding-top: 14px; } .whatif h4 { font: 500 20px/1.25 var(--serif); margin: 0 0 8px; }
+  input[type=range].cut { width: 100%; accent-color: var(--accent); height: 34px; }
+  .cutlab { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .so { font-size: 16.5px; margin: 14px 0 0; } .so b { color: var(--accent-ink); }
+  @media (max-width: 480px) { .eq { flex-wrap: nowrap; gap: 6px; } .eq > div { padding: 7px 9px; min-width: 0; } .eq > div b { font-size: 22px; } .eq > span { font-size: 18px; } }
+</style>
 </head>
 <body>
 <main>
-<h2>Game breakdown</h2>
-<p>A strategic design breakdown, filled in automatically: every robot action, every scoring cycle, and each cycle assessed with time. The times come from the runs loaded above. Right now those are practice runs built from the 2023 season; the team's own sim runs will replace them.</p>
-<div class="controls">
-  <span><label for="arch">Robot</label><select id="arch"></select></span>
-  <span><label for="tier">Tier for detail</label><select id="tier"></select></span>
+<h2 class="ask">What is each trip worth?</h2>
+<p class="lead">One trip: grab a cone, drive back, score it. Look for the most points per second.</p>
+<div id="pick"></div>
+<div class="answer" id="answer" aria-live="polite">Working it out…</div>
+<div class="pick2">
+  <div><section class="card" id="rank"></section><section class="card" id="once"></section></div>
+  <div><section class="card" id="trip"></section><section class="card" id="levels"></section></div>
+  <section class="card try" id="race"></section>
 </div>
-<div class="story" id="story"></div>
-
-<h3 class="slide">Breakdown – Identifying All Robot Actions</h3>
-<p class="slide-sub">A robot Action is anything that a robot can do within the Rules.</p>
-<div class="two">
-  <div><div class="sheet-title">Robot Action List</div><div class="scroll"><table class="sheet" id="actions"></table></div></div>
-  <div class="best-results"><b>For best results…</b><ul><li>Robots are black boxes: what goes in, what comes out</li><li>Get detailed</li><li>Keep adding</li></ul></div>
-</div>
-
-<h3 class="slide">Breakdown – Identifying All Scoring Cycles</h3>
-<p class="slide-sub">A robot Scoring Cycle is any series of Actions that results in a change of match points.</p>
-<div class="sheet-title">Scoring Cycle List <small>(points / cycle)</small></div>
-<div class="scroll"><table class="sheet" id="cyclelist"></table></div>
-<div id="count" style="margin-top:18px"></div>
-
-<h3 class="slide">Breakdown – Assessing Scoring Cycles with Time</h3>
-<p class="slide-sub">Cycle Time is the sum time of each component Action within the Cycle.</p>
-<div class="two">
-  <div>
-    <div class="sheet-title">Assessing Cycle Time <small>(points / second)</small></div>
-    <div class="scroll"><table class="sheet" id="pps"></table></div>
-    <p class="hint">Rows are grouped by game period; auto and endgame actions happen once a match. Darker Pts/sec = better within its period and tier; the outlined cell is each tier's best repeatable cycle. Click any row to see where its seconds go.</p>
-  </div>
-  <div>
-    <div class="sheet-title">Sim Reference Material</div>
-    <table class="sheet" id="ref"></table>
-    <p class="hint">Every time here is calculated from the loaded runs. <a href="timing.html">All timings</a></p>
-  </div>
-</div>
-
-<h3 class="slide">Breakdown – Points / Sec by Scoring Type</h3>
-<p class="slide-sub">The same evaluation for every way to score: what each one is worth at a ladder of cycle times. Highlighted rows are each tier's measured time.</p>
-<div class="sheets narrow" id="ladders"></div>
+<div id="folds" style="margin-top:26px"></div>
 </main>
 <script type="module">
-import { masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams } from './lib/ui.js';
+import { OPEN, masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams } from './lib/ui.js';
+import * as V from './lib/viz.js';
 import { ppsSheet, ladderRows, actionCount } from './lib/sheets.js';
-import { listCycles, archById, actionCost, actionById } from './shared/model.js';
+import { listCycles, archById, actionCost, actionById, shortZone } from './shared/model.js';
+import { ROW, tripName, isTrip, endless, earns, parts, fit, lane, runRace, levelLines } from './lib/page-cycles.js';
 masthead('cycles.html'); footer();
 const { game, lib, data } = await loadAll();
-const tiers = game.tiers.map((t) => t.id);
-const A = actionById(game);
-$('#arch').innerHTML = `<option value="">Any robot (every action)</option>` + game.archetypes.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
-$('#tier').innerHTML = game.tiers.map((t) => `<option value="${t.id}">${t.label} (${t.desc})</option>`).join('');
-$('#arch').value = param('arch', ''); $('#tier').value = param('tier', game.tiers[0].id); if (!$('#tier').value) $('#tier').value = game.tiers[0].id;
+const tiers = game.tiers.map((t) => t.id), A = actionById(game), DRIVE = game.match.length - game.match.auto;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let arch = param('arch', ''), tier = param('tier', OPEN.tier), picked = null, cut = 2, all = false;
+if (!archById(game, arch)) arch = '';
+if (!tiers.includes(tier)) tier = tiers[0];
+
+const anyPic = '<svg class="robot" viewBox="8 2 108 108" width="56" height="56" aria-hidden="true"><rect x="22" y="75" width="68" height="14" rx="4" fill="var(--grey)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="32" cy="94" r="6.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="80" cy="94" r="6.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><text x="56" y="62" text-anchor="middle" font-size="46" font-weight="700" fill="var(--muted)">?</text></svg>';
+$('#pick').innerHTML = V.tierChips(game, tier) + V.chips('arch', 'Which robot?', [{ v: '', label: 'Any robot', pic: anyPic }, ...game.archetypes.map((a) => ({ v: a.id, label: a.name, pic: V.robotPic(a, { size: 56, color: V.robotVar(game, a.id) }) }))], arch);
+V.onPick('tier', (v) => { tier = v; render(); });
+V.onPick('arch', (v) => { arch = v; picked = null; render(); });
+
+let by, trips, reps, best;                       // by[tier][cycle id], this tier's trips best first
+const cur = () => by[tier][picked] ?? best;
+const low = (s) => s[0].toLowerCase() + s.slice(1);
+const name = (c) => tripName(game, c, { cones: false });
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function render() {
-  const archId = $('#arch').value || null, tier = $('#tier').value;
-  setParams({ arch: $('#arch').value, tier });
-  const can = archId ? new Set(archById(game, archId).can) : null;
-  const ok = (a) => !can || can.has(a.id);
-  const hold = archId ? (archById(game, archId).hold ?? 1) : 1;
-  const strike = (a, text) => ok(a) ? esc(text) : `<s class="sub">${esc(text)}</s>`;
+  setParams({ arch, tier });
+  const archId = arch || null;
+  by = Object.fromEntries(tiers.map((t) => [t, Object.fromEntries(listCycles(game, lib, t, archId).map((x) => [x.id, x]))]));
+  trips = Object.values(by[tier]).filter(isTrip).sort((a, b) => b.pps - a.pps);
+  reps = trips.filter(endless); best = reps[0];
+  if (!by[tier][picked]) picked = best?.id ?? trips[0]?.id;
+  drawAnswer(); drawRank(); drawTrip(); drawRace(); drawLevels(); drawOnce(); drawFolds();
+}
 
-  // ---- robot action list, one column per group
-  const groups = [...new Set(game.actions.map((a) => a.group))];
-  const cols = groups.map((g) => game.actions.filter((a) => a.group === g));
-  const depth = Math.max(...cols.map((c) => c.length));
+function drawAnswer() {
+  if (!best) { $('#answer').innerHTML = 'This robot has no trip it can repeat.'; return; }
+  const close = reps.slice(1).filter((c) => c.pps > best.pps * .97), who = arch ? 'for this robot' : '';
+  $('#answer').innerHTML = `The best trip to repeat ${who} is <span class="ans">${esc(low(name(best)))}</span>${best.cones > 1 ? ` with ${best.cones} cones` : ''}: about ${plural(Math.round(earns(best)), 'point')} every ${Math.round(best.time)} seconds.${close.length ? ` ${esc(name(close[0]))} is about as good.` : ''}`;
+}
+
+// ---- every trip, best first
+function drawRank() {
+  const top = trips[0], few = trips.filter((c) => !endless(c)), short = innerWidth > 900 ? 6 : 5, show = all ? trips : trips.filter((c, i) => i < short || c.id === picked);
+  const max = Math.max(...trips.map((c) => c.pps));
+  $('#rank').innerHTML = `<h3>Every trip, best first</h3><p class="say">Longer bar = more ${V.term('points per second')}. Tap one.</p>
+    <div class="trips">${show.map((c) => `<button type="button" class="trip" data-id="${c.id}" aria-pressed="${c.id === picked}"><span>${esc(name(c))}${c === best ? '<span class="win">★ best to repeat</span>' : ''}${endless(c) ? '' : ` <small>only ${c.pickup.capacity}, mid-field</small>`}${c.cones > 1 ? ` <small>${c.cones} cones</small>` : ''}</span><span class="val">${f2(c.pps)}</span><span class="hb-t"><i style="width:${(100 * c.pps / max).toFixed(1)}%;background:${endless(c) ? 'var(--accent)' : 'var(--copper-rule)'}"></i></span></button>`).join('')}</div>
+    ${trips.length > short ? `<button type="button" class="more-btn" id="all">${all ? 'Show fewer' : `Show all ${trips.length} trips`}</button>` : ''}
+    ${few.length && top && !endless(top) ? `<p class="so"><b>So what?</b> Take the ${few[0].pickup.capacity} staged cones first, then repeat the starred trip.</p>` : best ? `<p class="so"><b>So what?</b> Practice the starred trip before any other.</p>` : ''}`;
+}
+$('#rank').addEventListener('click', (e) => {
+  if (e.target.closest('#all')) { all = !all; drawRank(); $('#all')?.focus(); return; }
+  const b = e.target.closest('.trip'); if (!b) return;
+  picked = b.dataset.id; drawRank(); drawTrip(); drawRace(); $(`.trip[data-id="${picked}"]`)?.focus({ preventScroll: true });
+  const r = $('#trip').getBoundingClientRect(); if (r.top > innerHeight * .6 || r.top < 0) $('#trip').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  playTrip();
+});
+
+// ---- one trip: on the field, as a sum, as a bar of seconds
+function drawTrip() {
+  playId++; $('#trip').classList.remove('playing'); // a new pick stops the old drive
+  const c = cur(); if (!c) { $('#trip').innerHTML = '<h3>No trips</h3>'; return; }
+  const ps = parts(c), sum = { Driving: ps[0].v + ps[2].v, Grabbing: ps[1].v, Scoring: ps[3].v }, [big, bigV] = Object.entries(sum).sort((a, b) => b[1] - a[1])[0];
+  const link = c.points / c.cones - c.score.points.teleop, miss = c.points - earns(c);
+  const TIPS = { Driving: 'Practice the path to shrink it.', Grabbing: 'A more forgiving intake shrinks it.', Scoring: 'Fewer misses shrink it.' };
+  $('#trip').innerHTML = `<h3>${esc(name(c))}${c.cones > 1 ? `, ${c.cones} cones` : ''}</h3>
+    <div id="map"></div>
+    <div class="row-btn"><button type="button" class="go" id="play">▶ Drive this trip</button><span id="clock" class="hint"></span></div>
+    <div class="play"><div class="cursor"></div>${V.stack({ unit: 's', label: 'Where the seconds of this trip go', parts: ps })}</div>
+    <div class="eq"><div${V.tip(`${c.cones > 1 ? `${c.cones} cones, each ` : ''}${c.score.points.teleop} for the cone${link > .05 ? ` + ${f1(link)} toward a link (3 side by side = ${game.links.points} extra)` : ''}${miss >= .05 ? `, minus ${f1(miss)} for misses` : ''}.`)}><b>${f1(earns(c))}</b><small class="dot">points</small></div><span>÷</span><div><b>${f1(c.time)}</b><small>seconds</small></div><span>=</span><div class="out"><b>${f2(c.pps)}</b><small>points per second</small></div></div>
+    <div class="often"><span>Grab works ${Math.round(c.steps[1].p * 10)} of 10</span>${V.tenths(c.steps[1].p)}<span>Score works ${Math.round(c.steps[3].p * 10)} of 10</span>${V.tenths(c.steps[3].p)}</div>
+    <p class="so"><b>${big}</b> takes ${Math.round(bigV)} of the ${Math.round(c.time)} seconds. ${TIPS[big]}</p>`;
+  const zone = c.pickup.zone, others = [...new Set(trips.map((x) => x.pickup.zone))].filter((z) => z !== zone);
+  V.mount('#map', (w) => {
+    const k = (w - 20) / game.field.length, small = w < 520, tag = `<text x="14" y="${10 + game.field.width * k - 7}" class="ax ink halo">${c.score.points.teleop}-point ${ROW[c.score.node]}</text>${k > 8 ? `<text x="${10 + 12.85 * k}" y="${10 + (game.field.width - 5.8) * k}" text-anchor="middle" class="ax">Balance</text>` : ''}`;
+    return V.fieldMap(game, { w, labels: ['grid', 'staged', 'dbl_sub', 'sgl_sub', 'lz_floor'], trips: [...others.map((z) => ({ from: z, to: 'grid', color: 'var(--line-strong)', wide: 2, bow: -14, label: `${shortZone(game, z)} to our grid` })), { from: 'grid', to: zone, color: 'var(--accent)', dash: '2 8', bow: 34, label: `Drive there: ${f1(ps[0].v)} s` }, { from: zone, to: 'grid', color: 'var(--accent)', wide: 4.5, bow: -34, label: `Drive back with ${plural(c.cones, 'cone')}: ${f1(ps[2].v)} s` }], extra: `${tag}<g id="bot" style="display:none"><rect x="-10" y="-10" width="20" height="20" rx="5" fill="var(--us)" stroke="var(--ink)" stroke-width="2"/><g id="load">${Array.from({ length: c.cones }, (_, i) => `<path d="M${(i - (c.cones - 1) / 2) * 8 - 4} 5h8l-4-11z" fill="var(--cone-edge)"/>`).join('')}</g></g>` });
+  });
+}
+// drive the picked trip at 5x speed: the robot on the field and the cursor on the bar move together
+let playId = 0;
+function playTrip() {
+  if (still) return;
+  const id = ++playId, c = cur(), ps = parts(c), box = $('#trip'), secs = c.time, t0 = performance.now(), quad = (t) => { const g = box.querySelectorAll('#map svg > g path[stroke-dasharray]'); return [...g].filter((x) => x.getAttribute('stroke') === 'var(--accent)')[t]; };
+  box.classList.add('playing');
+  const step = (now) => {
+    if (id !== playId) return;
+    const bot = box.querySelector('#bot'), out = quad(0), back = quad(1), t = Math.min(secs, (now - t0) / 1000 * 5); if (!bot || !out || !back) return box.classList.remove('playing');
+    let i = 0, u = t; while (i < 3 && u > ps[i].v) { u -= ps[i].v; i++; }
+    const f = ps[i].v ? Math.min(1, u / ps[i].v) : 1, on = i < 2 ? out : back, L = on.getTotalLength(), q = on.getPointAtLength(L * (i % 2 ? (i === 1 ? 1 : 1) : f));
+    bot.style.display = ''; bot.setAttribute('transform', `translate(${q.x} ${q.y})`); box.querySelector('#load').style.opacity = i === 2 || i === 3 ? 1 : 0;
+    box.querySelector('.cursor').style.left = `${100 * t / secs}%`; $('#clock').textContent = `${ps[i].name}: ${t.toFixed(0)} s`;
+    if (t < secs) return requestAnimationFrame(step);
+    bot.style.display = 'none'; box.classList.remove('playing'); $('#clock').textContent = `Done in ${f1(secs)} s (shown 5 times faster)`;
+  };
+  requestAnimationFrame(step);
+}
+$('#trip').addEventListener('click', (e) => { if (e.target.closest('#play')) playTrip(); });
+
+// ---- the race: whole trips in the driving time
+const lanesNow = () => { const l = ['high', 'mid', 'low'].map((r) => reps.find((c) => c.score.node === r)).filter(Boolean), c = cur(); if (c && !l.includes(c)) l.push(c); return l; };
+function drawRace() {
+  const l = lanesNow(), c = cur(); if (!l.length) { $('#race').hidden = true; return; } $('#race').hidden = false;
+  const pts = (x) => Math.round(fit(game, x).pts), win = Math.max(...l.map(pts)), tied = l.filter((x) => pts(x) === win), solo = l.length === 1, upset = best && tied.every((x) => x.pps < best.pps);
+  const max = Math.max(2, Math.min(12, Math.floor(c.time * .5))); cut = Math.min(cut, max);
+  $('#race').innerHTML = `<h3>${solo ? `${plural(fit(game, l[0]).used, 'trip')} fit, for ${win} points` : tied.length > 1 ? `Race: a tie at ${win} points` : `Race: ${esc(low(name(tied[0])))} wins with ${win} points`}</h3>
+    <p class="say">${DRIVE} seconds of driving, no stops. ${upset ? `${esc(name(best))} earns more per second, but wastes the last ${Math.round(fit(game, best).left)} seconds.` : 'Each block is one full trip.'}</p>
+    <div id="lanes"></div><div class="row-btn"><button type="button" class="go" id="run">▶ ${solo ? 'Play it' : 'Run the race'}</button><b id="raceclock"></b></div>
+    <div class="whatif"><h4>What if ${esc(low(name(c)))} were <span class="ans" id="cutv"></span>?</h4>
+    <input type="range" class="cut" id="cut" min="0" max="${max}" step="0.5" value="${cut}" aria-label="Seconds faster per trip"><div class="cutlab"><span>same speed</span><span>${max} s faster</span></div>
+    <div id="cutout"></div><p class="so" id="cutso" aria-live="polite"></p></div>`;
+  V.mount('#lanes', (w) => l.map((x) => lane(game, x, { name: name(x), w: laneW(w), on: solo, best: !solo && pts(x) === win, note: `${f1(x.time)} s a trip` })).join(''));
+  drawCut();
+}
+const two = (a, b) => { const d = cut && f2(a) === f2(b) ? 3 : 2; return `${a.toFixed(d)} → ${b.toFixed(d)}`; };
+const laneW = (w) => (w < 560 ? w : w * .72);
+$('#race').addEventListener('click', (e) => { if (e.target.closest('#run')) runRace($('#lanes'), DRIVE, { clock: $('#raceclock') }); });
+
+// what if the picked trip were faster? Same math as the points per second ladders: points that land, divided by seconds
+function drawCut() {
+  const c = cur(), t = c.time - cut, a = fit(game, c), b = fit(game, c, t);
+  $('#cutv').textContent = cut ? `${cut} s faster` : 'just as fast';
+  V.mount('#cutout', (w) => lane(game, c, { w: laneW(w), time: t, name: `${f1(t)} s a trip`, note: `${two(c.pps, earns(c) / t)} points per second`, on: true }));
+  const need = Math.ceil((c.time - DRIVE / (a.n + 1)) * 10) / 10, gain = Math.round(b.pts) - Math.round(a.pts);
+  $('#cutso').innerHTML = a.why ? `<b>No extra points.</b> ${a.why === 'row' ? 'The row is already full, so we need a second place to score.' : `There are only ${c.pickup.capacity} staged cones.`}`
+    : b.used > a.used ? `<b>+${plural(gain, 'point')}</b> from ${plural(b.used - a.used, 'more trip')}.${b.why === 'row' ? ' Now the row is full.' : b.why ? ' Now the cones are gone.' : ''}`
+      : `<b>No extra trip yet.</b> One more fits when we are ${need.toFixed(1)} seconds faster.`;
+}
+$('#race').addEventListener('input', (e) => { if (e.target.id === 'cut') { cut = +e.target.value; drawCut(); } });
+
+// ---- the best trip into each row, from Struggling to Elite
+function drawLevels() {
+  const order = [...game.tiers].reverse(), rows = ['high', 'mid', 'low'], bestIn = (t, r) => Object.values(by[t]).filter((c) => endless(c) && c.score.node === r).sort((a, b) => b.pps - a.pps)[0];
+  const have = rows.filter((r) => bestIn(tier, r)), win = order.map((t) => have.map((r) => bestIn(t.id, r)).sort((a, b) => b.pps - a.pps)[0]);
+  if (!have.length) { $('#levels').hidden = true; return; } $('#levels').hidden = false;
+  const shade = { high: 'var(--accent-ink)', mid: 'color-mix(in srgb, var(--accent) 72%, var(--bg))', low: 'var(--copper-rule)' }, wr = win.map((c) => c.score.node), first = wr[0], last = wr.at(-1), flips = first !== last;
+  const up = (win.at(-1).pps / win[0].pps).toFixed(1).replace(/\.0$/, ''), T0 = V.tierWord(order[0]), T1 = V.tierWord(order.at(-1));
+  $('#levels').innerHTML = `<h3>${flips ? `The ${ROW[last]} pays off when you are good` : `${T1} teams earn ${up}× what ${T0.toLowerCase()} teams do`}</h3><p class="say">${have.length < 2 ? `This robot scores in the ${ROW[last]} only.` : `◆ = best row. ${flips ? `${T0} teams do better in the ${ROW[first]}.` : new Set(wr).size > 1 ? '' : `It is the ${ROW[last]} at every level.`}`}</p><div id="lv"></div>`;
+  V.mount('#lv', (w) => levelLines({ w, here: order.findIndex((t) => t.id === tier), tiers: order.map((t) => V.tierWord(t)), label: 'Points per second of the best trip into each row, at each team level', series: have.map((r) => ({ name: `${ROW[r][0].toUpperCase()}${ROW[r].slice(1)}`, color: shade[r], bold: r === last, pts: order.map((t, i) => { const c = bestIn(t.id, r); return { y: c.pps, best: c === win[i], tip: `${V.tierWord(t)}: ${name(c)}, ${f2(c.pps)} points per second (${f1(c.time)} s a trip)` }; }) })) }));
+}
+
+// ---- once a match: leave, balance, park
+function drawOnce() {
+  const l = Object.values(by[tier]).filter((c) => !isTrip(c)).sort((a, b) => b.pps - a.pps), NAME = { mobility: 'Leave our zone', balance_auto: 'Balance in auto', balance_end: 'Balance at end', park: 'Park at end' };
+  const end = by[tier].balance_end ?? by[tier].park, top = trips[0], beat = top && l.every((c) => c.pps > top.pps);
+  $('#once').innerHTML = `<h3>${beat ? 'Once a match, and better than any cone' : 'Things you do once a match'}</h3><p class="say">${by[tier].balance_end ? `Balancing is worth ${Math.round(by[tier].balance_end.points)} points for ${Math.round(by[tier].balance_end.time)} seconds of work.` : `This robot skips the ${V.term('charge station')}.`}</p>
+    ${V.hbars({ unit: 'pts/s', fmt: f2, label: 'Points per second of the one-time actions', rows: l.map((c) => ({ name: NAME[c.id] ?? c.label, note: `${Math.round(c.points)} points in ${Math.round(c.time)} s`, v: c.pps, color: 'var(--copper-rule)', tip: `${c.label}: ${f1(c.points)} points in ${f1(c.time)} s = ${f2(c.pps)} points per second` })), mark: best && { v: best.pps, label: 'best cone trip to repeat' } })}
+    ${end ? `<p class="so"><b>So what?</b> Save ${Math.ceil(end.time)} seconds at the end to ${end.id === 'park' ? 'park' : 'balance'}.${by[tier].balance_end && by[tier].park ? ' Balance or park, not both.' : ''}</p>` : ''}`;
+}
+
+// ---- the full sheets, folded
+function drawFolds() {
+  const open = new Set([...document.querySelectorAll('#folds details[open]')].map((d) => d.id));
+  const archId = arch || null, can = arch ? new Set(archById(game, arch).can) : null, ok = (a) => !can || can.has(a.id), hold = arch ? (archById(game, arch).hold ?? 1) : 1;
+  const strike = (a, text) => (ok(a) ? esc(text) : `<s class="sub">${esc(text)}</s>`), F = (id, title, html) => V.fold(title, html, { id, open: open.has(id) });
+
+  // robot action list, one column per group
+  const groups = [...new Set(game.actions.map((a) => a.group))], cols = groups.map((g) => game.actions.filter((a) => a.group === g)), depth = Math.max(...cols.map((c) => c.length));
   let h = `<tr>${groups.map((g) => `<th style="min-width:13em">${esc(g)}</th>`).join('')}</tr>`;
   for (let i = 0; i < depth; i++) h += `<tr>${cols.map((c) => `<td>${c[i] ? strike(c[i], c[i].label) : ''}</td>`).join('')}</tr>`;
-  $('#actions').innerHTML = h;
+  const actions = `<p class="slide-sub">A robot Action is anything that a robot can do within the Rules.</p><div class="two"><div><div class="sheet-title">Robot Action List</div><div class="scroll"><table class="sheet" id="actions">${h}</table></div></div><div class="best-results"><b>For best results…</b><ul><li>Robots are black boxes: what goes in, what comes out</li><li>Get detailed</li><li>Keep adding</li></ul></div></div>`;
 
-  // ---- scoring cycle list: starting location -> drive -> ending position -> drive
-  const pickups = game.actions.filter((a) => a.type === 'pickup');
-  const scores = game.actions.filter((a) => a.type === 'score');
-  const n = Math.max(pickups.length, scores.length);
+  // scoring cycle list: starting location -> drive -> ending position -> drive
+  const pickups = game.actions.filter((a) => a.type === 'pickup'), scores = game.actions.filter((a) => a.type === 'score'), n = Math.max(pickups.length, scores.length);
   let c = `<tr><th></th><th>Cone Starting Location</th><th></th><th></th><th>Cone Ending Position</th><th></th></tr>`;
   for (let i = 0; i < n; i++) {
     const p = pickups[i], s = scores[i];
@@ -89,100 +240,69 @@ function render() {
       <td class="n">${s ? `${s.points.teleop}${s.link ? '+' : ''}` : ''}</td><td>${s ? strike(s, `${s.node === 'low' ? 'Hybrid' : s.node[0].toUpperCase() + s.node.slice(1)} node (${s.capacity})`) : ''}</td>
       ${i === 0 ? `<td class="arrow" rowspan="${n}">-&gt; Drive to Pickup Location -&gt;</td>` : ''}</tr>`;
   }
-  $('#cyclelist').innerHTML = c + `<tr><td colspan="6" class="sub">Left numbers: cones available there (∞ = the human player keeps feeding). Right numbers: teleop points per cone (auto: 6 / 4 / 3). One cone per node; once all 27 are full, a second cone in a node adds 3 (supercharged). + = cones also make links: every 3 side by side in any row adds 5. Crossed out = this robot can't.${hold > 1 ? ` This robot holds ${hold} cones, so one cycle is ${hold} pickups and ${hold} places.` : ''}</td></tr>`;
+  const cyclelist = `<p class="slide-sub">A robot Scoring Cycle is any series of Actions that results in a change of match points.</p><div class="sheet-title">Scoring Cycle List <small>(points / cycle)</small></div><div class="scroll"><table class="sheet" id="cyclelist">${c}<tr><td colspan="6" class="sub">Left numbers: cones available there (∞ = the human player keeps feeding). Right numbers: teleop points per cone (auto: ${scores.map((s) => s.points.auto).join(' / ')}). One cone per node; once all ${scores.reduce((k, s) => k + s.capacity, 0)} are full, a second cone in a node adds ${game.supercharge?.points ?? 3} (supercharged). + = cones also make links: every ${game.links.size} side by side in any row adds ${game.links.points}. Crossed out = this robot can't.${hold > 1 ? ` This robot holds ${hold} cones, so one cycle is ${hold} pickups and ${hold} places.` : ''}</td></tr></table></div>`;
 
-  // ---- action count
-  const reach = scores.filter((a) => ok(a) && a.capacity);
-  const nodes = reach.reduce((s, a) => s + a.capacity, 0);
-  // links in every row, 3 per 9-node row
-  const maxLinks = reach.filter((a) => a.link).reduce((k, a) => k + Math.floor(a.capacity / game.links.size), 0);
-  const reachHigh = ok(A.score_high) ? A.score_high.capacity : 0;
+  // action count
+  const reach = scores.filter((a) => ok(a) && a.capacity), nodes = reach.reduce((s, a) => s + a.capacity, 0), maxLinks = reach.filter((a) => a.link).reduce((k, a) => k + Math.floor(a.capacity / game.links.size), 0), reachHigh = ok(A.score_high) ? A.score_high.capacity : 0;
   const cones = (n) => { const cyc = Math.ceil(n / hold); return [`${cyc} – cycles total${hold > 1 ? ` (${hold} cones a trip)` : ''}`, `${cyc * 2 + n * 2} – actions total`, `${n} – pick up a cone`, `${n} – place a cone`]; };
-  $('#count').innerHTML = `<div class="sheets narrow">` + [
+  const count = `<p>Links count in every row: this robot's rows allow up to ${maxLinks}. The sustainability ${V.term('ranking point')} needs ${game.ranking.links}, or ${game.ranking.linksCoop} with the co-op bonus.</p><div class="sheets narrow">` + [
     actionCount('Action Count: fill the high row', reachHigh ? cones(reachHigh) : ['This robot can not reach the high row']),
     actionCount('Action Count: fill every cone node it can reach', cones(nodes)),
     actionCount(`Action Count: sustainability RP (${game.ranking.links} links)`, [`${game.ranking.links * game.links.size} – cones in finished links needed (${game.ranking.linksCoop * game.links.size} with co-op)`, `${maxLinks} – most links in the rows this robot reaches`, `<b>${maxLinks >= game.ranking.links ? 'Within reach of the grid' : 'Needs partners in other rows'}</b>, but it takes a whole alliance`]),
     actionCount('Action Count: activation RP (26 charge pts)', [`${(ok(A.balance_auto) ? 12 : 0) + (ok(A.balance_end) ? 10 : 0)} – most one robot can add (12 auto + 10 endgame)`, `2 – actions (dock + engage, twice)`, `<b>Takes partners</b>: e.g. auto engage + 2 endgame engages = 32`]),
   ].join('') + `</div>`;
 
-  // ---- points per second, all tiers
-  const by = Object.fromEntries(tiers.map((t) => [t, Object.fromEntries(listCycles(game, lib, t, archId).map((x) => [x.id, x]))]));
-  // rows grouped by game period, best first within each period
-  const PERIODS = [['auto', 'Auto'], ['teleop', 'Teleop'], ['endgame', 'Endgame']];
-  const top = tiers[0];
-  const periods = PERIODS.map(([ph, name]) => [ph, name, Object.values(by[top]).filter((x) => x.phase === ph).sort((p, q) => q.pps - p.pps)]).filter(([, , g]) => g.length);
-  const rows = Object.values(by[top]).sort((p, q) => q.pps - p.pps);
-  // repeatable = an endless pickup (not the 4 staged cones) into a node
-  const rep = (x) => x.kind === 'cycle' && !x.pickup.capacity;
-  const bestPps = Object.fromEntries(tiers.map((t) => [t, Math.max(...Object.values(by[t]).filter(rep).map((x) => x.pps))]));
-  // conditional formatting: pts/sec shaded within its period and tier column; points as a data bar
-  const range = {};
+  // points per second, all tiers, grouped by game period, best first within each period
+  const PERIODS = [['auto', 'Auto'], ['teleop', 'Teleop'], ['endgame', 'Endgame']], top = tiers[0];
+  const periods = PERIODS.map(([ph, nm]) => [ph, nm, Object.values(by[top]).filter((x) => x.phase === ph).sort((p, q) => q.pps - p.pps)]).filter(([, , g]) => g.length);
+  const bestPps = Object.fromEntries(tiers.map((t) => [t, Math.max(...Object.values(by[t]).filter(endless).map((x) => x.pps))])), range = {};
   for (const [ph, , g] of periods) for (const t of tiers) { const v = g.map((x) => by[t][x.id].pps); range[ph + t] = [Math.min(...v), Math.max(...v)]; }
   const maxPts = Math.max(...Object.values(by[top]).map((x) => x.points));
   const shade = (v, [lo, hi]) => { const k = hi > lo ? (v - lo) / (hi - lo) : 1; return `background:color-mix(in srgb, var(--accent) ${Math.round(6 + 44 * k)}%, transparent)`; };
   const bar = (v) => `background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) ${Math.round(100 * v / maxPts)}%, transparent 0)`;
   const head = `<tr><th rowspan="2" colspan="2">Points / Sec Evaluations</th><th rowspan="2" class="v">Points</th>${tiers.map((t) => `<th colspan="2" class="c" style="text-align:center">${t}</th>`).join('')}</tr><tr>${tiers.map(() => `<th class="v">Time</th><th class="v">Pts/sec</th>`).join('')}</tr>`;
-  $('#pps').innerHTML = head + periods.map(([ph, name, g]) => g.map((x, i) => `<tr class="click ${ph === 'auto' ? 'auto' : ph === 'endgame' ? 'grey' : ''}" data-id="${x.id}" data-ph="${ph}">` +
-    (i === 0 ? `<th rowspan="${g.length}" class="period" data-ph="${ph}" style="writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-weight:600;letter-spacing:.06em;padding:6px 4px;white-space:nowrap">${name}</th>` : '') +
+  const matrix = head + periods.map(([ph, nm, g]) => g.map((x, i) => `<tr class="click ${ph === 'auto' ? 'auto' : ph === 'endgame' ? 'grey' : ''}" data-id="${x.id}" data-ph="${ph}" tabindex="0">` +
+    (i === 0 ? `<th rowspan="${g.length}" class="period" data-ph="${ph}" style="writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-weight:600;letter-spacing:.06em;padding:6px 4px;white-space:nowrap">${nm}</th>` : '') +
     `<td>${esc(x.label)}</td><td class="n" title="${esc(x.pointsNote)}" style="${bar(x.points)}">${f1(x.points)}</td>` +
-    tiers.map((t) => { const c = by[t][x.id], best = c.pps === bestPps[t] && rep(x);
-      return `<td class="n sub-n">${f1(c.time)}</td><td class="n" style="${shade(c.pps, range[ph + t])}${best ? ';box-shadow:inset 0 0 0 2px var(--accent);font-weight:700' : ''}">${f2(c.pps)}</td>`; }).join('') + `</tr>`).join('')).join('');
-  $('#pps').onclick = (e) => {
-    const tr = e.target.closest('tr.click'); if (!tr) return;
-    const next = tr.nextElementSibling;
-    const cell = $('#pps').querySelector(`th.period[data-ph="${tr.dataset.ph}"]`);
-    if (next?.classList.contains('detail')) { next.remove(); cell.rowSpan--; return; }
-    cell.rowSpan++;
-    const x = by[tier][tr.dataset.id];
-    const parts = x.steps.map((st) => `<tr><td>${esc(st.label)}</td><td class="n">${st.part === 'travel' ? `${f2(st.travel)} s` : `${f2(st.align * st.pDone / st.p)} s`}</td><td class="sub">${st.part === 'travel' ? (st.travelScope === 'runs' ? `${st.travelN} sim trips` : 'estimated') : `${f2(st.align)} s a try, ${pct(st.p)} success, up to 3 tries · ${st.alignN} sim attempts`}</td></tr>`).join('');
-    tr.insertAdjacentHTML('afterend', `<tr class="detail" data-ph="${tr.dataset.ph}"><td colspan="${2 + tiers.length * 2}"><table class="sheet"><caption>${esc(x.label)} at ${tier} level</caption>${parts}<tr class="total"><td>Cycle time</td><td class="n">${f1(x.time)} s</td><td></td></tr></table><span class="hint">A missed cone gets up to 3 tries, then is dropped; pts/s counts the chance it lands. Points: ${esc(x.pointsNote)}.</span></td></tr>`);
-  };
+    tiers.map((t) => { const c = by[t][x.id], b = c.pps === bestPps[t] && endless(x); return `<td class="n sub-n">${f1(c.time)}</td><td class="n" style="${shade(c.pps, range[ph + t])}${b ? ';box-shadow:inset 0 0 0 2px var(--accent);font-weight:700' : ''}">${f2(c.pps)}</td>`; }).join('') + `</tr>`).join('')).join('');
+  const pps = `<p class="slide-sub">Cycle Time is the sum time of each component Action within the Cycle.</p><div class="sheet-title">Assessing Cycle Time <small>(points / second)</small></div><div class="scroll"><table class="sheet" id="pps">${matrix}</table></div><p class="hint">Rows are grouped by game period; auto and endgame actions happen once a match. Darker Pts/sec = better within its period and tier; the outlined cell is each tier's best repeatable cycle. Click any row to see where its seconds go.</p>`;
 
-  // ---- sim reference material
+  // sim reference material
   const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d' && !r.practice && (!archId || r.archetype === archId) && r.tier === tier).length;
-  const al = (tc) => actionCost(lib, { zone: 'grid', timeClass: tc, type: 'score' }, 'grid', tier, archId);
-  const tr = (a, b) => actionCost(lib, { zone: b, timeClass: 'park', type: 'endgame' }, a, tier, archId).travel;
-  $('#ref').innerHTML = [
-    [`Sim runs (${tier}${archId ? ', this robot' : ''})`, sims, 'runs'],
-    ['Place cone high', f2(al('place_high').align), 'sec'],
-    ['High cone success', pct(al('place_high').p), ''],
-    ['Place cone mid', f2(al('place_mid').align), 'sec'],
-    ['Place cone hybrid', f2(al('place_low').align), 'sec'],
-    ['Shelf intake', f2(al('intake_shelf').align), 'sec'],
-    ['Grid ↔ double substation', f2(tr('grid', 'dbl_sub')), 'sec'],
-    ['Grid ↔ staged cones', f2(tr('grid', 'staged')), 'sec'],
-    ['Dock and engage', f2(al('balance').align), 'sec'],
-    ['Engage success', pct(al('balance').p), ''],
-  ].map(([k, v, u]) => `<tr><td>${k}</td><td class="n">${v}</td><td>${u}</td></tr>`).join('');
+  const al = (tc) => actionCost(lib, { zone: 'grid', timeClass: tc, type: 'score' }, 'grid', tier, archId), tr = (a, b) => actionCost(lib, { zone: b, timeClass: 'park', type: 'endgame' }, a, tier, archId).travel;
+  const ref = `<table class="sheet" id="ref">${[[`Sim runs (${tier}${archId ? ', this robot' : ''})`, sims, 'runs'], ['Place cone high', f2(al('place_high').align), 'sec'], ['High cone success', pct(al('place_high').p), ''], ['Place cone mid', f2(al('place_mid').align), 'sec'], ['Place cone hybrid', f2(al('place_low').align), 'sec'], ['Shelf intake', f2(al('intake_shelf').align), 'sec'], ['Grid ↔ double substation', f2(tr('grid', 'dbl_sub')), 'sec'], ['Grid ↔ staged cones', f2(tr('grid', 'staged')), 'sec'], ['Dock and engage', f2(al('balance').align), 'sec'], ['Engage success', pct(al('balance').p), '']].map(([k, v, u]) => `<tr><td>${k}</td><td class="n">${v}</td><td>${u}</td></tr>`).join('')}</table><p class="hint">This page is a strategic design breakdown, filled in automatically: every robot action, every scoring cycle, each cycle assessed with time. Every time here is calculated from the loaded runs: practice runs built from the 2023 season for now, the team's own sim runs later. <a href="timing.html" data-keep>All timings</a></p>`;
 
-  // ---- the same points/sec sheet for each scoring type
-  const fastest = (scoreId, t) => Math.min(...Object.values(by[t]).filter((x) => x.kind === 'cycle' && x.score.id === scoreId).map((x) => x.time / (x.cones || 1))); // seconds per cone
-  const meas = (fn) => Object.fromEntries(tiers.map((t) => [t, fn(t)]).filter(([, v]) => Number.isFinite(v)));
-  const L = game.links;
+  // the same points/sec sheet for each scoring type
+  const cyc = (id, t) => Object.values(by[t]).filter((x) => isTrip(x) && x.score.id === id), fastest = (id, t) => Math.min(...cyc(id, t).map((x) => x.time / (x.cones || 1))); // seconds per cone
+  const meas = (fn) => Object.fromEntries(tiers.map((t) => [t, fn(t)]).filter(([, v]) => Number.isFinite(v))), L = game.links;
   // chance the fastest measured cycle into this node lands (pickup and place), so measured rows match the main table
-  const landed = (scoreId, t) => { const c = Object.values(by[t]).filter((x) => x.kind === 'cycle' && x.score.id === scoreId).sort((a, b) => a.time - b.time)[0]; return c ? c.steps[1].pDone * c.steps[3].pDone : NaN; };
-  const sheetsOut = [];
-  const coneTimes = [8, 10, 12, 14, 16, 18, 20];
-  for (const [id, name] of [['score_high', 'Scoring cone high'], ['score_mid', 'Scoring cone mid'], ['score_low', 'Scoring cone hybrid']]) {
+  const landed = (id, t) => { const c = cyc(id, t).sort((a, b) => a.time - b.time)[0]; return c ? c.steps[1].pDone * c.steps[3].pDone : NaN; };
+  const sheets = [];
+  for (const [id, nm] of [['score_high', 'Scoring cone high'], ['score_mid', 'Scoring cone mid'], ['score_low', 'Scoring cone hybrid']]) {
     if (!ok(A[id])) continue;
     const pts = A[id].points.teleop + (A[id].link ? (L.points / L.size) * (L.credit ?? 1) : 0);
-    sheetsOut.push(ppsSheet(`${name.replace('Scoring ', '')} <span class="sub">(${A[id].points.teleop}${A[id].link ? ` + ${L.points}/${L.size} link × ${Math.round((L.credit ?? 1) * 100)}%` : ''} pts, teleop)</span>`, ladderRows(name, +pts.toFixed(2), coneTimes, meas((t) => fastest(id, t)), meas((t) => landed(id, t)))));
+    sheets.push(ppsSheet(`${nm.replace('Scoring ', '')} <span class="sub">(${A[id].points.teleop}${A[id].link ? ` + ${L.points}/${L.size} link × ${Math.round((L.credit ?? 1) * 100)}%` : ''} pts, teleop)</span>`, ladderRows(nm, +pts.toFixed(2), [8, 10, 12, 14, 16, 18, 20], meas((t) => fastest(id, t)), meas((t) => landed(id, t)))));
   }
-  for (const [id, name, times] of [['balance_auto', 'Engaging in auto', [2, 3, 5, 8, 10]], ['balance_end', 'Engaging at the end', [2, 3, 5, 8, 10]], ['mobility', 'Leaving the community', [1, 2, 3, 5]]]) {
+  for (const [id, nm, times] of [['balance_auto', 'Engaging in auto', [2, 3, 5, 8, 10]], ['balance_end', 'Engaging at the end', [2, 3, 5, 8, 10]], ['mobility', 'Leaving the community', [1, 2, 3, 5]]]) {
     if (!ok(A[id])) continue;
     const pts = typeof A[id].points === 'number' ? A[id].points : A[id].points.ok;
-    sheetsOut.push(ppsSheet(`${name.replace(/ing /, 'e ').replace('Engage in', 'Engage in')} <span class="sub">(${pts} pts, once)</span>`, ladderRows(name, pts, times, meas((t) => by[t][id]?.time)).map((r) => ({ ...r, grey: !r.mark }))));
+    sheets.push(ppsSheet(`${nm.replace(/ing /, 'e ')} <span class="sub">(${pts} pts, once)</span>`, ladderRows(nm, pts, times, meas((t) => by[t][id]?.time)).map((r) => ({ ...r, grey: !r.mark }))));
   }
-  $('#ladders').innerHTML = sheetsOut.map((x) => `<div>${x}</div>`).join('');
+  const ladders = `<p class="slide-sub">The same evaluation for every way to score: what each one is worth at a ladder of cycle times. Highlighted rows are each tier's measured time.</p><div class="sheets narrow" id="ladders">${sheets.map((x) => `<div>${x}</div>`).join('')}</div>`;
 
-  const reps = rows.filter(rep);
-  const b7 = Object.values(by['mean']).filter(rep).sort((p, q) => q.pps - p.pps)[0];
-  $('#story').innerHTML = reps.length ? `<ul>
-    <li>Best repeatable cycle at +2σ: <span class="ans">${esc(reps[0].label)}, ${f2(reps[0].pps)} pts/s</span>. At the mean: ${esc(b7.label)}, ${f2(b7.pps)} pts/s.</li>
-    ${by[top].balance_auto || by[top].balance_end ? `<li>The charge station beats every cone cycle per second: ${[by[top].balance_auto && `${f2(by[top].balance_auto.pps)} pts/s in auto`, by[top].balance_end && `${f2(by[top].balance_end.pps)} in the endgame`].filter(Boolean).join(', ')}.</li>` : '<li>This robot can not use the charge station, the best points per second in the game.</li>'}
-    <li>Links count in every row: this robot's rows allow up to ${maxLinks}. The sustainability ranking point needs ${game.ranking.links}, or ${game.ranking.linksCoop} with the co-op bonus.</li></ul>` : '<p class="hint">This robot has no repeatable cycles.</p>';
+  $('#folds').innerHTML = F('f-pps', 'Every trip at every level', pps) + F('f-ladders', 'Points per second ladders', ladders) + F('f-actions', 'Everything a robot can do', actions) + F('f-cycles', 'Where cones start and end', cyclelist) + F('f-count', 'Trips to fill the grid or earn a ranking point', count) + F('f-ref', 'The measured times', ref);
 }
-$('#arch').onchange = render; $('#tier').onchange = render;
+// a row of the big sheet opens to show where its seconds go
+function openRow(tr) {
+  const sheet = $('#pps'), next = tr.nextElementSibling, cell = sheet.querySelector(`th.period[data-ph="${tr.dataset.ph}"]`);
+  if (next?.classList.contains('detail')) { next.remove(); cell.rowSpan--; return; }
+  cell.rowSpan++;
+  const x = by[tier][tr.dataset.id];
+  const rows = x.steps.map((st) => `<tr><td>${esc(st.label)}</td><td class="n">${st.part === 'travel' ? `${f2(st.travel)} s` : `${f2(st.align * st.pDone / st.p)} s`}</td><td class="sub">${st.part === 'travel' ? (st.travelScope === 'runs' ? `${st.travelN} sim trips` : 'estimated') : `${f2(st.align)} s a try, ${pct(st.p)} success, up to 3 tries · ${st.alignN} sim attempts`}</td></tr>`).join('');
+  tr.insertAdjacentHTML('afterend', `<tr class="detail" data-ph="${tr.dataset.ph}"><td colspan="${2 + tiers.length * 2}"><table class="sheet"><caption>${esc(x.label)} at ${tier} level</caption>${rows}<tr class="total"><td>Cycle time</td><td class="n">${f1(x.time)} s</td><td></td></tr></table><span class="hint">A missed cone gets up to 3 tries, then is dropped; pts/s counts the chance it lands. Points: ${esc(x.pointsNote)}.</span></td></tr>`);
+}
+$('#folds').addEventListener('click', (e) => { const tr = e.target.closest('#pps tr.click'); if (tr) openRow(tr); });
+$('#folds').addEventListener('keydown', (e) => { const tr = e.target.closest('#pps tr.click'); if (tr && e.key === 'Enter') openRow(tr); });
 render();
 </script>
 </body>

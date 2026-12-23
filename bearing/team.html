@@ -3,120 +3,125 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>9408 · BEARing</title>
+<title>Our team, 9408 · BEARing</title>
 <link rel="stylesheet" href="lib/style.css">
 <style>
-  .lad { position: relative; height: 34px; min-width: 300px; }
-  .lad .rail { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--line-strong); }
-  .lad .tk { position: absolute; top: 6px; width: 1px; height: 12px; background: var(--muted); }
-  .lad .tl { position: absolute; top: 19px; transform: translateX(-50%); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
-  .lad .dot { position: absolute; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
-  table.sheet.team td.v { white-space: nowrap; text-align: right; }
-  table.sheet.team td.note { font-size: 12.5px; color: var(--muted); min-width: 200px; max-width: 340px; }
-  table.sheet.team td.where { white-space: nowrap; }
-  ol.srcs { font-size: 13px; color: var(--muted); padding-left: 26px; }
+  h4 { font: 500 20px var(--serif); margin: 20px 0 4px; }
+  .us-row { display: grid; grid-template-columns: 250px 1fr; gap: 20px; align-items: center; border-top: 1px solid var(--line-strong); padding: 10px 0; } .us-row p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); } .us-row b.next { display: block; font-size: 14px; color: var(--accent-ink); }
+  .trk { position: relative; display: block; height: 58px; margin: 0 14px; } .trk::before { content: ""; position: absolute; left: 0; right: -10px; top: 28px; height: 2px; background: var(--line-strong); }
+  .trk s { position: absolute; top: 25px; height: 8px; border-radius: 4px; background: var(--grey); } .trk i { position: absolute; top: 29px; font-style: normal; } .trk i.dot { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); }
+  .trk em { position: absolute; top: 39px; transform: translateX(-50%); font: 600 12.5px/1.2 var(--sans); color: var(--muted); white-space: nowrap; } .trk em.up { top: 3px; } .trk em.you { color: var(--ink); font-size: 14px; top: -1px; } .trk i.pw { display: none; }
+  .trk i.us { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 3px; transform: rotate(45deg); background: var(--us); box-shadow: 0 0 0 2px var(--ink); z-index: 2; }
+  .trip { margin: 12px 0; } .tr-n { display: flex; justify-content: space-between; font-size: 14.5px; } .tr-n span { font-weight: 650; } .tr-b { display: flex; gap: 2px; height: 44px; margin-top: 4px; transition: width .25s; } .tr-b i { display: grid; place-items: center; font-style: normal; min-width: 3px; } .tr-b i:first-child { border-radius: 8px 0 0 8px; } .tr-b i:last-child { border-radius: 0 8px 8px 0; } @media (max-width: 620px) { .tr-b i.sm em { display: none; } } .tr-b em { font: 650 13.5px var(--sans); color: var(--ink); background: var(--bg); border-radius: 5px; padding: 0 5px; }
+  .pics2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0 30px; } .pics2 .chips { margin: 6px 0; } .pics2 .chip span { padding: 7px 11px; } .todo { border: 2px dashed var(--line-strong); border-radius: 10px; padding: 12px 16px; margin: 14px 0; } .todo b { display: block; }
+  @media (max-width: 620px) { .us-row { grid-template-columns: 1fr; gap: 6px; } } @media (prefers-reduced-motion: reduce) { .tr-b { transition: none; } }
+  .lad { position: relative; height: 34px; min-width: 300px; } .lad .rail { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--line-strong); } .lad .tk { position: absolute; top: 6px; width: 1px; height: 12px; background: var(--muted); } .lad .tl { position: absolute; top: 19px; transform: translateX(-50%); font-size: 10.5px; color: var(--muted); white-space: nowrap; } .lad .dot { position: absolute; top: 5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
+  table.sheet.team td.v { white-space: nowrap; text-align: right; } table.sheet.team td.note { font-size: 12.5px; color: var(--muted); min-width: 200px; max-width: 340px; } table.sheet.team td.where { white-space: nowrap; } ol.srcs { font-size: 13px; color: var(--muted); padding-left: 26px; }
 </style>
 </head>
 <body>
 <main>
-<h2 id="title">9408 Warren Warbots</h2>
-<p>Where 9408 has landed each season on a true bell curve, the goals that follow from it, and how long each action took in 2025. Season numbers are from match13; action times are from match video.</p>
-
-<div class="story" id="goals"></div>
-
-<h3 class="slide" id="seasons">Every season: where 9408 landed</h3>
-<p class="slide-sub" id="sigmanote"></p>
-<div class="scroll"><table class="sheet team" id="seasontbl"></table></div>
-
-<h3 class="slide" id="y2026">2026, event by event</h3>
-<p class="slide-sub">How 9408's match13 expected points (xP) moved across each event, and its auto and teleop expected points at the end of it.</p>
-<div class="scroll"><table class="sheet team" id="evtbl"></table></div>
-
-<h3 class="slide" id="actions">2025, action by action</h3>
-<p class="slide-sub" id="actnote"></p>
-<div class="scroll"><table class="sheet team" id="acttbl"></table></div>
-<div id="cyclebar"></div>
-
-<h3 class="slide" id="video">Timed from video</h3>
-<div class="scroll"><table class="sheet team" id="vidmatches"></table></div>
-
-<h3 class="slide" id="sources">Sources and method</h3>
-<p class="hint">match13's expected points (xP) estimate what one robot adds to its alliance's score; they aren't measured per robot. Video times are from two matches and read by eye from the broadcast, so treat them as ±1 s.</p>
-<ol class="srcs" id="srclist"></ol>
+<h2 class="ask">Where are we, and what do we fix first?</h2>
+<p class="lead" id="lead"></p>
+<div id="pick"></div>
+<div class="answer" id="answer" aria-live="polite"></div>
+<div id="out"></div>
+<div id="folds"></div>
 </main>
 <script type="module">
-import { masthead, footer, $, esc } from './lib/ui.js';
+import { masthead, footer, $, esc, param, setParams } from './lib/ui.js';
+import { tierWord, tierVar, chips, onPick, card, fold, lines, mount, term } from './lib/viz.js';
+import { track } from './lib/page-history.js';
+import { sigma, sTxt, bell, journey, trip } from './lib/page-team.js';
 masthead('team.html'); footer();
-const T = await (await fetch('data/team-9408-2025.json')).json();
+const [T, H, game] = await Promise.all(['data/team-9408-2025.json', 'data/history.json', 'data/game-2023.json'].map(async (u) => (await fetch(u)).json()));
 const note = document.getElementById('datanote');
-if (note) note.innerHTML = `<b>Real robot</b> ${T.team} ${esc(T.name)} · match13 and match video`;
+if (note) note.innerHTML = `<b>Real robot</b> ${T.team} ${esc(T.name)}. Season numbers from match13, action times from match video.`;
 
-const sig = (n) => (n - 1500) / 250;
 const ord = (p) => { const n = Math.round(p), d = n % 10; return n + (n % 100 > 10 && n % 100 < 14 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); };
-const sTxt = (z) => `${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(2)}σ`;
-const fmt = (x) => (Math.round(x * 10) / 10).toFixed(1);
-const S = T.seasons, last = S[S.length - 1];
+const fmt = (x) => (Math.round(x * 10) / 10).toFixed(1), r1 = (x) => +x.toFixed(1), word = (id) => tierWord(game.tiers.find((t) => t.id === id)), color = (id) => tierVar(game, id);
+const S = T.seasons.map((s) => ({ ...s, z: sigma(s.normXp) })), last = S.at(-1), E = T.events2026, A = T.actions2025;
+const zOf = { '+2σ': 2, '+1σ': 1, mean: 0, '-1σ': -1 }, levels = game.tiers.map((t) => ({ id: t.id, z: zOf[t.id], word: tierWord(t), label: t.label })), LV = [...levels].sort((a, b) => a.z - b.z); // worst first, the order of the tiers in this file
+const xp = `<button type="button" class="term" data-tip="xP: match13's guess at how many points one robot adds to its alliance's score. It is worked out from alliance scores, not measured robot by robot.">expected points</button>`;
+$('#lead').textContent = `Team ${T.team}, ${T.name}, next to every FRC team. Gold diamond = us.`;
 
-// ----- σ scale: −1σ … +3σ
-const LO = -1.5, HI = 3, at = (z) => ((Math.max(LO, Math.min(HI, z)) - LO) / (HI - LO)) * 100;
-const marks = [[-1, '−1σ'], [0, 'Mean'], [1, '+1σ'], [2, '+2σ'], [3, '+3σ']];
-function scale(z) {
-  let h = `<div class="lad" role="img" aria-label="${sTxt(z)}"><div class="rail"></div>`;
-  for (const [m, l] of marks) h += `<div class="tk" style="left:${at(m)}%"></div><div class="tl" style="left:${at(m)}%">${l}</div>`;
-  return h + `<div class="dot" style="left:${at(z)}%" title="${sTxt(z)}"></div></div>`;
+// ----- one season on the bell curve
+let year = +param('season', last.year); if (!S.some((s) => s.year === year)) year = last.year;
+$('#pick').innerHTML = chips('season', 'Which season?', S.map((s) => ({ v: String(s.year), label: String(s.year), sub: s.game })), String(year));
+const place = (z) => { const i = LV.findLastIndex((l) => z >= l.z), at = LV[i], up = LV[i + 1]; if (i < 0) return `below ${LV[0].word}`; if (!up) return `${at.word}`; const k = z - at.z; return k >= .85 ? `${at.word}, and almost ${up.word}` : k > .4 && k < .6 ? `halfway from ${at.word} to ${up.word}` : k < .15 ? `right at ${at.word}` : `between ${at.word} and ${up.word}`; };
+
+// ----- 2025 actions: how far to the next level up
+const rows = A.rows.map((r) => { const mid = r.v ? (r.v[0] + r.v[1]) / 2 : null; if (!r.tiers || mid == null) return { ...r, mid }; const k = r.tiers.findIndex((t) => mid > t), next = k < 0 ? null : k; return { ...r, mid, at: next == null ? r.tiers.length - 1 : next - 1, next, gap: next == null ? 0 : mid - r.tiers[next] }; });
+const placed = rows.filter((r) => r.gap != null).sort((a, b) => b.gap - a.gap), behind = placed.filter((r) => r.next != null), strong = LV.findIndex((l) => l.z === 1);
+const NAME = { 'Coral station pickup': 'Pick up at the station', 'At the reef: line up, raise, place L4, leave': 'Score at the reef', 'Full L4 cycle, reef to reef': 'One whole trip', 'Climb (deep cage)': 'Climb' }, short = (r) => NAME[r.action] ?? r.action;
+const CARE = { 'Coral station pickup': 'Drill: the human player lets go as the robot arrives, not after.', 'At the reef: line up, raise, place L4, leave': 'Drill: raise the lift as you drive in. (Our time also counts driving away.)', 'Full L4 cycle, reef to reef': 'Near station, first 35 s of one match. Another trip took about 20 s.' };
+const asRow = (t) => ({ tiers: Object.fromEntries(LV.map((l, i) => [l.id, { typ: t[i] }])) }), TW = game.tiers.map((t) => ({ id: t.id, word: tierWord(t) }));
+const key = `<ul class="key">${TW.map((t) => `<li><i class="dot" style="background:${color(t.id)}"></i>${t.word}</li>`).join('')}<li><i class="us" style="background:var(--us)"></i>Us</li></ul>`;
+
+// ----- 2026 against the 2026 levels (same source, same season)
+const lvl = (id) => { const a = H.categories.flatMap((c) => c.actions).find((x) => x.id === id), row = a?.rows.find((r) => r.game === String(last.year)); return row && { a, row: { ...row, power: null } }; };
+const now = E.at(-1), parts26 = [['Auto', 'auto_points', now.auto], ['Teleop', 'level_gap', now.tele]].map(([name, id, v]) => ({ name, v, ...lvl(id) })).filter((x) => x.row).map((x) => { const top = x.row.tiers['+2σ'].typ; return { ...x, short: top - x.v }; });
+const EV = { 'LA district': 'LA', 'San Gabriel Valley': 'San Gabriel', 'CA state championship': 'State', 'Newton Division': 'Newton' }, ev = (e) => EV[e.event] ?? `Week ${e.week}`;
+const peak = E.reduce((a, b) => (b.end > a.end ? b : a)), dip = E.slice(E.indexOf(peak)).reduce((a, b) => (b.end < a.end ? b : a)), bestA = Math.max(...E.map((e) => e.auto)), bestT = Math.max(...E.map((e) => e.tele));
+
+const goals = [{ z: 1.5, name: 'Floor', tip: 'stay at or above +1.5σ, the 93rd percentile' }, { z: 2, name: 'Target', tip: '+2σ, the 97.7th percentile, about the top 85 teams' }, { z: 2.5, name: 'Stretch', tip: '+2.5σ, the 99.4th percentile, about the top 23 teams' }];
+const way = Math.min(...parts26.map((x) => { const t = x.row.tiers; return (x.v - t['+1σ'].typ) / (t['+2σ'].typ - t['+1σ'].typ); })), flat = Math.abs(S.at(-2).z - (S.at(-3)?.z ?? 9)) < .1;
+const usRow = (r) => `<div class="us-row"><div><b>${r.next == null ? '' : `${behind.indexOf(r) + 1}. `}${esc(short(r))}</b><b class="next">${r.next == null ? `${LV.at(-1).word} speed, once` : `${r1(r.gap)} s to ${LV[r.next].word}${behind.length > 1 ? (r === behind[0] ? ' · biggest gap' : r === behind.at(-1) ? ' · closest to leveling up' : '') : ''}`}</b><p>${CARE[r.action] ?? esc(r.note)}</p></div>${track(asRow(r.tiers), { unit: 's', better: 'low' }, TW, color, { you: r.mid, who: `Us, ${r.v.join(' to ')} s` })}</div>`;
+const prev = S.at(-2), off = behind.every((r) => r.mid - 1 > r.tiers[strong]);
+$('#out').innerHTML = card('Every team on one curve', '<div id="bell"></div>', { say: 'Taller = more teams at that level.' })
+  + `<div class="duo">${card('Season by season', '<div id="journey"></div><p class="say" style="margin:12px 0 0">Dashed circles are our goals for next season.</p>', { say: `${flat ? `Flat in ${prev.year}, then` : `${last.year}:`} ${last.z >= prev.z ? 'up' : 'down'} ${Math.abs(last.z - prev.z).toFixed(2)}${term('sigma', 'σ')}, rank ${prev.rank} to ${last.rank}. ${word('+2σ')} is about the top 85.` })}`
+  + card(now.end > dip.end && now.end < peak.end ? `${last.year}: a dip, then most of the way back` : `${last.year}, event by event`, `<div id="ev"></div><p class="say" style="margin:12px 0 0"><b>So what?</b> ${now.auto >= bestA ? 'Auto is back at its best.' : `Auto is ${r1(bestA - now.auto)} points short of its best.`} Teleop is still ${Math.round(bestT - now.tele)} points short.</p>`, { say: `Our ${xp} after each event.` }) + '</div>'
+  + card('How far is Elite?'.replace('Elite', word('+2σ')), `${key}${parts26.map((x) => `<div class="us-row"><div><b>${x.name} points</b><b class="next">${x.short > 0 ? `${r1(x.short) >= 10 ? Math.round(x.short) : r1(x.short)} points to ${word('+2σ')}` : `At ${word('+2σ')} level`}</b></div>${track(x.row, x.a, TW, color, { you: x.v, who: 'Us' })}</div>`).join('')}`, { say: way >= .5 ? `End of ${last.year}: both are more than ${Math.floor(way * 10) * 10}% of the way from ${word('+1σ')} to ${word('+2σ')}.` : '' })
+  + card(behind.length ? `Practice this first: ${short(behind[0]).toLowerCase()}` : 'Our 2025 times', `${key}${behind.map(usRow).join('')}${rows.filter((r) => r.mid == null && r.tiers).map((r, i) => `<div class="todo"><b>${behind.length + i + 1}. ${esc(short(r))}: nobody has timed ours</b>Film it at the next event, then time it.</div>`).join('')}${placed.filter((r) => r.next == null).map(usRow).join('')}<p class="ld-foot">Two matches, timed by eye, ±1 s. The levels are estimates.${off ? ` Even if we are off by a second, neither slow one is ${LV[strong].word}.` : ''}</p>`, { say: 'From 2025 video. Left = faster.' })
+  + `<section class="card try" id="whatif"><h3>What if we sped it up?</h3><p class="say">One 2025 trip, rebuilt from its timed parts. Pick a level and watch it shrink.</p><div class="pics2"><div id="c1"></div><div id="c2"></div></div><div id="trips"></div></section>`;
+
+function drawSeason() {
+  const s = S.find((x) => x.year === year);
+  $('#answer').innerHTML = `In ${s.year} we were better than about <span class="ans">${Math.round(s.pct)} of every 100 teams</span>: ${place(s.z)}. ${behind.length ? `Fix the ${behind[0].action.includes('pickup') ? 'pickup' : short(behind[0]).toLowerCase()} first, our biggest gap on 2025 video.` : ''}`;
+  mount('#bell', (w) => bell({ w, seasons: S, pick: year, levels }));
 }
+mount('#journey', (w) => journey({ w, seasons: S, goals, levels }));
+mount('#ev', (w) => lines({ w, h: 300, xTicks: [0, ...E.map((_, i) => i + 1)], xFmt: (i) => (i ? ev(E[i - 1]) : 'Before'), label: `Expected points after each ${last.year} event`, series: [
+  { name: 'Total', color: 'var(--ink)', bold: true, pts: [{ x: 0, y: E[0].start, tip: `Before ${E[0].event}: ${Math.round(E[0].start)} points` }, ...E.map((e, i) => ({ x: i + 1, y: e.end, tip: `After ${e.event} (week ${e.week}): ${Math.round(e.end)} points` }))] },
+  { name: 'Teleop', color: 'var(--robot-0)', pts: E.map((e, i) => ({ x: i + 1, y: e.tele, tip: `Teleop after ${e.event}: ${Math.round(e.tele)} points` })) },
+  { name: 'Auto', color: 'var(--robot-1)', pts: E.map((e, i) => ({ x: i + 1, y: e.auto, tip: `Auto after ${e.event}: ${Math.round(e.auto)} points` })) }] }));
+
+// ----- one trip, and what faster parts would do to it
+const pickRow = rows.find((r) => r.action.includes('pickup')), reefRow = rows.find((r) => r.action.startsWith('At the reef')), opts = [{ v: 'us', label: 'Us, 2025' }, ...LV.filter((l) => l.z >= 0).map((l) => ({ v: l.id, label: l.word }))];
+let c1 = '+1σ', c2 = '+1σ';
+const time = (row, id, mine) => (id === 'us' ? mine : row.tiers[LV.findIndex((l) => l.id === id)]);
+$('#c1').innerHTML = chips('c1', 'Pick up at the station', opts, c1); $('#c2').innerHTML = chips('c2', 'Score at the reef', opts, c2);
+const COL = ['var(--line-strong)', 'var(--robot-2)', 'var(--line-strong)', 'var(--robot-1)'];
+function drawTrips() {
+  const P = A.cycle.parts, Q = P.map(([n, v], i) => [n, i === 1 ? time(pickRow, c1, v) : i === 3 ? time(reefRow, c2, v) : v]), a = P.reduce((s, p) => s + p[1], 0), b = Q.reduce((s, p) => s + p[1], 0), n = (t) => Math.floor(120 / t + 1e-9), drive = P[0][1] + P[2][1];
+  $('#trips').innerHTML = `<ul class="key"><li><i style="background:var(--line-strong)"></i>Driving</li><li><i style="background:var(--robot-2)"></i>Pick up</li><li><i style="background:var(--robot-1)"></i>Score</li></ul>${trip('Our trip', P, a, COL, r1)}${trip('With your changes', Q, a, COL, r1)}<div class="answer" style="margin-bottom:0" aria-live="polite">${a - b > .04 ? `<span class="ans">${r1(a - b)} s faster.</span> In two minutes, that is ${n(b)} trips instead of ${n(a)}.` : `Nothing changed: ${n(a)} trips in two minutes.`} Driving still takes ${r1(drive)} s.</div>`;
+}
+onPick('c1', (v) => { c1 = v; drawTrips(); }); onPick('c2', (v) => { c2 = v; drawTrips(); });
+
+// ----- the full tables
+const LO = -1.5, HI = 3, at = (z) => ((Math.max(LO, Math.min(HI, z)) - LO) / (HI - LO)) * 100, marks = [[-1, '−1σ'], [0, 'Mean'], [1, '+1σ'], [2, '+2σ'], [3, '+3σ']];
+const scale = (z) => `<div class="lad" role="img" aria-label="${sTxt(z)}"><div class="rail"></div>${marks.map(([m, l]) => `<div class="tk" style="left:${at(m)}%"></div><div class="tl" style="left:${at(m)}%">${l}</div>`).join('')}<div class="dot" style="left:${at(z)}%" title="${sTxt(z)}"></div></div>`;
 const band = (z) => (z >= 2 ? 'above +2σ' : z >= 1 ? 'between +1σ and +2σ' : z >= 0 ? 'between Mean and +1σ' : 'below Mean');
-
-$('#sigmanote').textContent = T.sigmaNote;
-$('#seasontbl').innerHTML = '<tr><th>Season</th><th class="n">σ</th><th>On the bell curve</th><th>Band</th><th class="n">Percentile</th><th class="n">Rank</th><th class="n">xP</th><th class="n">To +2σ</th></tr>' +
-  S.map((s) => {
-    const z = sig(s.normXp), gap = 2 - z;
-    return `<tr><td><b>${s.year}</b><br><span class="sub">${esc(s.game)}${s.note ? ' · ' + esc(s.note) : ''}</span></td><td class="v"><b>${sTxt(z)}</b><br><span class="sub">normXp ${s.normXp}</span></td><td>${scale(z)}</td><td class="where">${band(z)}</td><td class="v">${s.pct.toFixed(1)}</td><td class="v">${s.rank}</td><td class="v">${fmt(s.xp)}</td><td class="v">${gap > 0 ? `${gap.toFixed(2)}σ <span class="sub">(${Math.round(gap * 250)} normXp)</span>` : 'reached'}</td></tr>`;
-  }).join('');
-
-const zs = S.map((s) => sig(s.normXp)), avg = zs.reduce((a, b) => a + b, 0) / zs.length, zl = zs[zs.length - 1];
-$('#goals').innerHTML = `<b>Where 9408 lands, and goals for next season</b><ul>
+const sheet = (html) => `<div class="scroll"><table class="sheet team">${html}</table></div>`;
+const zs = S.map((s) => s.z), avg = zs.reduce((a, b) => a + b, 0) / zs.length, zl = last.z, tiers = ['−1σ', 'Mean', '+1σ', '+2σ'];
+const rngTxt = (v) => (!v ? '<span class="sub">not timed</span>' : v[0] === v[1] ? `${fmt(v[0])} s` : `${fmt(v[0])}–${fmt(v[1])} s`);
+const whereLow = (mid, t) => (mid > t[1] ? (mid > t[0] ? 'below −1σ' : 'between −1σ and Mean') : mid > t[2] ? 'between Mean and +1σ' : mid > t[3] ? 'between +1σ and +2σ' : 'at or above +2σ');
+const target = A.cycle.target, sum = (p) => p.reduce((a, x) => a + x[1], 0);
+$('#folds').innerHTML = fold('Goals for next season, with exact numbers', `<ul>
 <li>9408 has landed between +1σ and +2σ every season: <span class="ans">${zs.map(sTxt).join(' → ')}</span> (${S.map((s) => ord(s.pct)).join(', ')} percentile; ranked ${S.map((s) => s.rank).join(' → ')}). The average is ${sTxt(avg)}, and it has gone up every year.</li>
 <li><b>Floor:</b> stay at or above <b>+1.5σ</b> (93rd percentile). ${zs.every((z) => z >= 1.5) ? 'Every season so far has met it.' : 'Not every season has met it.'}</li>
 <li><b>Target:</b> <b>+2σ</b> (normXp 2000, 97.7th percentile, about the top 85 teams). ${last.year} finished ${(2 - zl).toFixed(2)}σ short, ${Math.round((2 - zl) * 250)} normXp.</li>
 <li><b>Stretch:</b> <b>+2.5σ</b> (normXp 2125, 99.4th percentile, about the top 23 teams): ${(2.5 - zl).toFixed(2)}σ above ${last.year}.</li>
-<li><b>Avoid the mid-season dip:</b> in ${last.year} the rating reached ${fmt(T.events2026[1].end)} xP after San Gabriel Valley, dropped to ${fmt(T.events2026[2].end)} at the state championship, then recovered to ${fmt(T.events2026[3].end)} at Newton. It ended ${fmt(T.events2026[1].end - T.events2026[3].end)} xP below that peak.</li>
-<li><b>Practice target from 2025 video:</b> the coral station pickup (2–3 s) and time at the reef (3–4 s) are both slower than the Mean tier. +1σ is about 1.1 s and 2.2 s.</li></ul>`;
+<li><b>Avoid the mid-season dip:</b> in ${last.year} the rating reached ${fmt(E[1].end)} xP after San Gabriel Valley, dropped to ${fmt(E[2].end)} at the state championship, then recovered to ${fmt(E[3].end)} at Newton. It ended ${fmt(E[1].end - E[3].end)} xP below that peak.</li>
+<li><b>Practice target from 2025 video:</b> the coral station pickup (2–3 s) and time at the reef (3–4 s) are both slower than the Mean tier. +1σ is about 1.1 s and 2.2 s.</li></ul>`, { id: 'goals' })
+  + fold('Every season and event: the full tables', sheet('<tr><th>Season</th><th class="n">σ</th><th>On the bell curve</th><th>Band</th><th class="n">Percentile</th><th class="n">Rank</th><th class="n">xP</th><th class="n">To +2σ</th></tr>' + S.map((s) => { const gap = 2 - s.z; return `<tr><td><b>${s.year}</b><br><span class="sub">${esc(s.game)}${s.note ? ' · ' + esc(s.note) : ''}</span></td><td class="v"><b>${sTxt(s.z)}</b><br><span class="sub">normXp ${s.normXp}</span></td><td>${scale(s.z)}</td><td class="where">${band(s.z)}</td><td class="v">${s.pct.toFixed(1)}</td><td class="v">${s.rank}</td><td class="v">${fmt(s.xp)}</td><td class="v">${gap > 0 ? `${gap.toFixed(2)}σ <span class="sub">(${Math.round(gap * 250)} normXp)</span>` : 'reached'}</td></tr>`; }).join('')) + `<p class="hint">${esc(T.sigmaNote)}</p>` + `<h4 id="y2026">${last.year}, event by event</h4>` + sheet('<tr><th>Event</th><th class="n">Week</th><th class="n">xP before</th><th class="n">xP after</th><th class="n">Change</th><th class="n">Auto after</th><th class="n">Teleop after</th></tr>' + E.map((e) => `<tr><td>${esc(e.event)}</td><td class="v">${e.week}</td><td class="v">${fmt(e.start)}</td><td class="v"><b>${fmt(e.end)}</b></td><td class="v">${e.end >= e.start ? '+' : '−'}${fmt(Math.abs(e.end - e.start))}</td><td class="v">${fmt(e.auto)}</td><td class="v">${fmt(e.tele)}</td></tr>`).join('')) + '<p class="hint">How 9408\'s match13 expected points (xP) moved across each event, and its auto and teleop expected points at the end of it.</p>', { id: 'seasons' })
+  + fold('2025, action by action: every time, level and note', sheet('<tr><th>Action</th><th class="n">9408</th>' + tiers.map((t) => `<th class="n">${t}</th>`).join('') + '<th>Where</th><th>Timed from</th><th>Note</th></tr>' + rows.map((r) => `<tr><td>${esc(r.action)}</td><td class="v"><b>${rngTxt(r.v)}</b></td>${tiers.map((t, i) => `<td class="v">${r.tiers ? fmt(r.tiers[i]) : '<span class="sub">–</span>'}</td>`).join('')}<td class="where">${r.tiers && r.mid != null ? whereLow(r.mid, r.tiers) : '–'}</td><td class="note">${esc(r.from)}</td><td class="note">${esc(r.note)}</td></tr>`).join('')) + `<p class="hint">${esc(A.note)}</p><p class="hint"><b>Where one cycle's time goes.</b> ${esc(A.cycle.label)}: ${A.cycle.parts.map(([n, v]) => `${esc(n)} ${fmt(v)}`).join(' + ')} = ${fmt(sum(A.cycle.parts))} s. Same drives, +1σ pickup and reef: ${target.map(([n, v]) => `${esc(n)} ${fmt(v)}`).join(' + ')} = ${fmt(sum(target))} s. That alone saves about ${fmt(sum(A.cycle.parts) - sum(target))} s a cycle.</p>`, { id: 'actions' })
+  + fold('Watch the two matches we timed', sheet('<tr><th>Match</th><th class="n">Week</th><th>9408\'s job</th><th class="n">Alliance teleop scores</th><th>Finding</th></tr>' + T.video.map((v) => `<tr><td><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.match)}</a></td><td class="v">${v.week}</td><td>${esc(v.role)}</td><td class="v">${v.alliance_events}</td><td class="note">${esc(v.finding)}</td></tr>`).join('')), { id: 'video' })
+  + fold('Sources and method', `<p class="hint">match13's expected points (xP) estimate what one robot adds to its alliance's score; they aren't measured per robot. Video times are from two matches and read by eye from the broadcast, so treat them as ±1 s.</p><p class="hint">The ${last.year} auto and teleop levels come from the <a href="history.html?job=auto">Past seasons page</a> (match13, same season).</p><ol class="srcs">${Object.values(T.sources).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join('')}</ol>`, { id: 'sources' });
 
-// ----- 2026 events
-$('#evtbl').innerHTML = '<tr><th>Event</th><th class="n">Week</th><th class="n">xP before</th><th class="n">xP after</th><th class="n">Change</th><th class="n">Auto after</th><th class="n">Teleop after</th></tr>' +
-  T.events2026.map((e) => `<tr><td>${esc(e.event)}</td><td class="v">${e.week}</td><td class="v">${fmt(e.start)}</td><td class="v"><b>${fmt(e.end)}</b></td><td class="v">${e.end >= e.start ? '+' : '−'}${fmt(Math.abs(e.end - e.start))}</td><td class="v">${fmt(e.auto)}</td><td class="v">${fmt(e.tele)}</td></tr>`).join('');
-
-// ----- 2025 action by action
-const A = T.actions2025, tiers = ['−1σ', 'Mean', '+1σ', '+2σ'];
-$('#actnote').textContent = A.note;
-const rngTxt = (v) => (!v ? '<span class="sub">not timed</span>' : v[0] === v[1] ? `${fmt(v[0])} s` : `${fmt(v[0])}–${fmt(v[1])} s`);
-const whereLow = (mid, t) => {
-  if (mid > t[1]) return mid > t[0] ? 'below −1σ' : 'between −1σ and Mean';
-  if (mid > t[2]) return 'between Mean and +1σ';
-  if (mid > t[3]) return 'between +1σ and +2σ';
-  return 'at or above +2σ';
-};
-$('#acttbl').innerHTML = '<tr><th>Action</th><th class="n">9408</th>' + tiers.map((t) => `<th class="n">${t}</th>`).join('') + '<th>Where</th><th>Timed from</th><th>Note</th></tr>' +
-  A.rows.map((r) => {
-    const mid = r.v ? (r.v[0] + r.v[1]) / 2 : null;
-    return `<tr><td>${esc(r.action)}</td><td class="v"><b>${rngTxt(r.v)}</b></td>${tiers.map((t, i) => `<td class="v">${r.tiers ? fmt(r.tiers[i]) : '<span class="sub">–</span>'}</td>`).join('')}<td class="where">${r.tiers && mid != null ? whereLow(mid, r.tiers) : '–'}</td><td class="note">${esc(r.from)}</td><td class="note">${esc(r.note)}</td></tr>`;
-  }).join('');
-const sum = (p) => p.reduce((a, x) => a + x[1], 0), cols = ['var(--accent)', 'var(--tint)', 'var(--accent)', 'var(--tint)'], inks = ['var(--on-accent)', 'var(--ink)', 'var(--on-accent)', 'var(--ink)'];
-const bar = (lbl, parts, max) => {
-  let x = 0, h = `<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="width:150px;font-size:13px">${esc(lbl)}<br><span class="sub">${fmt(sum(parts))} s</span></div><div style="flex:1;position:relative;height:26px">`;
-  parts.forEach(([n, s], i) => { h += `<div title="${esc(n)}: ${fmt(s)} s" style="position:absolute;left:${(x / max) * 100}%;width:${(s / max) * 100}%;top:0;bottom:0;background:${cols[i]};box-shadow:inset 0 0 0 1px var(--line-strong);border-right:2px solid var(--bg);color:${inks[i]};font-size:11px;padding:5px 4px;overflow:hidden;white-space:nowrap">${esc(n)} ${fmt(s)}</div>`; x += s; });
-  return h + '</div></div>';
-};
-const mx = sum(A.cycle.parts);
-$('#cyclebar').innerHTML = `<p class="hint" style="margin-top:14px"><b>Where one cycle's time goes.</b> The top bar is a Championship cycle; the bottom bar keeps the same drives but uses +1σ times for the pickup and the reef. That alone saves about ${fmt(mx - sum(A.cycle.target))} s a cycle.</p>` +
-  bar(A.cycle.label, A.cycle.parts, mx) + bar('Same drives, +1σ pickup and reef', A.cycle.target, mx);
-
-// ----- video matches
-$('#vidmatches').innerHTML = '<tr><th>Match</th><th class="n">Week</th><th>9408\'s job</th><th class="n">Alliance teleop scores</th><th>Finding</th></tr>' +
-  T.video.map((v) => `<tr><td><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.match)}</a></td><td class="v">${v.week}</td><td>${esc(v.role)}</td><td class="v">${v.alliance_events}</td><td class="note">${esc(v.finding)}</td></tr>`).join('');
-
-$('#srclist').innerHTML = Object.values(T.sources).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join('');
+onPick('season', (v) => { year = +v; setParams({ season: v }); drawSeason(); });
+drawSeason(); drawTrips();
+if (location.hash) { const d = document.getElementById(decodeURIComponent(location.hash.slice(1))), f = d?.closest('details'); if (f) f.open = true; d?.scrollIntoView(); }
 </script>
 </body>
 </html>
