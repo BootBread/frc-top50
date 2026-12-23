@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-22",
+ "updated": "2026-12-23",
  "about": "Historical reference times for real FRC robots, by action and level of play. Tier values are {min, typ, max}; any may be missing. tag M = measured or sourced, E = estimated (see note). simKey matches game.timeClasses keys so the site can compare sim timings to history.",
  "tiers": [
   {
@@ -45,6 +45,10 @@
   "research2023": {
    "title": "BEARing 2023 sim calibration (estimates), piece totals checked against match13 2023",
    "url": "data/basis-2023.md"
+  },
+  "cd_6045_2025": {
+   "title": "Chief Delphi: team 6045 timed its drive practice, 1 February 2025",
+   "url": "https://www.chiefdelphi.com/t/cycle-time-analysis-is-more-important-than-ever/484821/1"
   },
   "drivejs": {
    "title": "BEARing trapezoid drive model (shared/drive.js)",
@@ -653,19 +657,19 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 1.9,
-         "typ": 2.6,
-         "max": 3.5
+         "min": 1.62,
+         "typ": 2.16,
+         "max": 2.95
         },
         "+1σ": {
-         "min": 3.0,
-         "typ": 4.1,
-         "max": 5.5
+         "min": 2.47,
+         "typ": 3.38,
+         "max": 4.56
         },
         "mean": {
-         "min": 4.2,
-         "typ": 5.6,
-         "max": 7.6
+         "min": 3.8,
+         "typ": 5.09,
+         "max": 6.94
         },
         "-1σ": {
          "min": 5.8,
@@ -676,9 +680,10 @@
        "tag": "E",
        "src": [
         "research2023",
+        "cd_6045_2025",
         "cd_254_2023"
        ],
-       "note": "Cone on the high pole. We estimated 1.7 s for a top-1% robot; the tiers scale it by ×1.5 (+2σ), ×2.4 (+1σ), ×3.3 (Mean) and ×4.5 (−1σ, our guess). 254 said elevator stiffness limited how fast it could align high."
+       "note": "Cone on the high pole. 1.54 s for the best robots: our old 1.7 s guess, moved toward 8 stopwatch tries by one team on a 47.6 in branch in 2025 [M]. Levels multiply the best robots’ time by 1.4 (+2σ), 2.2 (+1σ), 3.3 (Mean) and 5 (−1σ), our estimates. 254 said elevator stiffness limited how fast it could align high."
       },
       {
        "game": "2025",
@@ -723,31 +728,31 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 1.2,
-         "typ": 1.5,
-         "max": 2.1
+         "min": 1.05,
+         "typ": 1.27,
+         "max": 1.82
         },
         "+1σ": {
-         "min": 1.8,
-         "typ": 2.4,
-         "max": 3.3
+         "min": 1.53,
+         "typ": 2,
+         "max": 2.78
         },
         "mean": {
-         "min": 2.5,
-         "typ": 3.3,
-         "max": 4.5
+         "min": 2.3,
+         "typ": 3,
+         "max": 4.12
         },
         "-1σ": {
-         "min": 3.4,
-         "typ": 4.5,
-         "max": 6.5
+         "min": 3.45,
+         "typ": 4.55,
+         "max": 6.61
         }
        },
        "tag": "E",
        "src": [
         "research2023"
        ],
-       "note": "Same method as place-high."
+       "note": "Nobody timed one. It moves with place-high, by the same share."
       }
      ]
     },
@@ -762,31 +767,31 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 0.67,
-         "typ": 0.91,
-         "max": 1.2
+         "min": 0.559,
+         "typ": 0.756,
+         "max": 1.04
         },
         "+1σ": {
-         "min": 1.1,
-         "typ": 1.4,
-         "max": 2.0
+         "min": 0.938,
+         "typ": 1.18,
+         "max": 1.71
         },
         "mean": {
-         "min": 1.5,
-         "typ": 2.0,
-         "max": 2.7
+         "min": 1.33,
+         "typ": 1.78,
+         "max": 2.37
         },
         "-1σ": {
-         "min": 2.0,
+         "min": 1.99,
          "typ": 2.7,
-         "max": 4.0
+         "max": 3.98
         }
        },
        "tag": "E",
        "src": [
         "research2023"
        ],
-       "note": "You still have to square up and release inside the community."
+       "note": "Nobody timed one. It moves with place-high. You still have to square up and release inside the community."
       },
       {
        "game": "2025",
@@ -875,31 +880,31 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 1.2,
-         "typ": 1.5,
-         "max": 2.1
+         "min": 0.92,
+         "typ": 1.15,
+         "max": 1.6
         },
         "+1σ": {
-         "min": 1.8,
-         "typ": 2.4,
-         "max": 3.3
+         "min": 1.4,
+         "typ": 1.8,
+         "max": 2.5
         },
         "mean": {
-         "min": 2.5,
-         "typ": 3.3,
-         "max": 4.5
+         "min": 2,
+         "typ": 2.71,
+         "max": 3.7
         },
         "-1σ": {
-         "min": 3.4,
-         "typ": 4.5,
-         "max": 7.0
+         "min": 3.1,
+         "typ": 4.1,
+         "max": 6.4
         }
        },
        "tag": "E",
        "src": [
         "research2023"
        ],
-       "note": "Upright staged cones. Our estimated top-1% value (1.0 s) times the same tier multipliers as place-high."
+       "note": "Upright staged cones. Nobody timed one. It moves with the shelf pickup."
       }
      ]
     },
@@ -914,24 +919,24 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 2.2,
-         "typ": 3.0,
-         "max": 4.2
+         "min": 1.7,
+         "typ": 2.3,
+         "max": 3.2
         },
         "+1σ": {
-         "min": 3.6,
-         "typ": 4.8,
-         "max": 6.6
+         "min": 2.7,
+         "typ": 3.61,
+         "max": 5
         },
         "mean": {
-         "min": 5.0,
-         "typ": 6.6,
-         "max": 9.0
+         "min": 4.1,
+         "typ": 5.41,
+         "max": 7.4
         },
         "-1σ": {
-         "min": 7.0,
-         "typ": 9.0,
-         "max": 14
+         "min": 6.4,
+         "typ": 8.2,
+         "max": 12.8
         }
        },
        "tag": "E",
@@ -939,7 +944,7 @@
         "research2023",
         "cd_254_2023"
        ],
-       "note": "Tipped cones took about twice as long as upright ones, and many teams (254 included) avoided them altogether."
+       "note": "Tipped cones took about twice as long as upright ones, and many teams (254 included) avoided them altogether. Our estimate: twice the upright time."
       }
      ]
     },
@@ -954,32 +959,33 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 1.2,
-         "typ": 1.5,
-         "max": 2.0
+         "min": 0.92,
+         "typ": 1.15,
+         "max": 1.5
         },
         "+1σ": {
-         "min": 1.8,
-         "typ": 2.4,
-         "max": 3.2
+         "min": 1.4,
+         "typ": 1.8,
+         "max": 2.4
         },
         "mean": {
-         "min": 2.5,
-         "typ": 3.3,
-         "max": 4.5
+         "min": 2,
+         "typ": 2.71,
+         "max": 3.7
         },
         "-1σ": {
-         "min": 3.4,
-         "typ": 4.5,
-         "max": 6.5
+         "min": 3.1,
+         "typ": 4.1,
+         "max": 5.9
         }
        },
        "tag": "E",
        "src": [
         "research2023",
+        "cd_6045_2025",
         "cd_254_2023"
        ],
-       "note": "Double substation. 254 built around slamming the shelf over and over [M, qualitative]; the times are our estimates times the tier multipliers."
+       "note": "Double substation. 0.82 s for the best robots: our old 1.0 s guess, moved toward 18 stopwatch tries by one team at a 2025 coral station [M]. Levels multiply the best robots’ time by 1.4 (+2σ), 2.2 (+1σ), 3.3 (Mean) and 5 (−1σ), our estimates. 254 built around slamming the shelf over and over [M, qualitative]."
       }
      ]
     },
@@ -994,31 +1000,31 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 2.0,
-         "typ": 2.7,
-         "max": 3.7
+         "min": 3.1,
+         "typ": 4.2,
+         "max": 5.8
         },
         "+1σ": {
-         "min": 3.2,
-         "typ": 4.3,
-         "max": 5.9
+         "min": 4.9,
+         "typ": 6.6,
+         "max": 9.1
         },
         "mean": {
-         "min": 4.5,
-         "typ": 5.9,
-         "max": 8.0
+         "min": 7.6,
+         "typ": 9.9,
+         "max": 13.4
         },
         "-1σ": {
-         "min": 6.0,
-         "typ": 8.1,
-         "max": 12
+         "min": 11.1,
+         "typ": 15,
+         "max": 22.2
         }
        },
        "tag": "E",
        "src": [
         "research2023"
        ],
-       "note": "Single substation: random orientation, wall alignment was hard."
+       "note": "Single substation: random orientation, wall alignment was hard. Still our guess: 3 s for the best robots, times the level multipliers."
       },
       {
        "game": "2025",
@@ -1334,31 +1340,31 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 3.9,
-         "typ": 5.2,
-         "max": 6.7
+         "min": 3.7,
+         "typ": 4.9,
+         "max": 6.3
         },
         "+1σ": {
-         "min": 5.9,
-         "typ": 8.3,
-         "max": 10.7
+         "min": 5.5,
+         "typ": 7.7,
+         "max": 9.9
         },
         "mean": {
          "min": 8,
          "typ": 11.5,
-         "max": 15
+         "max": 15.1
         },
         "-1σ": {
-         "min": 10,
-         "typ": 15,
-         "max": 22
+         "min": 11.7,
+         "typ": 17.5,
+         "max": 25.7
         }
        },
        "tag": "E",
        "src": [
         "research2023"
        ],
-       "note": "Includes settle time (research notes). Lower tiers use the tier multipliers and start earlier (about 13 / 18 / 22 / 30 s left for +2σ / +1σ / Mean / −1σ)."
+       "note": "Still our guess: 3.5 s for the best robots with settle time, times the level multipliers. Lower levels start earlier (about 13 / 18 / 22 / 30 s left for +2σ / +1σ / Mean / −1σ)."
       }
      ]
     },
@@ -1669,31 +1675,31 @@
        "game": "2023",
        "tiers": {
         "+2σ": {
-         "min": 0.02,
-         "typ": 0.06,
-         "max": 0.12
-        },
-        "+1σ": {
-         "min": 0.06,
-         "typ": 0.13,
-         "max": 0.23
-        },
-        "mean": {
-         "min": 0.1,
-         "typ": 0.2,
+         "min": 0.12,
+         "typ": 0.24,
          "max": 0.35
         },
+        "+1σ": {
+         "min": 0.12,
+         "typ": 0.24,
+         "max": 0.36
+        },
+        "mean": {
+         "min": 0.3,
+         "typ": 0.47,
+         "max": 0.62
+        },
         "-1σ": {
-         "min": 0.2,
-         "typ": 0.3,
-         "max": 0.5
+         "min": 0.38,
+         "typ": 0.53,
+         "max": 0.7
         }
        },
        "tag": "E",
        "src": [
         "research2023"
        ],
-       "note": "Our estimate, moved to true σ. Add ×1.3-1.4 to cycle time on defended trips, plus a dead/no-show rate of about 2% / 5% / 7% / 15% from +2σ down."
+       "note": "Our estimate: share of the match a robot waits, plays defense or fumbles. Set so that BEARing robots score what real 2023 teams did (match13), so it also soaks up whatever else our model gets wrong. Add ×1.35 to drives under defense, plus a breakdown rate of about 2% / 5% / 7% / 15% from +2σ down."
       }
      ]
     },
@@ -1895,6 +1901,6 @@
     "sigma": 2.5
    }
   ],
-  "note": "A comparison group, not a tier to plan for. These teams averaged about +2.5σ or higher over 2022–2026 (match13 normXp), and only 10 to 17 teams a season get that high. They are kept apart so their numbers don't make +2σ look faster than it is. Values are the median of the seven teams, with the lowest and highest beside it."
+  "note": "These seven teams set the Powerhouse level. They averaged about +2.5σ or higher over 2022–2026 (match13 normXp), and only 10 to 17 teams a season get that high. Their numbers are kept out of +2σ, so Elite doesn't look faster than it is. Values are the median of the seven teams, with the lowest and highest beside it."
  }
 }

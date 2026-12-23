@@ -1,0 +1,108 @@
+{
+ "game": "2023-cones",
+ "about": "Seconds for the best robots (ladder 1.0). Every level multiplies them by its ladder number. Written by tools/history_times.mjs.",
+ "team": {
+  "team": 6045,
+  "season": 2025,
+  "rating": 1814,
+  "z": 1.26,
+  "better": 90,
+  "url": "https://www.chiefdelphi.com/t/cycle-time-analysis-is-more-important-than-ever/484821/1",
+  "title": "Team 6045 drive practice, 1 February 2025"
+ },
+ "weight": 0.61,
+ "brake": 1.09,
+ "ladder": {
+  "+2.7σ": 0.95,
+  "+2σ": 1.4,
+  "+1σ": 2.2,
+  "mean": 3.3,
+  "-1σ": 5
+ },
+ "times": {
+  "intake_shelf": {
+   "prior": 1,
+   "base": 0.82,
+   "kind": "stopwatch",
+   "timed": {
+    "id": "2025-intake_station-01",
+    "n": 18,
+    "median": 1.42,
+    "p10": 1.01,
+    "p90": 2.56,
+    "minus": 0,
+    "ours": 1.96,
+    "now": 1.61
+   },
+   "why": "Timed on a coral station in 2025: bumpers touch, piece in, first movement away."
+  },
+  "place_high": {
+   "prior": 1.7,
+   "base": 1.54,
+   "kind": "stopwatch",
+   "timed": {
+    "id": "2025-place-01",
+    "n": 8,
+    "median": 3.93,
+    "p10": 2.86,
+    "p90": 7.08,
+    "minus": 1.09,
+    "ours": 3.33,
+    "now": 3.02
+   },
+   "why": "Timed on the 47.6 in reef branch in 2025. Our top node is 46 in. We take off 1.09 s of braking, which our drive time already has."
+  },
+  "place_mid": {
+   "prior": 1,
+   "base": 0.91,
+   "kind": "cousin",
+   "of": "place_high",
+   "why": "Nobody timed one. It moves with the high node."
+  },
+  "place_low": {
+   "prior": 0.6,
+   "base": 0.54,
+   "kind": "cousin",
+   "of": "place_high",
+   "why": "Nobody timed one. It moves with the high node."
+  },
+  "intake_floor": {
+   "prior": 1,
+   "base": 0.82,
+   "kind": "cousin",
+   "of": "intake_shelf",
+   "why": "Nobody timed an upright cone. It moves with the shelf pickup."
+  },
+  "intake_tipped": {
+   "prior": 2,
+   "base": 1.64,
+   "kind": "cousin",
+   "of": "intake_floor",
+   "why": "Teams called tipped cones a trap in 2023, so twice an upright one."
+  },
+  "intake_chute": {
+   "prior": 3,
+   "base": 3,
+   "kind": "estimate",
+   "why": "One 2015 team needed 5 s a tote from a chute in a trial. A cone is smaller, so we say 3 s for the best."
+  },
+  "balance": {
+   "prior": 3.5,
+   "base": 3.5,
+   "kind": "estimate",
+   "why": "No stopwatch data for the 2023 charge station yet."
+  },
+  "park": {
+   "prior": 0.3,
+   "base": 0.3,
+   "kind": "estimate",
+   "why": "Driving in is already counted."
+  },
+  "drive": {
+   "prior": 0,
+   "base": 0,
+   "kind": "estimate",
+   "why": "Driving is worked out from the route, top speed and acceleration."
+  }
+ }
+}

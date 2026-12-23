@@ -1,5 +1,6 @@
 // Pictures for The data page (timing.html): where a try goes, one try up close, and how a pile of tries becomes one time.
-import { esc } from './ui.js';
+import { esc, receipt } from './ui.js';
+import { route, along } from '../shared/path.js';
 import { tip } from './viz.js';
 
 const s1 = (x) => `${+x.toFixed(1)} s`;
@@ -45,5 +46,15 @@ export const ticks = (max) => { const st = [.5, 1, 2, 5, 10, 20].find((q) => max
 // time labels to lay over the kit's field map (same scale as fieldMap: 10 px border)
 export function onField(game, w, trips) {
   const F = game.field, p = 10, k = (w - 2 * p) / F.length, small = w < 520;
-  return trips.map((t) => { const a = game.zones[t.from], b = game.zones[t.to], ax = p + a.x * k, ay = p + (F.width - a.y) * k, bx = p + b.x * k, by = p + (F.width - b.y) * k, mx = (ax + bx) / 2, my = (ay + by) / 2 + t.bow * (small ? .5 : 1), q = t.at ?? .5, x = (1 - q) ** 2 * ax + 2 * q * (1 - q) * mx + q * q * bx, y = (1 - q) ** 2 * ay + 2 * q * (1 - q) * my + q * q * by; return `<text x="${x}" y="${y - 7}" text-anchor="middle" class="ax ink halo" style="font-size:${small ? 13 : 17}px;font-weight:700">${esc(t.time)}</text>`; }).join('');
+  return trips.map((t) => { const q = along(route(game, t.from, t.to), t.at ?? .5); return `<text x="${p + q.x * k}" y="${p + (F.width - q.y) * k - 8 + (t.dy ?? 0)}" text-anchor="middle" class="ax ink halo" style="font-size:${small ? 13 : 17}px;font-weight:700">${esc(t.time)}</text>`; }).join('');
+}
+
+// where each action time comes from: real stopwatch data beside ours at the same level of team, then the jobs nobody timed
+export function timesHtml(T, game, plain) {
+  const t = Object.entries(T.times).filter(([k]) => k !== 'drive' && k !== 'park'), sw = t.filter(([, v]) => v.timed), max = Math.max(...sw.map(([, v]) => v.timed.p90)) * 1.05, X = (x) => `${(100 * x / max).toFixed(1)}%`, f = (x) => x.toFixed(1), less = (v) => v.timed.minus || 0;
+  const rows = sw.map(([k, v]) => { const m = v.timed, d = less(v); return `<div><b>${esc(plain(game, k))}</b><small>${m.n} tries by one team</small></div><div class="sw-t" role="img" aria-label="${esc(plain(game, k))}: stopwatch ${f(m.median - d)} seconds, 8 of 10 tries from ${f(m.p10 - d)} to ${f(m.p90 - d)}. BEARing said ${f(m.ours)}, now ${f(m.now)}."><s style="left:${X(m.p10 - d)};width:${X(m.p90 - m.p10)}"></s><i class="old" style="left:${X(m.ours)}"></i><i class="tm" style="left:${X(m.median - d)}"></i><i style="left:${X(m.now)}"></i></div><div><b>${f(m.now)} s</b> <small style="display:inline">was ${f(m.ours)} s. Stopwatch: ${f(m.median - d)} s</small></div>`; }).join('');
+  const list = (kind) => t.filter(([, v]) => v.kind === kind).map(([k, v]) => `<p><b>${esc(plain(game, k))}.</b> ${esc(v.why).replace('46 in.', `46 in ${receipt('node-high', 'p. 26')}.`)}</p>`).join('');
+  return `<h3>Which times were really timed?</h3><p class="say">${['None', 'One', 'Two', 'Three', 'Four', 'Five'][sw.length] ?? sw.length} of them, by <a href="${esc(T.team.url)}">team ${T.team.team} in ${T.team.season}</a>. They beat ${T.team.better} of 100 teams that year (match13), so we compare them with our robots at that level.</p>
+    <ul class="key"><li><i style="background:var(--cone)"></i>stopwatch, 8 of 10 tries</li><li><i style="background:var(--bg);box-shadow:inset 0 0 0 3px var(--accent)"></i>our old guess</li><li><i style="background:var(--accent)"></i>what we use now</li></ul><div class="sw">${rows}</div><p class="so">We moved most of the way to the stopwatch, not all of it. One robot in another game is a good clue, not proof.</p>
+    <div class="why3"><div><h4>● Timed for real</h4>${list('stopwatch')}</div><div><h4>◐ Moves with a timed one</h4>${list('cousin')}</div><div><h4>○ Still our guess. Time these first</h4>${list('estimate')}</div></div>`;
 }

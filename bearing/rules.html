@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rule receipts · BEARing</title>
+<link rel="stylesheet" href="lib/style.css">
+<style>
+  .spot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 32px; align-items: start; } .spot h3 { margin: 0 0 4px; font: 500 24px/1.25 var(--serif); } .spot .claim { font: 500 25px/1.3 var(--serif); margin: 14px 0; max-width: 30em; } .spot .claim:focus { outline: none; }
+  .spot form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .spot .num { width: 116px; min-height: 48px; box-sizing: border-box; font: 650 22px/1 var(--sans); text-align: center; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--bg); color: var(--ink); } .spot .unit { font-size: 16px; margin-right: 6px; }
+  .spot .bigbtn, .mentor .bigbtn { min-height: 48px; padding: 8px 18px; border-radius: 12px; font-size: 15.5px; font-weight: 650; line-height: 1.25; } .spot .bigbtn.main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); } .spot .picks2 { display: grid; gap: 10px; width: 100%; max-width: 560px; } .spot .picks2 .bigbtn { justify-content: flex-start; text-align: left; font-weight: 550; }
+  .spot .acts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 14px; } .two { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; } .two div { border: 1.5px solid var(--line-strong); border-radius: 12px; padding: 9px 16px; background: var(--bg); min-width: 130px; } .two small { display: block; font-size: 13.5px; } .two b { font-size: 19px; line-height: 1.25; } .page i { display: none; font-style: normal; } .two.ok div { border-color: var(--ok); background: var(--ok-bg); } .two.no div { border-color: var(--bad); background: var(--bad-bg); }
+  .page { text-align: center; border: 1.5px solid var(--hl-rule); background: var(--hl); border-radius: 12px; padding: 12px 22px; min-width: 150px; color: var(--hl-ink); } .page small { display: block; font-size: 14px; } .page b { display: block; font: 650 44px/1.05 var(--sans); } .page span { font-size: 14px; line-height: 1.35; display: block; margin-top: 4px; }
+  .mentor { grid-column: 1 / -1; border-top: 1px solid var(--line-strong); padding-top: 12px; } .mentor h4 { margin: 0 0 4px; font-size: 16px; } .mentor ul { list-style: none; margin: 0; padding: 0; } .mentor li { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 15px; } .mentor .linkbtn { padding: 6px 4px; }
+  .rule { display: grid; grid-template-columns: minmax(0, 1fr) 168px 132px; gap: 4px 20px; align-items: start; padding: 13px 0; border-top: 1px solid var(--line-strong); scroll-margin-top: 110px; } .rule.here { background: var(--hl); box-shadow: 0 0 0 8px var(--hl); border-radius: 4px; } .rule.here :is(h4, p, q, .ref, .ref b) { color: var(--hl-ink); } .rule:focus { outline: none; } .rule:focus-visible { outline: 3px solid var(--accent); outline-offset: 8px; }
+  .rule h4 { margin: 0; font: 600 16.5px/1.35 var(--sans); } .rule p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.4; color: var(--muted); } .rule q { font: italic 15px/1.4 var(--serif); }
+  .ref { font-size: 14.5px; line-height: 1.35; } .ref b { display: block; font-weight: 650; } .use { font-size: 13px; display: inline-block; margin-top: 5px; padding: 3px 9px; border-radius: 99px; background: var(--ok-bg); } .use.simple { background: var(--warn-bg); } .use.out { background: var(--grey); } .use.ours { background: var(--warn-bg); box-shadow: inset 0 0 0 1.5px var(--warn); }
+  .rule button { min-height: 40px; border-radius: 10px; width: 100%; font-size: 14px; } .rule button[aria-pressed=true] { background: var(--ok-bg); color: var(--ink); border-color: var(--ok); } .rule.no button { background: var(--bad-bg); border-color: var(--bad); color: var(--ink); }
+  @media (max-width: 720px) { .spot { grid-template-columns: minmax(0, 1fr); } .page { grid-row: 1; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; justify-content: center; padding: 8px 14px; } .page b { font-size: 30px; } .page span { margin: 0; } .page br { display: none; } .page i { display: inline; } .spot .claim { font-size: 22px; } .rule { grid-template-columns: minmax(0, 1fr) 120px; } .rule > div:first-child { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+<h2 class="ask">Which rule says so?</h2>
+<p class="lead">Every number we use, and the page of the manual it comes from.</p>
+<div class="answer" id="answer"></div>
+<section class="card try spot" id="spot" aria-label="Check a rule yourself"></section>
+<div id="pick"></div>
+<div id="list"></div>
+</main>
+<script type="module">
+import { $, esc, masthead, footer, loadAll } from './lib/ui.js';
+import { chips, onPick } from './lib/viz.js';
+import { memory, remember } from './lib/think.js';
+masthead('rules.html'); footer();
+const { game } = await loadAll(), book = await (await fetch('data/rules-2023.json')).json(), R = book.rules;
+const USE = { in: ['Played as written'], simple: ['We simplified it'], out: ['We leave it out'], ours: ['Our guess'] };
+const n = (k) => R.filter((r) => r.use === k).length, page = (r) => r.page - book.pdfOffset, seen = () => memory().rules ?? {};
+$('#answer').innerHTML = `We play <span class="ans">${n('in')} rules</span> as written, simplify ${n('simple')} and leave out ${n('out')}. Another ${n('ours')} numbers are our own guesses.`;
+
+// check them yourself: the page and the question first. Our number stays hidden until the student has written down theirs.
+let at = null, said = null, order = []; // said: { text, ok } once they answered
+const get = (path) => path.split('.').reduce((o, k) => o?.[k], game), withPage = R.filter((r) => r.ref), told = () => memory().rulesSaid ?? {};
+const ours = (r) => (r.ask.pick ? r.ask.pick[0] : `${get(r.ask.at)} ${r.ask.unit}`);
+function next() {
+  const left = withPage.filter((r) => !(r.id in seen()) && r !== at && r.id !== location.hash.slice(1)); said = null;
+  at = left.length ? left[Math.floor(Math.random() * left.length)] : null; order = at?.ask.pick ? [...at.ask.pick].sort(() => Math.random() - .5) : [];
+}
+// "46", "3 ft 10 in", "2:30" and "2 1/2" all count
+function read(s, unit) {
+  const one = (x) => { const m = x.match(/(\d+(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?/); return m ? +m[1] + (m[2] ? m[2] / m[3] : 0) : NaN; }, min = s.match(/(\d+):(\d\d)/), ft = s.match(/(\d+(?:\.\d+)?)\s*(?:ft|feet|foot|['’′])\.?/i);
+  if (unit === 'seconds' && min) return min[1] * 60 + +min[2]; if (unit === 'inches' && ft) return ft[1] * 12 + (one(s.slice(ft.index + ft[0].length)) || 0); return one(s);
+}
+function answer(text, ok) { said = { text, ok }; remember({ rules: { ...seen(), [at.id]: ok ? 1 : 0 }, rulesSaid: { ...told(), [at.id]: text } }); drawSpot(); drawList(); $('#result').focus({ preventScroll: true }); }
+function drop(id) { const s = { ...seen() }, t = { ...told() }; delete s[id]; delete t[id]; remember({ rules: s, rulesSaid: t }); }
+function drawSpot() {
+  const s = seen(), k = withPage.filter((r) => r.id in s).length, wrong = withPage.filter((r) => s[r.id] === 0);
+  const ask = !at ? `<p class="claim" id="qtext" tabindex="-1">You checked every rule.</p>` : said ? `<div id="result" tabindex="-1" style="outline:none"><p class="claim">${esc(at.ask.q)}</p><div class="two ${said.ok ? 'ok' : 'no'}"><div><small>You found</small><b>${esc(said.text)}</b></div><div><small>We use</small><b>${esc(ours(at))}</b></div></div><p><b>${said.ok ? 'They match.' : 'They are different. One of us is wrong.'}</b> ${said.ok ? esc(at.how) : 'Read the page again. If you still get your answer, show a mentor.'}</p></div><div class="acts"><button type="button" class="bigbtn main" data-do="next">Next rule</button>${said.ok ? '' : '<button type="button" class="bigbtn" data-do="again">Look again</button>'}</div>`
+    : `<p class="claim" id="qtext" tabindex="-1">${esc(at.ask.q)}</p>${at.ask.pick ? `<div class="picks2" role="group" aria-labelledby="qtext">${order.map((o) => `<button type="button" class="bigbtn" data-pick="${esc(o)}">${esc(o)}</button>`).join('')}<button type="button" class="bigbtn" data-pick="Something else">The manual says something else</button></div>` : `<form id="form"><input class="num" id="num" autocomplete="off" inputmode="${at.ask.unit === 'inches' ? 'text' : 'decimal'}" aria-labelledby="qtext" aria-describedby="unit"><span class="unit" id="unit">${at.ask.unit === 'inches' ? 'inches, or like 3 ft 2 in' : at.ask.unit}</span><button type="submit" class="bigbtn main">Compare</button></form>`}<div class="acts"><button type="button" class="linkbtn" data-do="next">Give me another</button></div>`;
+  $('#spot').innerHTML = `<div><h3>Don’t take our word for it</h3><p class="say">Open the manual, find the answer, then compare it with ours. ${k ? `${k} of ${withPage.length} checked.` : ''}</p>${ask}</div>${at ? `<div class="page"><small>page</small><b>${at.page}</b><span>${esc(at.ref)}<br><i>, </i>PDF page ${page(at)}</span></div>` : ''}${wrong.length ? `<div class="mentor"><h4>Show a mentor</h4><ul>${wrong.map((r) => `<li><span><a href="#${r.id}">Page ${r.page}, ${esc(r.ref)}</a>: ${esc(r.ask.q)} ${told()[r.id] ? `You found <b>${esc(told()[r.id])}</b>. We use <b>${esc(ours(r))}</b>.` : ''}</span><button type="button" class="linkbtn" data-drop="${r.id}">Sorted out</button></li>`).join('')}</ul></div>` : ''}`;
+}
+$('#spot').addEventListener('click', (e) => {
+  const d = e.target.dataset ?? {}, link = e.target.closest('a[href^="#"]'); if (link) { if (link.hash === location.hash) { e.preventDefault(); toRule(); } return; }
+  if (d.pick) answer(d.pick, d.pick === at.ask.pick[0]);
+  else if (d.drop) { drop(d.drop); if (at?.id === d.drop) said = null; drawSpot(); drawList(); ($('#num') ?? $('#qtext') ?? $('#result'))?.focus({ preventScroll: true }); }
+  else if (d.do) { if (d.do === 'next') next(); else { drop(at.id); said = null; } drawSpot(); drawList(); ($('#num') ?? $('#qtext')).focus({ preventScroll: true }); }
+});
+$('#spot').addEventListener('submit', (e) => { e.preventDefault(); const v = read($('#num').value, at.ask.unit); if (!Number.isFinite(v)) { $('#num').focus(); return; } answer(`${+v.toFixed(2)} ${at.ask.unit}`, Math.abs(v - get(at.ask.at)) < 1e-6); });
+
+const G = [...new Set(R.map((r) => r.group))].sort((a, b) => (a === 'Our guesses') - (b === 'Our guesses')), groupOf = (id) => R.find((r) => r.id === id)?.group;
+let show = groupOf(location.hash.slice(1)) ?? G[0];
+const drawPick = () => { $('#pick').innerHTML = chips('group', 'Which rules?', G.map((g) => ({ v: g, label: g, sub: String(R.filter((r) => r.group === g).length) })), show); };
+onPick('group', (v) => { show = v; drawList(); });
+function drawList() {
+  const s = seen(), now = location.hash.slice(1);
+  $('#list').innerHTML = `<section class="card"><h3>${esc(show)}</h3>${R.filter((r) => r.group === show).map((r) => {
+    const v = s[r.id], hide = r === at && !said; // the open question: no peeking
+    return `<div class="rule${v === 0 ? ' no' : ''}${r.id === now ? ' here' : ''}" id="${r.id}" tabindex="-1"><div>${hide ? '<h4>This one is your question.</h4><p>Answer it at the top, then it shows up here.</p>' : `<h4>${esc(r.say)}</h4>${r.quote ? `<p><q>${esc(r.quote)}</q></p>` : ''}<p>${esc(r.how)}</p>`}</div><div class="ref">${r.ref ? `<b>${esc(r.ref)}</b>page ${r.page}${r.also ? `<br>and ${esc(r.also.ref)}, page ${r.also.page}` : ""}` : '<b>Not in the manual</b>'}<br><span class="use ${r.use}">${USE[r.use][0]}</span></div><div>${r.ref && !hide ? `<button type="button" data-id="${r.id}" aria-pressed="${v === 1}" aria-label="${v === 1 ? 'You checked' : v === 0 ? 'You found something different for' : 'I checked'}: ${esc(r.say)}">${v === 1 ? '✓ You checked it' : v === 0 ? '✗ You differ' : 'I checked it'}</button>` : ''}</div></div>`; }).join('')}</section>`;
+}
+$('#list').addEventListener('click', (e) => { const id = e.target.dataset?.id; if (!id) return; if (id in seen()) drop(id); else remember({ rules: { ...seen(), [id]: 1 } }); if (at?.id === id) said = null; drawList(); drawSpot(); document.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); });
+next(); drawSpot(); drawPick(); drawList();
+// a link to one rule opens its group, goes there and marks it (also when the student is already on this page, or clicks the same link twice)
+function toRule() {
+  const id = location.hash.slice(1), g = groupOf(id); if (!g) return; if (at?.id === id && !said) { next(); drawSpot(); }
+  if (g !== show) { show = g; drawPick(); } drawList(); const row = document.getElementById(id); row.scrollIntoView({ block: 'center' }); row.focus({ preventScroll: true });
+}
+addEventListener('hashchange', toRule); toRule();
+</script>
+</body>
+</html>

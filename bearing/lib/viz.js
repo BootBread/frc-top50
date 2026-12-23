@@ -1,6 +1,7 @@
 // BEARing's picture kit. Every function returns an HTML string; charts that need the real width go through mount().
 // Rules: show the picture first, label it in plain words, put long tables in fold(). Demo of every part: tools/kit.html
 import { esc } from './ui.js';
+import { route, svgPath, offset } from '../shared/path.js';
 
 const n1 = (x) => (Number.isFinite(x) ? +x.toFixed(1) : '–');
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -33,6 +34,7 @@ export const WORDS = {
   archetype: 'A type of robot, like "tall with a claw" or "short with a floor intake".',
   dof: 'Degrees of freedom: how many separate motions the robot has. More motions = more to build and more to break.',
   tier: 'How good the driver and robot are, compared with every FRC team.',
+  '+2.7σ': 'Powerhouse: teams like 254, 1678 and 2056. About 1 team in 300 plays at this level.',
   '+2σ': 'Elite: better than about 98 of every 100 teams.',
   '+1σ': 'Strong: better than about 84 of every 100 teams. A playoff pick.',
   mean: 'Typical: right in the middle of all teams.',
@@ -56,7 +58,7 @@ export const WORDS = {
 export const term = (word, label = word) => `<button type="button" class="term" data-tip="${esc(WORDS[word.toLowerCase()] ?? WORDS[word] ?? '')}">${esc(label)}</button>`;
 
 // ---------- tiers and robots, the same everywhere ----------
-export const tierWord = (t) => t.desc[0].toUpperCase() + t.desc.slice(1); // Elite, Strong, Typical, Struggling
+export const tierWord = (t) => t.desc[0].toUpperCase() + t.desc.slice(1); // Powerhouse, Elite, Strong, Typical, Struggling
 export const tierVar = (game, id) => `var(--tier-${Math.max(0, game.tiers.findIndex((t) => t.id === id))})`;
 export const robotVar = (game, id) => { const i = game.archetypes.findIndex((a) => a.id === id); return i < 0 ? 'var(--muted)' : `var(--robot-${i % 6})`; };
 
@@ -80,7 +82,7 @@ export function robotPic(arch, { size = 96, color = 'var(--accent)' } = {}) {
 // chips('tier', 'How good are we?', [{ v, label, sub, pic }], value); then onPick('tier', fn)
 export const chips = (name, label, options, value) => `<fieldset class="chips" data-chips="${esc(name)}"><legend>${label}</legend><div>${options.map((o) => `<label class="chip"><input type="radio" name="${esc(name)}" value="${esc(o.v)}"${o.v === value ? ' checked' : ''}><span>${o.pic || ''}<b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></label>`).join('')}</div></fieldset>`;
 export const onPick = (name, fn) => document.addEventListener('change', (e) => { if (e.target.name === name && e.target.closest('[data-chips]')) fn(e.target.value); });
-export const tierChips = (game, value, label = 'How good is the team?') => chips('tier', `${label} <small>9408 finished above Strong in 2024, 2025 and 2026.</small>`, game.tiers.map((t) => ({ v: t.id, label: tierWord(t), sub: `${t.label} · ${t.level.match(/[\d.]+(?=\w* pct)/)?.[0] ?? ''}${/84|97/.test(t.level) ? (t.level.includes('84') ? 'th' : 'th') : 'th'} percentile` })), value);
+export const tierChips = (game, value, label = 'How good is the team?') => chips('tier', `${label} <small>9408 finished above Strong in 2024, 2025 and 2026.</small>`, game.tiers.map((t) => ({ v: t.id, label: tierWord(t), sub: `${t.label} · ${t.like ?? `${t.level.match(/[\d.]+(?=\w* pct)/)?.[0] ?? ''}th percentile`}` })), value);
 export const robotChips = (game, value, label = 'Which robot?') => chips('arch', label, game.archetypes.map((a) => ({ v: a.id, label: a.name, pic: robotPic(a, { size: 56, color: robotVar(game, a.id) }) })), value);
 
 // ---------- numbers and bars ----------
@@ -90,7 +92,7 @@ export const tiles = (list) => `<div class="tiles">${list.map((t) => `<div class
 // hbars({ unit: 'pts', rows: [{ name, v, color, pic, best, muted, tip, note }], mark: { v, label } })
 export function hbars({ rows, unit = '', max, fmt = n1, mark, label = 'bar chart' }) {
   const top = (max ?? Math.max(...rows.map((r) => r.v), mark?.v ?? 0) * 1.02) || 1;
-  return `<div class="hbars${rows.some((r) => r.pic) ? ' pics' : ''}" role="group" aria-label="${esc(label)}">${mark ? `<div class="hb-key"><i></i>${esc(mark.label)}</div>` : ''}${rows.map((r) => `<div class="hb${r.best ? ' best' : ''}${r.muted ? ' dim' : ''}"${tip(r.tip || `${r.name}: ${fmt(r.v)} ${unit}`)}><span class="hb-n">${r.pic || ''}<span>${esc(r.name)}${r.best ? '<b class="star" aria-label="best">\u00a0★</b>' : ''}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></span><span class="hb-t"><i style="width:${(clamp(r.v / top, 0, 1) * 100).toFixed(1)}%;background:${r.color || 'var(--accent)'}"></i>${mark ? `<u style="left:${(clamp(mark.v / top, 0, 1) * 100).toFixed(1)}%"></u>` : ''}</span><span class="hb-v">${fmt(r.v)}<small> ${esc(unit)}</small></span></div>`).join('')}</div>`;
+  return `<div class="hbars${rows.some((r) => r.pic) ? ' pics' : ''}" role="group" aria-label="${esc(label)}">${mark ? `<div class="hb-key"><i></i>${esc(mark.label)}</div>` : ''}${rows.map((r) => `<div class="hb${r.best ? ' best' : ''}${r.muted ? ' dim' : ''}${r.mine ? ' mine' : ''}"${tip(r.tip || `${r.name}: ${fmt(r.v)} ${unit}`)}><span class="hb-n">${r.pic || ''}<span>${esc(r.name)}${r.best ? '<b class="star" aria-label="best">\u00a0★</b>' : ''}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></span><span class="hb-t"><i style="width:${(clamp(r.v / top, 0, 1) * 100).toFixed(1)}%;background:${r.color || 'var(--accent)'}"></i>${mark ? `<u style="left:${(clamp(mark.v / top, 0, 1) * 100).toFixed(1)}%"></u>` : ''}</span><span class="hb-v">${fmt(r.v)}<small> ${esc(unit)}</small></span></div>`).join('')}</div>`;
 }
 
 // stack({ unit: 's', parts: [{ name, v, color, tip }] }): one bar cut into parts, with a legend that carries the numbers
@@ -134,7 +136,7 @@ const nice = (top, n = 4) => { const raw = (top || 1) / n, p = 10 ** Math.floor(
 function axes({ w, h, x0, x1, y1, xTicks, xFmt = (x) => x, xLabel, yLabel, m }) {
   const { st, top } = nice(y1), sx = (x) => m.l + (x - x0) / (x1 - x0 || 1) * (w - m.l - m.r), sy = (y) => h - m.b - y / top * (h - m.t - m.b); let g = '';
   for (let y = 0; y <= top + 1e-9; y += st) g += `<line x1="${m.l}" x2="${w - m.r}" y1="${sy(y)}" y2="${sy(y)}" class="${y ? 'gl' : 'bl'}"/><text x="${m.l - 7}" y="${sy(y) + 4}" text-anchor="end" class="ax">${+y.toFixed(2)}</text>`;
-  const room = Math.max(1, Math.ceil(xTicks.length / Math.max(2, (w - m.l - m.r) / 46))); xTicks.forEach((x, i) => { if (i % room === 0) g += `<text x="${sx(x)}" y="${h - m.b + 18}" text-anchor="middle" class="ax">${esc(xFmt(x))}</text>`; });
+  const room = Math.max(1, Math.ceil(xTicks.length / Math.max(2, (w - m.l - m.r) / 46))); xTicks.forEach((x, i) => { const s = String(xFmt(x)), px = Math.min(sx(x), w - s.length * 3.4 - 1); if (i % room === 0) g += `<text x="${px}" y="${h - m.b + 18}" text-anchor="middle" class="ax">${esc(s)}</text>`; });
   if (yLabel) g += `<text x="${m.l - 30}" y="13" class="ax">${esc(yLabel)}</text>`; if (xLabel) g += `<text x="${(m.l + w - m.r) / 2}" y="${h - 4}" text-anchor="middle" class="ax">${esc(xLabel)}</text>`;
   return { g, sx, sy };
 }
@@ -167,17 +169,23 @@ export function histo({ w, h = 210, scores, width = 5, color = 'var(--accent)', 
   return `<svg class="viz" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${g}</svg>`;
 }
 
-// fieldMap(game, { w, trips: [{ from, to, color, label, bow }], here: 'grid', labels: ['grid', ...] }): the field from above, our wall on the left
+// fieldMap(game, { w, trips: [{ from, to, color, label, lane }], here: 'grid', labels: ['grid', ...] }): the field from above, our wall on the left.
+// Obstacles and routes come from the game file and shared/path.js, so a drawn trip is the one the planner timed. lane: feet to the left, to draw two trips side by side
+const SOLID = { grid: 'fill="var(--hl)" stroke="var(--hl-rule)"', charge: 'rx="3" fill="var(--grey)" stroke="var(--copper-rule)"', barrier: 'fill="var(--ink)" stroke="var(--ink)" stroke-width="2.5"', their: 'fill="var(--grey)" stroke="var(--line-strong)"' };
 export function fieldMap(game, { w, trips = [], here, labels, extra = '' } = {}) {
   const F = game.field, p = 10, k = (w - p * 2) / F.length, h = F.width * k + p * 2, X = (x) => p + x * k, Y = (y) => p + (F.width - y) * k, Z = game.zones, small = w < 520;
-  const box = (x0, y0, x1, y1, a) => `<rect x="${X(x0)}" y="${Y(y1)}" width="${(x1 - x0) * k}" height="${(y1 - y0) * k}" ${a}/>`;
-  let g = box(0, 0, F.length, F.width, 'rx="6" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"') + box(0, 0, game.community.maxX, 18, 'fill="var(--tint)"') + box(0, 0, 4.5, 18, 'fill="var(--hl)" stroke="var(--hl-rule)"') + box(9.7, 5, 16, 13, 'rx="3" fill="var(--grey)" stroke="var(--copper-rule)"') + `<line x1="${X(F.length / 2)}" x2="${X(F.length / 2)}" y1="${Y(0)}" y2="${Y(F.width)}" stroke="var(--line-strong)" stroke-dasharray="5 5"/>` + box(43, 18.5, F.length, F.width, 'fill="var(--tint)"');
-  for (const y of [3, 7, 11, 15]) g += coneAt(X(23.4), Y(y) + 6, small ? .6 : .9);
-  for (const t of trips) { const a = Z[t.from], b = Z[t.to], ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y), mx = (ax + bx) / 2, my = (ay + by) / 2 + (t.bow ?? -22) * (small ? .5 : 1); g += `<g${tip(t.label || `${a.label} to ${b.label}`)}><path d="M${ax} ${ay}Q${mx} ${my} ${bx} ${by}" fill="none" stroke="transparent" stroke-width="18"/><path d="M${ax} ${ay}Q${mx} ${my} ${bx} ${by}" fill="none" stroke="${t.color || 'var(--accent)'}" stroke-width="${t.wide ?? 3.5}" stroke-linecap="round" stroke-dasharray="${t.dash || ''}"/><circle cx="${bx}" cy="${by}" r="5" fill="${t.color || 'var(--accent)'}" class="ring"/></g>`; }
+  const box = (x0, y0, x1, y1, a) => `<rect x="${X(x0)}" y="${Y(y1)}" width="${(x1 - x0) * k}" height="${(y1 - y0) * k}" ${a}/>`, O = F.obstacles ?? [];
+  let g = box(0, 0, F.length, F.width, 'rx="6" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"');
+  for (const b of game.community.boxes ?? []) g += box(...b, 'fill="var(--tint)"');
+  g += box(43.2, 18, F.length, F.width, 'fill="var(--tint)"') + `<line x1="${X(F.length / 2)}" x2="${X(F.length / 2)}" y1="${Y(0)}" y2="${Y(F.width)}" stroke="var(--line-strong)" stroke-dasharray="5 5"/>`;
+  for (const o of O.filter((x) => x.kind === 'zone')) for (const b of o.boxes) g += box(...b, `fill="url(#keepout)"${tip(`${o.label}: planned trips stay out`)}`);
+  for (const o of O.filter((x) => x.kind !== 'zone')) for (const b of o.boxes) g += box(...b, `${SOLID[o.id] ?? (o.id.endsWith('barrier') ? SOLID.barrier : SOLID.their)}${tip(`${o.label}: robots go around`)}`);
+  for (const y of [3, 7, 11, 15]) g += coneAt(X(Z.staged?.x ?? 23.4), Y(y) + 6, small ? .6 : .9);
+  for (const t of trips) { const a = Z[t.from], b = Z[t.to], pts = offset(route(game, t.from, t.to, { column: t.column ?? null }), t.lane ?? 0), d = svgPath(pts, X, Y), e = pts.at(-1); g += `<g${tip(t.label || `${a.label} to ${b.label}`)}><path d="${d}" fill="none" stroke="transparent" stroke-width="18"/><path d="${d}" fill="none" stroke="${t.color || 'var(--accent)'}" stroke-width="${t.wide ?? 3.5}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${t.dash || ''}"/><circle cx="${X(e.x)}" cy="${Y(e.y)}" r="5" fill="${t.color || 'var(--accent)'}" class="ring"/></g>`; }
   const L = { grid: [0, 20.2, 'start', 'Our grid'], charge: [12.9, 3.2, 'middle', small ? 'Balance' : 'Charge station'], staged: [23.4, 19.4, 'middle', small ? 'Cones' : 'Staged cones'], dbl_sub: [F.length - .6, 23.4, 'end', 'Shelf'], sgl_sub: small ? [42.4, 23.4, 'end', 'Chute'] : [43.6, 23.4, 'start', 'Chute'], lz_floor: [48.6, 19.3, 'middle', 'Floor'] };
   for (const id of labels ?? Object.keys(L)) { const q = L[id]; if (q) g += `<text x="${X(q[0])}" y="${Y(q[1])}" text-anchor="${q[2]}" class="ax ink halo">${q[3]}</text>`; }
   if (here && Z[here]) g += `<rect x="${X(Z[here].x) - 9}" y="${Y(Z[here].y) - 9}" width="18" height="18" rx="4" fill="var(--accent)" class="ring"/>`;
-  return `<svg class="viz field" width="${w}" height="${h.toFixed(0)}" viewBox="0 0 ${w} ${h.toFixed(0)}" role="img" aria-label="The field from above. Our grid is on the left, the loading zone is on the right.">${g}${extra}</svg>`;
+  return `<svg class="viz field" width="${w}" height="${h.toFixed(0)}" viewBox="0 0 ${w} ${h.toFixed(0)}" role="img" aria-label="The field from above. Our grid is on the left, the loading zone is on the right. Routes go around the charge stations, barriers and the other alliance's zones."><defs><pattern id="keepout" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="var(--line-strong)" stroke-width="2" opacity=".55"/></pattern></defs>${g}${extra}</svg>`;
 }
 
 // ---------- layout ----------

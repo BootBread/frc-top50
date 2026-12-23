@@ -6,6 +6,8 @@
 // The library rolls those up by time class and tier (and by archetype once an
 // archetype has enough attempts of its own), and by zone pair for travel.
 
+import { driveDist } from './path.js';
+
 export const ARCH_MIN = 15; // attempts before an archetype gets its own row
 export const OUTLIER_X = 3; // held for review when > 3x the median
 
@@ -56,10 +58,8 @@ export function summarize(samples, okN = null, attempts = null) {
 
 export const badge = (n) => (n < 10 ? 'guess' : n < 30 ? 'rough' : 'solid');
 
-export const dist = (game, a, b) => {
-  const A = game.zones[a], B = game.zones[b];
-  return Math.hypot(A.x - B.x, A.y - B.y);
-};
+// feet of the real route, around the charge station, barriers and the other alliance's zones
+export const dist = (game, a, b) => driveDist(game, a, b);
 
 const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
@@ -83,7 +83,7 @@ export function buildLibrary(data, game) {
     push(g, `${a.time_class}|${run.tier}`, a);
     push(g, `${a.time_class}|${run.tier}|${run.archetype}`, a);
     const tr = a.t_arrive - a.t_start;
-    if (run.source !== 'video' && a.from !== a.to && tr > 0) push(a.defended ? defended : travel, `${pairKey(a.from, a.to)}|${run.tier}`, tr);
+    if (!a.buzzer && run.source !== 'video' && a.from !== a.to && tr > 0) push(a.defended ? defended : travel, `${pairKey(a.from, a.to)}|${run.tier}`, { t: tr, who: a.run_id });
   }
 
   // align + execute summaries, outliers held back
@@ -94,14 +94,14 @@ export function buildLibrary(data, game) {
     const times = rows.map((r) => r.t_end - r.t_arrive);
     const first = (r) => !r.buzzer && !r.retry;
     const med = quantile(times.filter((_, i) => first(rows[i])).sort((x, y) => x - y), 0.5);
-    const kept = [];
+    const kept = [], who = [];
     rows.forEach((r, i) => {
       if (!first(r)) return; // a retry, or cut off by the buzzer (counts as an attempt, time incomplete)
       if (med > 0 && times[i] > OUTLIER_X * med) { if (recordOutliers) checks.outliers.push({ key: k, row: r, time: times[i], median: med }); }
-      else kept.push(times[i]);
+      else { kept.push(times[i]); who.push(r.run_id); }
     });
     const ok = rows.filter((r) => r.result === 'ok').length;
-    return summarize(kept, ok, rows.filter((r) => !r.buzzer).length); // buzzer cut-offs say nothing about skill
+    return Object.assign(summarize(kept, ok, rows.filter((r) => !r.buzzer).length), { raw: kept, who }); // buzzer cut-offs say nothing about skill
   };
   const align = {}, video = {};
   for (const [k, rows] of groups.sim) align[k] = summarizeGroup(rows, k, k.split('|').length === 2);
@@ -121,18 +121,26 @@ export function buildLibrary(data, game) {
     const s = align[k];
     const dt = s.median > 0 ? (v.median - s.median) / s.median : 0;
     const ds = (v.success ?? 1) - (s.success ?? 1);
-    if (Math.abs(dt) > 0.25 || Math.abs(ds) > 0.05) checks.mismatches.push({ key: k, sim: s, video: v, dt, ds });
+    // a gap in success only counts when it is bigger than luck: three standard errors of the difference, because
+    // there are about 30 comparisons and at two a couple would always trip. (+1 and +2 keep 8 for 8 from looking certain)
+    const pv = (v.okN + 1) / (v.attempts + 2), ps = (s.okN + 1) / (s.attempts + 2), se = Math.sqrt(pv * (1 - pv) / v.attempts + ps * (1 - ps) / s.attempts);
+    // same for time: medians of lognormal times wobble by about 1.25 x spread x sqrt(1/n + 1/m). n counts matches, not
+    // tries: every try in one match shares that driver's day
+    const runsIn = (x) => new Set(x.who).size;
+    const spread = (x) => { const l = x.samples.filter((y) => y > 0).map(Math.log), m = l.reduce((a, b) => a + b, 0) / l.length; return Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, l.length - 1)); };
+    const wob = v.n > 1 && s.n > 1 ? 1.25 * spread(s) * Math.sqrt(1 / runsIn(v) + 1 / runsIn(s)) : Infinity;
+    if (Math.abs(dt) > Math.max(0.25, 3 * wob) || Math.abs(ds) > Math.max(0.05, 3 * se)) checks.mismatches.push({ key: k, sim: s, video: v, dt, ds });
   }
 
   // travel by zone pair, plus a fitted speed per tier for pairs nobody drove
   const trav = {};
-  for (const [k, ts] of travel) trav[k] = summarize(ts);
+  for (const [k, ts] of travel) trav[k] = Object.assign(summarize(ts.map((x) => x.t)), { raw: ts.map((x) => x.t), who: ts.map((x) => x.who) });
   const speed = {};
   for (const tier of game.tiers.map((t) => t.id)) {
     const v = [];
     for (const [k, s] of Object.entries(trav)) {
       const [a, b, t] = k.split('|');
-      if (t === tier && s.n >= 5) v.push(dist(game, a, b) / s.median);
+      if (t === tier && s.n >= 5 && dist(game, a, b) > 1) v.push(dist(game, a, b) / s.median);
     }
     speed[tier] = v.length ? quantile(v.sort((x, y) => x - y), 0.5) : 8;
   }
@@ -140,7 +148,7 @@ export function buildLibrary(data, game) {
     const [a, b, tier] = k.split('|');
     const base = trav[`${a}|${b}|${tier}`];
     if (!base) continue;
-    (checks.defensePenalty[tier] ||= []).push(quantile([...ts].sort((x, y) => x - y), 0.5) - base.median);
+    (checks.defensePenalty[tier] ||= []).push(quantile(ts.map((x) => x.t).sort((x, y) => x - y), 0.5) - base.median);
   }
   for (const t of Object.keys(checks.defensePenalty)) {
     const v = checks.defensePenalty[t].sort((x, y) => x - y);
@@ -158,24 +166,37 @@ export function buildLibrary(data, game) {
     rows.sort((x, y) => x.t_start - y.t_start);
     let gap = 0, logs = 0, k = 0;
     for (let i = 1; i < rows.length; i++) {
-      const g = rows[i].t_start - rows[i - 1].t_end;
+      const g = rows[i].t_start - Math.max(game.match.auto, rows[i - 1].t_end);
       if (rows[i].t_start > game.match.auto && g > 0.05) gap += g;
     }
     for (const r of rows) {
       const s = align[`${r.time_class}|${run.tier}`], t = r.t_end - r.t_arrive;
       if (s && !r.retry && !r.buzzer && s.median > 0.2 && t > 0 && t < OUTLIER_X * s.median) { logs += Math.log(t / s.median); k++; }
     }
-    const span = rows.at(-1).t_end - game.match.auto;
-    (runStats[run.tier] ||= []).push({ id, idle: span > 30 ? Math.min(0.9, gap / span) : 0, form: k ? Math.exp(logs / k) : 1, ...(run.died_at ? { deadAt: run.died_at } : {}) });
+    // a robot that stalls until the buzzer leaves no more rows: that time is idle too (unless it broke down)
+    const last = rows.at(-1), stop = last.time_class && game.actions.find((x) => x.id === last.action)?.type === 'endgame' ? last.t_end : Math.min(game.match.length, run.died_at ?? Infinity);
+    if (stop - last.t_end > 0.05) gap += stop - Math.max(game.match.auto, last.t_end);
+    const span = stop - game.match.auto;
+    (runStats[run.tier] ||= []).push({ id, idle: span > 30 ? Math.min(0.9, gap / span) : null, // too short to say: such a run borrows its level's middle
+      form: k ? Math.exp(logs / k) : 1, ...(run.died_at ? { deadAt: run.died_at } : {}), ...(run.no_auto ? { noAuto: true } : {}) });
   }
   const idle = {}, form = {};
   for (const [tier, list] of Object.entries(runStats)) {
-    idle[tier] = quantile(list.map((x) => x.idle).sort((a, b) => a - b), 0.5);
+    idle[tier] = quantile(list.map((x) => x.idle).filter((x) => x != null).sort((a, b) => a - b), 0.5);
     form[tier] = summarize(list.map((x) => x.form));
   }
   checks.idle = idle;
 
-  return { align, video, travel: trav, speed, checks, game, idle, form, runStats, realign };
+  // the same tries with each match's own form divided out. A sampled match brings its own form, so drawing from the raw
+  // times would count form twice
+  const formOf = new Map(Object.values(runStats).flat().map((x) => [x.id, x.form]));
+  for (const s of [...Object.values(align), ...Object.values(trav)]) { s.base = s.raw.map((t, i) => t / (formOf.get(s.who[i]) ?? 1)); delete s.raw; delete s.who; }
+
+  // one-shot jobs (balancing) succeed at different rates in auto and at the end, though they share one time
+  const once = {};
+  for (const a of actions) { const r = runOf(a); if (r.practice || r.source !== 'sim3d' || a.retry || a.buzzer) continue; const o = (once[`${a.action}|${r.tier}`] ||= { n: 0, ok: 0 }); o.n++; if (a.result === 'ok') o.ok++; }
+
+  return { align, video, travel: trav, speed, once, checks, game, idle, form, runStats, realign };
 }
 
 // The align+execute summary to use for a time class: the archetype's own row
@@ -203,6 +224,18 @@ function findAlign(lib, timeClass, tier, arch) {
   if (own && own.attempts >= ARCH_MIN) return { ...lean(lib, timeClass, tier, own), scope: 'archetype' };
   const all = lib.align[`${timeClass}|${tier}`];
   return all?.attempts ? { ...lean(lib, timeClass, tier, all), scope: 'tier' } : null; // no finished attempts = no data, never 'instant and perfect'
+}
+
+// No timed tries at this level = we don't know, so plans leave the job out. (Reading it as 0 seconds and 100% would make
+// an untested job look like the best one.) Jobs that are only a drive need no tries.
+export const known = (lib, action, tier, arch) => action.timeClass === 'drive' || !!alignFor(lib, action.timeClass, tier, arch);
+
+// Success rate of one action. One-shot jobs use their own tries, leaned toward the shared rate as if 6 more tries had
+// gone that way (few robots get to the endgame, so a level can have only a handful). The rest use their time class.
+export function successFor(lib, action, tier, arch) {
+  const o = action.type === 'auto' || action.type === 'endgame' ? lib.once?.[`${action.id}|${tier}`] : null;
+  const pooled = alignFor(lib, action.timeClass, tier, arch)?.success ?? 1;
+  return o && lib.align[`${action.timeClass}|${tier}`]?.attempts ? (o.ok + 6 * pooled) / (o.n + 6) : pooled;
 }
 
 // Median travel seconds between two zones at a tier.

@@ -1,0 +1,1251 @@
+{
+ "game": "2023-cones",
+ "version": "cones-5",
+ "manual": "FRC 2023 Game Manual, cones only (142 pages)",
+ "read": "2026-12-23",
+ "pdfOffset": 12,
+ "rules": [
+  {
+   "id": "high",
+   "group": "Points",
+   "say": "A cone on the high row: 6 points in auto, 5 after",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "scored on a top ROW 6 5",
+   "use": "in",
+   "how": "Every plan and score.",
+   "ask": {
+    "q": "How many points is a cone on the top row in auto?",
+    "at": "actions.6.points.auto",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "actions.6.points.auto",
+     "is": 6
+    },
+    {
+     "at": "actions.6.points.teleop",
+     "is": 5
+    }
+   ]
+  },
+  {
+   "id": "mid",
+   "group": "Points",
+   "say": "A cone on the middle row: 4 in auto, 3 after",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "scored on a middle ROW 4 3",
+   "use": "in",
+   "how": "Every plan and score.",
+   "ask": {
+    "q": "How many points is a cone on the middle row after auto?",
+    "at": "actions.7.points.teleop",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "actions.7.points.auto",
+     "is": 4
+    },
+    {
+     "at": "actions.7.points.teleop",
+     "is": 3
+    }
+   ]
+  },
+  {
+   "id": "low",
+   "group": "Points",
+   "say": "A cone on the low row: 3 in auto, 2 after",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "scored on a bottom ROW 3 2",
+   "use": "in",
+   "how": "Every plan and score.",
+   "ask": {
+    "q": "How many points is a cone on the bottom row in auto?",
+    "at": "actions.8.points.auto",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "actions.8.points.auto",
+     "is": 3
+    },
+    {
+     "at": "actions.8.points.teleop",
+     "is": 2
+    }
+   ]
+  },
+  {
+   "id": "mobility",
+   "group": "Points",
+   "say": "Leave the community in auto: 3 points",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "completely left its COMMUNITY at any",
+   "use": "in",
+   "how": "The whole robot has to be out, bumpers included, before auto ends.",
+   "ask": {
+    "q": "How many points for leaving the community in auto?",
+    "at": "actions.0.points",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "actions.0.points",
+     "is": 3
+    }
+   ]
+  },
+  {
+   "id": "engage-auto",
+   "group": "Points",
+   "say": "Balance in auto: 12 points, or 8 if you are on but not level",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "ENGAGED Each ROBOT (1 ROBOT max in AUTO) 12 10",
+   "use": "in",
+   "how": "Only one robot of the three can earn it.",
+   "ask": {
+    "q": "Auto ends. Our robot is on the charge station and it is level. How many points?",
+    "at": "actions.1.points.ok",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "actions.1.points.ok",
+     "is": 12
+    },
+    {
+     "at": "actions.1.points.fail",
+     "is": 8
+    }
+   ]
+  },
+  {
+   "id": "engage-end",
+   "group": "Points",
+   "say": "Balance at the end: 10 points, or 6 if you are on but not level",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "ENGAGED Each ROBOT (1 ROBOT max in AUTO) 8 6",
+   "use": "in",
+   "how": "All three robots can earn it. It is judged 3 seconds after the buzzer.",
+   "ask": {
+    "q": "The match ends. Our robot is on the charge station, but it is not level. How many points?",
+    "at": "actions.9.points.fail",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "actions.9.points.ok",
+     "is": 10
+    },
+    {
+     "at": "actions.9.points.fail",
+     "is": 6
+    }
+   ]
+  },
+  {
+   "id": "park",
+   "group": "Points",
+   "say": "End the match fully inside the community: 2 points",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "does not meet the criteria for DOCKED.",
+   "use": "in",
+   "how": "For robots that do not balance, and for a missed balance that ends on the floor.",
+   "ask": {
+    "q": "The match ends. Our robot is inside our community, on the floor. How many points?",
+    "at": "actions.10.points.ok",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "actions.10.points.ok",
+     "is": 2
+    },
+    {
+     "at": "actions.9.offPts",
+     "is": 2
+    }
+   ]
+  },
+  {
+   "id": "supercharge",
+   "group": "Points",
+   "say": "All 27 nodes full? An extra cone on a node pays 3",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "each SUPERCHARGED NODE in a completed set of ALLIANCE GRIDS 3",
+   "use": "in",
+   "how": "Only in three-robot matches, and it is rare. One robot never fills the grid.",
+   "also": {
+    "ref": "6.4.1",
+    "page": 46
+   },
+   "ask": {
+    "q": "The grid is full. How many points is one extra cone on a node?",
+    "at": "supercharge.points",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "supercharge.points",
+     "is": 3
+    }
+   ]
+  },
+  {
+   "id": "level",
+   "group": "Points",
+   "say": "A level balance only counts if every robot touching the station is all the way on it",
+   "ref": "6.4.2",
+   "page": 47,
+   "quote": "the CHARGE STATION is LEVEL, and",
+   "use": "simple",
+   "how": "One partner with a wheel on the floor spoils it for everyone. We roll one chance per robot instead.",
+   "ask": {
+    "q": "Our side has two robots touching the charge station, and it is level. When does it count as engaged?",
+    "pick": [
+     "When every robot touching it is all the way on it",
+     "When at least one robot is all the way on it",
+     "Always, because it is level"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "let-go",
+   "group": "Points",
+   "say": "A cone only counts once the robot lets go of it",
+   "ref": "6.4.1",
+   "page": 46,
+   "quote": "may not be supported directly or transitively by an ALLIANCE",
+   "use": "in",
+   "how": "We pay the points when placing ends. Time your prototype until it lets go.",
+   "ask": {
+    "q": "Our cone is on the node, but the claw still holds it up. Does it count?",
+    "pick": [
+     "No, not until the robot lets go",
+     "Yes, it is on the node",
+     "Only in auto"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "docked-share",
+   "group": "Our guesses",
+   "say": "1 in 4 missed balances still ends up docked",
+   "ref": null,
+   "page": null,
+   "quote": null,
+   "use": "ours",
+   "how": "The manual does not say how often. We guessed 25%.",
+   "check": [
+    {
+     "at": "actions.9.dockedShare",
+     "is": 0.25
+    },
+    {
+     "at": "actions.1.dockedShare",
+     "is": 0.25
+    }
+   ]
+  },
+  {
+   "id": "link-credit",
+   "group": "Our guesses",
+   "say": "85% of cones end up in a finished link",
+   "ref": null,
+   "page": null,
+   "quote": null,
+   "use": "ours",
+   "how": "From our own three-robot matches, not from the manual.",
+   "check": [
+    {
+     "at": "links.credit",
+     "is": 0.85
+    }
+   ]
+  },
+  {
+   "id": "robot-size",
+   "group": "Our guesses",
+   "say": "Our robot is 34 inches square with bumpers",
+   "ref": null,
+   "page": null,
+   "quote": null,
+   "use": "ours",
+   "how": "A 28 inch frame and 3 inch bumpers. Routes keep that whole square clear.",
+   "check": []
+  },
+  {
+   "id": "defense",
+   "group": "Our guesses",
+   "say": "Defense makes drives 30% slower",
+   "ref": null,
+   "page": null,
+   "quote": null,
+   "use": "ours",
+   "how": "The manual only says where contact is a foul. 30% is our guess, used in three-robot matches.",
+   "check": []
+  },
+  {
+   "id": "breakdowns",
+   "group": "Our guesses",
+   "say": "Robots break down and autos fail",
+   "ref": null,
+   "page": null,
+   "quote": null,
+   "use": "ours",
+   "how": "About 1 match in 100 for the best and 1 in 7 for a struggling team. Autos fail in up to half of matches.",
+   "check": []
+  },
+  {
+   "id": "link",
+   "group": "Links and bonuses",
+   "say": "3 side by side in one row is a link: 5 points",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "LINK 3 adjacent NODES in a ROW contain scored GAME PIECES. 5",
+   "use": "simple",
+   "how": "A cone counts in one link only. We assume cones go side by side, with no gaps.",
+   "also": {
+    "ref": "6.4.1",
+    "page": 45
+   },
+   "ask": {
+    "q": "How many points is one link?",
+    "at": "links.points",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "links.points",
+     "is": 5
+    },
+    {
+     "at": "links.size",
+     "is": 3
+    }
+   ]
+  },
+  {
+   "id": "nodes",
+   "group": "Links and bonuses",
+   "say": "Every row has 9 nodes",
+   "ref": "5.5",
+   "page": 26,
+   "quote": "A ROW is a series of 9 horizontally adjacent NODES",
+   "use": "in",
+   "how": "A full row sends cones to another row.",
+   "ask": {
+    "q": "How many nodes are in one row?",
+    "at": "actions.6.capacity",
+    "unit": "nodes"
+   },
+   "check": [
+    {
+     "at": "actions.6.capacity",
+     "is": 9
+    },
+    {
+     "at": "actions.7.capacity",
+     "is": 9
+    },
+    {
+     "at": "actions.8.capacity",
+     "is": 9
+    }
+   ]
+  },
+  {
+   "id": "sustain",
+   "group": "Links and bonuses",
+   "say": "6 links earn a ranking point",
+   "ref": "Table 6-2",
+   "page": 47,
+   "quote": "BONUS At least 6 LINKS scored.",
+   "use": "in",
+   "how": "The Alliances page counts it.",
+   "ask": {
+    "q": "How many links earn the ranking point?",
+    "at": "ranking.links",
+    "unit": "links"
+   },
+   "check": [
+    {
+     "at": "ranking.links",
+     "is": 6
+    }
+   ]
+  },
+  {
+   "id": "coop",
+   "group": "Links and bonuses",
+   "say": "Only 5 links if each side puts 3 or more pieces on its co-op grid",
+   "ref": "Table 6-2",
+   "page": 48,
+   "quote": "reduced to 5 LINKS for both ALLIANCES",
+   "use": "simple",
+   "how": "We show both numbers. We do not guess if the other side helps.",
+   "ask": {
+    "q": "Both sides fill their co-op spots. Now how many links are enough?",
+    "at": "ranking.linksCoop",
+    "unit": "links"
+   },
+   "check": [
+    {
+     "at": "ranking.linksCoop",
+     "is": 5
+    }
+   ]
+  },
+  {
+   "id": "activation",
+   "group": "Links and bonuses",
+   "say": "26 charge station points earn a ranking point",
+   "ref": "Table 6-2",
+   "page": 48,
+   "quote": "At least 26 total CHARGE STATION",
+   "use": "in",
+   "how": "Counted on What if and Our plan. Parking does not count toward it.",
+   "ask": {
+    "q": "How many charge station points earn the ranking point?",
+    "at": "ranking.activation",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "ranking.activation",
+     "is": 26
+    }
+   ]
+  },
+  {
+   "id": "win-rp",
+   "group": "Links and bonuses",
+   "say": "A win is 2 ranking points, a tie is 1",
+   "ref": "Table 6-2",
+   "page": 48,
+   "quote": "more MATCH points than your opponent.",
+   "use": "out",
+   "how": "We plan for points, not for standings. Playoff matches have no ranking points.",
+   "ask": {
+    "q": "How many ranking points for a win, and for a tie?",
+    "pick": [
+     "2 for a win, 1 for a tie",
+     "3 for a win, 1 for a tie",
+     "2 for a win, none for a tie"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "auto",
+   "group": "Timing and setup",
+   "say": "Auto lasts 15 seconds",
+   "ref": "6.2",
+   "page": 44,
+   "quote": "The first phase of each MATCH is 15 seconds long",
+   "use": "in",
+   "how": "The first 15 seconds of every plan.",
+   "ask": {
+    "q": "How many seconds is auto?",
+    "at": "match.auto",
+    "unit": "seconds"
+   },
+   "check": [
+    {
+     "at": "match.auto",
+     "is": 15
+    }
+   ]
+  },
+  {
+   "id": "teleop",
+   "group": "Timing and setup",
+   "say": "Then people drive for 2:15",
+   "ref": "6.3",
+   "page": 44,
+   "quote": "the remaining two minutes and fifteen seconds (2:15)",
+   "use": "in",
+   "how": "150 seconds in all.",
+   "ask": {
+    "q": "Add auto and teleop. How many seconds is a whole match?",
+    "at": "match.length",
+    "unit": "seconds"
+   },
+   "check": [
+    {
+     "at": "match.length",
+     "is": 150
+    }
+   ]
+  },
+  {
+   "id": "endgame",
+   "group": "Timing and setup",
+   "say": "The endgame is the last 30 seconds",
+   "ref": "6.3",
+   "page": 44,
+   "quote": "The final thirty (0:30) seconds of the TELEOP stage",
+   "use": "simple",
+   "how": "Our robots balance after their last trip that fits. Slower ones often go earlier, which is allowed.",
+   "ask": {
+    "q": "How many seconds is the endgame?",
+    "at": "match.endgame",
+    "unit": "seconds"
+   },
+   "check": [
+    {
+     "at": "match.endgame",
+     "is": 30
+    }
+   ]
+  },
+  {
+   "id": "late",
+   "group": "Timing and setup",
+   "say": "A cone that lands up to 3 seconds after time runs out still counts",
+   "ref": "6.4",
+   "page": 45,
+   "quote": "continues for up to 3 seconds after the ARENA timer displays 0",
+   "use": "out",
+   "how": "In auto and at the end. We stop at the buzzer, so we may be a cone short now and then.",
+   "ask": {
+    "q": "Time runs out while our cone is falling. How long does it have to land?",
+    "pick": [
+     "Up to 3 seconds",
+     "No time, it is too late",
+     "Up to 5 seconds"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "preload",
+   "group": "Timing and setup",
+   "say": "Every robot may start with 1 cone",
+   "ref": "6.1.1",
+   "page": 43,
+   "quote": "each ALLIANCE may preload 1 CONE in each ROBOT",
+   "use": "in",
+   "how": "Every plan starts with it.",
+   "ask": {
+    "q": "How many cones may one robot hold at the start?",
+    "at": "setup.preload",
+    "unit": "cones"
+   },
+   "check": [
+    {
+     "at": "setup.preload",
+     "is": 1
+    }
+   ]
+  },
+  {
+   "id": "start-inside",
+   "group": "Timing and setup",
+   "say": "Every robot starts fully inside our community",
+   "ref": "6.1.2",
+   "page": 43,
+   "quote": "BUMPERS are fully contained within their",
+   "use": "in",
+   "how": "Every plan starts at our grid. That is why leaving in auto is worth points.",
+   "ask": {
+    "q": "Where do robots start?",
+    "pick": [
+     "Fully inside our community",
+     "Anywhere on our half",
+     "Touching the center line"
+    ]
+   },
+   "check": [
+    {
+     "at": "zones.start.x",
+     "is": 6.104
+    }
+   ]
+  },
+  {
+   "id": "staged",
+   "group": "Timing and setup",
+   "say": "Up to 4 cones wait at midfield for each side",
+   "ref": "6.1.1",
+   "page": 43,
+   "quote": "each ALLIANCE may stage 4 CONES",
+   "use": "in",
+   "how": "Three robots share these four.",
+   "ask": {
+    "q": "How many cones may one side put at midfield?",
+    "at": "setup.staged",
+    "unit": "cones"
+   },
+   "check": [
+    {
+     "at": "actions.2.capacity",
+     "is": 4
+    },
+    {
+     "at": "setup.staged",
+     "is": 4
+    }
+   ]
+  },
+  {
+   "id": "supply",
+   "group": "Timing and setup",
+   "say": "98 cones in all. Each side has at least 42 left for its human players",
+   "ref": "6.1.1",
+   "page": 43,
+   "quote": "remaining CONES (quantity 42 to 49)",
+   "use": "in",
+   "how": "We count them down in three-robot matches. No side has come close to running out.",
+   "ask": {
+    "q": "How many cones are there in all, both sides together?",
+    "at": "setup.cones",
+    "unit": "cones"
+   },
+   "check": [
+    {
+     "at": "setup.cones",
+     "is": 98
+    },
+    {
+     "at": "supply.cones",
+     "is": 42
+    }
+   ]
+  },
+  {
+   "id": "field-size",
+   "group": "The field",
+   "say": "The field is 54 ft 3¼ in by 26 ft 3½ in",
+   "ref": "5.1",
+   "page": 17,
+   "quote": "approximately 26 ft. 3½ in. (~802 cm) by 54 ft. 3¼ in.",
+   "use": "in",
+   "how": "Every map and every route.",
+   "ask": {
+    "q": "How big is the field?",
+    "pick": [
+     "54 ft 3¼ in by 26 ft 3½ in",
+     "54 ft 1 in by 26 ft 7 in",
+     "57 ft 6 in by 26 ft 3½ in"
+    ]
+   },
+   "check": [
+    {
+     "at": "field.length",
+     "is": 54.271
+    },
+    {
+     "at": "field.width",
+     "is": 26.292
+    }
+   ]
+  },
+  {
+   "id": "community",
+   "group": "The field",
+   "say": "Our community is 18 ft wide and 11 to 16 ft deep",
+   "ref": "5.2",
+   "page": 21,
+   "quote": "an 18 ft. (~549 cm) wide by 11 ft. ⅜ in.",
+   "use": "in",
+   "how": "Tells us when a robot is all the way out of it.",
+   "ask": {
+    "q": "How wide is the community?",
+    "pick": [
+     "18 ft",
+     "16 ft 1¼ in",
+     "20 ft"
+    ]
+   },
+   "check": [
+    {
+     "at": "community.boxes.0.2",
+     "is": 16.104
+    },
+    {
+     "at": "community.boxes.1.2",
+     "is": 11.031
+    }
+   ]
+  },
+  {
+   "id": "loading",
+   "group": "The field",
+   "say": "The loading zone is 8 ft 3 in wide, 11 to 22 ft deep",
+   "ref": "5.2",
+   "page": 21,
+   "quote": "an 8 ft. 3 in. (~252 cm) wide by 11 ft. ¼ in.",
+   "use": "in",
+   "how": "Theirs is behind our barrier. Our routes stay out.",
+   "ask": {
+    "q": "How wide is the loading zone?",
+    "pick": [
+     "8 ft 3 in",
+     "11 ft ¼ in",
+     "12 ft"
+    ]
+   },
+   "check": [
+    {
+     "at": "field.obstacles.7.boxes.0.2",
+     "is": 22.021
+    }
+   ]
+  },
+  {
+   "id": "charge",
+   "group": "The field",
+   "say": "The charge station is 8 ft 1 in wide, 6 ft 4 in deep, in the middle of our community",
+   "ref": "5.4",
+   "page": 23,
+   "quote": "8 ft. 1¼ in. (~247 cm) wide, 6 ft. 4⅛ in. (~193 cm) deep",
+   "use": "in",
+   "how": "Robots drive around it and use a ramp to get on. Three of ours side by side need 8 ft 6 in, so they would hang over.",
+   "ask": {
+    "q": "How big is the whole charge station?",
+    "pick": [
+     "About 8 ft 1 in by 6 ft 4 in",
+     "About 8 ft by 4 ft",
+     "About 6 ft by 6 ft"
+    ]
+   },
+   "check": [
+    {
+     "at": "field.obstacles.1.boxes.0",
+     "is": [
+      9.734,
+      4.948,
+      16.078,
+      13.052
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barrier",
+   "group": "The field",
+   "say": "A barrier 7 ft 4 in long splits our community from their loading zone",
+   "ref": "5.3",
+   "page": 22,
+   "quote": "A BARRIER is a 7 ft. 4 in. (~224 cm) long assembly",
+   "use": "in",
+   "how": "A wall. No route goes through it.",
+   "ask": {
+    "q": "How long is a barrier?",
+    "pick": [
+     "7 ft 4 in",
+     "1 ft 4 in",
+     "11 ft"
+    ]
+   },
+   "check": [
+    {
+     "at": "field.obstacles.2.boxes.0.0",
+     "is": 3.698
+    },
+    {
+     "at": "field.obstacles.2.boxes.0.2",
+     "is": 11.031
+    }
+   ]
+  },
+  {
+   "id": "grid-size",
+   "group": "The field",
+   "say": "Our grid is 18 ft wide and 4 ft 8¼ in deep",
+   "ref": "5.5",
+   "page": 25,
+   "quote": "(~123 cm) tall, and 4 ft. 8¼ in. (~143 cm) deep",
+   "use": "in",
+   "how": "Robots stop with their bumpers at its edge.",
+   "ask": {
+    "q": "How deep is the grid, tape included?",
+    "pick": [
+     "4 ft 8¼ in",
+     "4 ft ¼ in",
+     "3 ft 10 in"
+    ]
+   },
+   "check": [
+    {
+     "at": "field.obstacles.0.boxes.0.2",
+     "is": 4.688
+    }
+   ]
+  },
+  {
+   "id": "node-high",
+   "group": "The field",
+   "say": "The high node is 3 ft 10 in up and 3 ft 3¾ in back",
+   "ref": "5.5",
+   "page": 26,
+   "quote": "CONE NODE in the top ROW is 3 ft. 10 in.",
+   "use": "in",
+   "how": "The builder checks that your robot can reach it.",
+   "ask": {
+    "q": "How high is the top of a top row node?",
+    "at": "nodes.high.topIn",
+    "unit": "inches"
+   },
+   "check": [
+    {
+     "at": "nodes.high.topIn",
+     "is": 46
+    },
+    {
+     "at": "nodes.high.backIn",
+     "is": 39.75
+    }
+   ]
+  },
+  {
+   "id": "node-mid",
+   "group": "The field",
+   "say": "The middle node is 2 ft 10 in up and 1 ft 10¾ in back",
+   "ref": "5.5",
+   "page": 26,
+   "quote": "CONE NODE in the middle ROW is 2 ft. 10 in.",
+   "use": "in",
+   "how": "The builder checks that your robot can reach it.",
+   "ask": {
+    "q": "How high is the top of a middle row node?",
+    "at": "nodes.mid.topIn",
+    "unit": "inches"
+   },
+   "check": [
+    {
+     "at": "nodes.mid.topIn",
+     "is": 34
+    },
+    {
+     "at": "nodes.mid.backIn",
+     "is": 22.75
+    }
+   ]
+  },
+  {
+   "id": "marks",
+   "group": "The field",
+   "say": "The 4 midfield cones sit 18 ft 8 in from our grid, 4 ft apart",
+   "ref": "5.2",
+   "page": 21,
+   "quote": "located 18 ft. 8 in. (~569 cm) from the far edge",
+   "use": "simple",
+   "how": "Every trip there drives to one spot in the middle of the four.",
+   "ask": {
+    "q": "How far are the staging marks from the grid tape?",
+    "pick": [
+     "18 ft 8 in",
+     "16 ft 1¼ in",
+     "22 ft ¼ in"
+    ]
+   },
+   "check": [
+    {
+     "at": "zones.staged.x",
+     "is": 23.354
+    }
+   ]
+  },
+  {
+   "id": "double",
+   "group": "The field",
+   "say": "The double substation is 8 ft wide and sticks out 1 ft 2 in",
+   "ref": "5.6.2",
+   "page": 30,
+   "quote": "8 ft. (~244 cm) wide assembly that extends 1 ft. 2 in.",
+   "use": "in",
+   "how": "A robot stops with its bumpers against it.",
+   "ask": {
+    "q": "How far does the double substation stick out into the field?",
+    "pick": [
+     "1 ft 2 in",
+     "2 ft 3 in",
+     "8 ft"
+    ]
+   },
+   "check": [
+    {
+     "at": "zones.dbl_sub.x",
+     "is": 51.688
+    }
+   ]
+  },
+  {
+   "id": "shelf",
+   "group": "The field",
+   "say": "Its shelf is 3 ft 1⅜ in off the floor",
+   "ref": "5.6.2",
+   "page": 30,
+   "quote": "their top surface is 3 ft. 1⅜ in.",
+   "use": "in",
+   "how": "The builder checks that your robot can reach it.",
+   "ask": {
+    "q": "How high is the top of the sliding shelf?",
+    "pick": [
+     "3 ft 1⅜ in",
+     "2 ft 3⅛ in",
+     "3 ft 10 in"
+    ]
+   },
+   "check": [
+    {
+     "at": "shelfIn",
+     "is": 37.375
+    }
+   ]
+  },
+  {
+   "id": "cone",
+   "group": "The field",
+   "say": "A cone is about 13 inches tall, 8⅜ inches wide at the base, and weighs 1 lb 7 oz",
+   "ref": "5.8.1",
+   "page": 36,
+   "quote": "tall rubber marker cone and weighs 1lb 7oz",
+   "use": "in",
+   "how": "The builder checks that a cone in the claw clears the node.",
+   "ask": {
+    "q": "How tall is a cone?",
+    "pick": [
+     "About 13 inches",
+     "About 18 inches",
+     "About 10 inches"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "single",
+   "group": "The field",
+   "say": "The single substation has a chute 2 ft 3⅛ in up",
+   "ref": "5.6.1",
+   "page": 29,
+   "quote": "opening of the chute is 2 ft. 3⅛ in.",
+   "use": "simple",
+   "how": "The text does not say where along the rail it sits. We placed it 44 ft from our wall.",
+   "ask": {
+    "q": "How high is the opening of the chute?",
+    "pick": [
+     "2 ft 3⅛ in",
+     "3 ft 1⅜ in",
+     "1 ft 6 in"
+    ]
+   },
+   "check": [
+    {
+     "at": "zones.sgl_sub.x",
+     "is": 44
+    }
+   ]
+  },
+  {
+   "id": "height",
+   "group": "Robot limits",
+   "say": "A robot may never be taller than 6 ft 6 in",
+   "ref": "G106",
+   "page": 52,
+   "quote": "may not exceed 6 ft. 6 in.",
+   "use": "in",
+   "how": "The builder warns you.",
+   "ask": {
+    "q": "How tall may a robot be during a match?",
+    "at": "limits.heightIn",
+    "unit": "inches"
+   },
+   "check": [
+    {
+     "at": "limits.heightIn",
+     "is": 78
+    }
+   ]
+  },
+  {
+   "id": "reach",
+   "group": "Robot limits",
+   "say": "A robot may reach 48 inches past its frame, no more",
+   "ref": "G107",
+   "page": 53,
+   "quote": "than 48 in. (~122 cm). MOMENTARY and inconsequential",
+   "use": "in",
+   "how": "Measured from the frame, not from the bumpers.",
+   "ask": {
+    "q": "How far past its frame may a robot reach?",
+    "at": "limits.reachIn",
+    "unit": "inches"
+   },
+   "check": [
+    {
+     "at": "limits.reachIn",
+     "is": 48
+    }
+   ]
+  },
+  {
+   "id": "start-size",
+   "group": "Robot limits",
+   "say": "At the start: 120 inches around the frame, 4 ft 6 in tall",
+   "ref": "R104",
+   "page": 77,
+   "quote": "may not be more than 4 ft. 6 in.",
+   "use": "in",
+   "how": "Bumpers are not part of the 120.",
+   "ask": {
+    "q": "How long may the edge all the way around the frame be?",
+    "at": "limits.startPerimeterIn",
+    "unit": "inches"
+   },
+   "check": [
+    {
+     "at": "limits.startPerimeterIn",
+     "is": 120
+    },
+    {
+     "at": "limits.startHeightIn",
+     "is": 54
+    }
+   ]
+  },
+  {
+   "id": "weight",
+   "group": "Robot limits",
+   "say": "125 pounds, without bumpers and battery",
+   "ref": "R103",
+   "page": 77,
+   "quote": "The ROBOT weight must not exceed 125 lbs.",
+   "use": "in",
+   "how": "The builder adds up a rough weight.",
+   "ask": {
+    "q": "How heavy may a robot be, without bumpers and battery?",
+    "at": "limits.weightLb",
+    "unit": "pounds"
+   },
+   "check": [
+    {
+     "at": "limits.weightLb",
+     "is": 125
+    }
+   ]
+  },
+  {
+   "id": "one-side",
+   "group": "Robot limits",
+   "say": "Out on the field, reach over one side at a time",
+   "ref": "G109",
+   "page": 54,
+   "quote": "more than one direction (i.e. over 1 side of the ROBOT)",
+   "use": "simple",
+   "how": "Fully inside our own community or loading zone, two sides are fine.",
+   "ask": {
+    "q": "When may a robot reach over two sides at once?",
+    "pick": [
+     "Never out on the field, only fully inside our own zones",
+     "Never, anywhere",
+     "Any time after auto"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "two-cones",
+   "group": "Robot limits",
+   "say": "2 cones at most out on the field",
+   "ref": "G403",
+   "page": 61,
+   "quote": "may not have CONTROL of more than 2 GAME",
+   "use": "in",
+   "how": "No plan ever carries 3. Each extra cone is a foul. Inside our community or loading zone there is no limit.",
+   "ask": {
+    "q": "How many cones may a robot control out on the field?",
+    "at": "carry.max",
+    "unit": "cones"
+   },
+   "check": [
+    {
+     "at": "carry.max",
+     "is": 2
+    }
+   ]
+  },
+  {
+   "id": "launch",
+   "group": "Robot limits",
+   "say": "Only throw cones from inside our community",
+   "ref": "G404",
+   "page": 62,
+   "quote": "PIECES unless any part of the ROBOT is in its own COMMUNITY.",
+   "use": "in",
+   "how": "No robot here throws. All of them drive up and place.",
+   "ask": {
+    "q": "When may a robot throw a cone?",
+    "pick": [
+     "When part of it is in our community",
+     "Any time after auto",
+     "Never"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "side",
+   "group": "Driving and conduct",
+   "say": "Stay on our half until auto ends",
+   "ref": "G302",
+   "page": 60,
+   "quote": "G302 Stay on your side before TELEOP.",
+   "use": "in",
+   "how": "A robot going for the shelf waits at the center line. Crossing early is a foul.",
+   "ask": {
+    "q": "Which line may our robot not cross in auto?",
+    "pick": [
+     "The center line",
+     "The edge of our community",
+     "The barrier"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "right-of-way",
+   "group": "Driving and conduct",
+   "say": "Touch them in their community or loading zone and it is our foul",
+   "ref": "G207",
+   "page": 58,
+   "quote": "may not contact an opponent ROBOT, regardless of who initiates contact",
+   "use": "in",
+   "how": "Our routes never cross either zone.",
+   "ask": {
+    "q": "We are in their community and they drive into us. Whose foul is it?",
+    "pick": [
+     "Ours",
+     "Theirs",
+     "Nobody’s"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "endgame-touch",
+   "group": "Driving and conduct",
+   "say": "In the last 30 seconds, do not touch a robot on its own charge station",
+   "ref": "G209",
+   "page": 59,
+   "quote": "During the ENDGAME, don’t touch ROBOTS touching their CHARGE STATION",
+   "use": "out",
+   "how": "Their docked robots would count as level. Our robots never touch each other.",
+   "ask": {
+    "q": "In the endgame we bump a robot on its own charge station. What do they get?",
+    "pick": [
+     "Their docked robots count as level",
+     "5 points",
+     "Nothing"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "pin",
+   "group": "Driving and conduct",
+   "say": "Do not pin a robot for more than 5 seconds",
+   "ref": "G202",
+   "page": 56,
+   "quote": "for more than 5 seconds. A ROBOT is PINNING if",
+   "use": "out",
+   "how": "It matters if we play defense. Our defense is only a slowdown.",
+   "ask": {
+    "q": "How long may we pin a robot?",
+    "pick": [
+     "5 seconds",
+     "3 seconds",
+     "10 seconds"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "their-charge",
+   "group": "Driving and conduct",
+   "say": "Do not move their charge station",
+   "ref": "G304",
+   "page": 60,
+   "quote": "may not cause or prevent the movement of the opponent CHARGE",
+   "use": "in",
+   "how": "Our routes go around it. Do it in the last 30 seconds and their docked robots count as level.",
+   "ask": {
+    "q": "Is it all right to tilt their charge station?",
+    "pick": [
+     "No, it is a foul",
+     "Yes, after auto",
+     "Yes, if we never touch a robot"
+    ]
+   },
+   "check": []
+  },
+  {
+   "id": "portals",
+   "group": "Driving and conduct",
+   "say": "Human players feed cones only after auto",
+   "ref": "H504",
+   "page": 73,
+   "quote": "GAME PIECES may only be introduced to the FIELD",
+   "use": "in",
+   "how": "No shelf or chute cones in the first 15 seconds.",
+   "ask": {
+    "q": "When may a human player put a cone on the field?",
+    "pick": [
+     "Only after auto",
+     "Any time",
+     "Only in the endgame"
+    ]
+   },
+   "check": [
+    {
+     "at": "actions.3.teleopOnly",
+     "is": true
+    },
+    {
+     "at": "actions.4.teleopOnly",
+     "is": true
+    },
+    {
+     "at": "actions.5.teleopOnly",
+     "is": true
+    }
+   ]
+  },
+  {
+   "id": "fouls",
+   "group": "Driving and conduct",
+   "say": "A foul gives them 5 points, a tech foul 12",
+   "ref": "Table 6-3",
+   "page": 48,
+   "quote": "a credit of 5 points towards the opponent",
+   "use": "out",
+   "how": "Our matches have no fouls.",
+   "ask": {
+    "q": "How many points does one foul give the other side?",
+    "at": "carry.foul",
+    "unit": "points"
+   },
+   "check": [
+    {
+     "at": "carry.foul",
+     "is": 5
+    }
+   ]
+  }
+ ],
+ "second": "2026-12-23"
+}

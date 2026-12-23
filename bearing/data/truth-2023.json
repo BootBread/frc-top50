@@ -1,14 +1,31 @@
 {
   "tiers": {
+    "+2.7σ": {
+      "speed": 13,
+      "accel": 12.6,
+      "mult": 0.95,
+      "traffic": 0.7,
+      "idle": 0.118,
+      "form": 0.15,
+      "endgameAt": 11,
+      "dead": 0.01,
+      "noAuto": 0.01,
+      "pickups": {
+        "pickup_dbl": 88,
+        "pickup_sgl": 10,
+        "pickup_floor": 2
+      }
+    },
     "+2σ": {
       "speed": 12.3,
       "accel": 12.1,
-      "mult": 1.5,
+      "mult": 1.4,
       "traffic": 0.97,
-      "idle": 0.05,
+      "idle": 0.235,
       "form": 0.18,
       "endgameAt": 13,
       "dead": 0.02,
+      "noAuto": 0.029,
       "pickups": {
         "pickup_dbl": 85,
         "pickup_sgl": 12,
@@ -18,12 +35,13 @@
     "+1σ": {
       "speed": 10.7,
       "accel": 9.8,
-      "mult": 2.39,
+      "mult": 2.2,
       "traffic": 1.51,
-      "idle": 0.13,
+      "idle": 0.236,
       "form": 0.24,
       "endgameAt": 18,
       "dead": 0.05,
+      "noAuto": 0.029,
       "pickups": {
         "pickup_dbl": 78,
         "pickup_sgl": 16,
@@ -35,10 +53,11 @@
       "accel": 8,
       "mult": 3.3,
       "traffic": 2,
-      "idle": 0.2,
+      "idle": 0.468,
       "form": 0.3,
       "endgameAt": 22,
       "dead": 0.07,
+      "noAuto": 0.344,
       "pickups": {
         "pickup_dbl": 72,
         "pickup_sgl": 20,
@@ -50,10 +69,11 @@
       "accel": 6,
       "mult": 5,
       "traffic": 2.8,
-      "idle": 0.35,
+      "idle": 0.53,
       "form": 0.4,
       "endgameAt": 30,
       "dead": 0.15,
+      "noAuto": 0.512,
       "pickups": {
         "pickup_dbl": 55,
         "pickup_sgl": 25,
@@ -62,16 +82,16 @@
     }
   },
   "align": {
-    "drive": 0,
-    "intake_floor": 1,
-    "intake_tipped": 2,
-    "intake_shelf": 1,
+    "intake_shelf": 0.82,
+    "place_high": 1.54,
+    "place_mid": 0.91,
+    "place_low": 0.54,
+    "intake_floor": 0.82,
+    "intake_tipped": 1.64,
     "intake_chute": 3,
-    "place_high": 1.7,
-    "place_mid": 1,
-    "place_low": 0.6,
     "balance": 3.5,
-    "park": 0.3
+    "park": 0.3,
+    "drive": 0
   },
   "actionMult": {},
   "actionSuccess": {
@@ -80,55 +100,64 @@
   },
   "success": {
     "intake_floor": {
+      "+2.7σ": 0.965,
       "+2σ": 0.943,
       "+1σ": 0.881,
       "mean": 0.82,
       "-1σ": 0.68
     },
     "intake_shelf": {
+      "+2.7σ": 0.965,
       "+2σ": 0.943,
       "+1σ": 0.881,
       "mean": 0.82,
       "-1σ": 0.68
     },
     "intake_tipped": {
+      "+2.7σ": 0.965,
       "+2σ": 0.943,
       "+1σ": 0.881,
       "mean": 0.82,
       "-1σ": 0.68
     },
     "intake_chute": {
+      "+2.7σ": 0.965,
       "+2σ": 0.943,
       "+1σ": 0.881,
       "mean": 0.82,
       "-1σ": 0.68
     },
     "place_high": {
+      "+2.7σ": 0.93,
       "+2σ": 0.888,
       "+1σ": 0.752,
       "mean": 0.6,
       "-1σ": 0.32
     },
     "place_mid": {
+      "+2.7σ": 0.955,
       "+2σ": 0.927,
       "+1σ": 0.853,
       "mean": 0.78,
       "-1σ": 0.58
     },
     "place_low": {
+      "+2.7σ": 0.99,
       "+2σ": 0.986,
       "+1σ": 0.968,
       "mean": 0.95,
       "-1σ": 0.88
     },
     "balance": {
-      "+2σ": 0.833,
-      "+1σ": 0.678,
-      "mean": 0.52,
-      "-1σ": 0.28
+      "+2.7σ": 0.8,
+      "+2σ": 0.79,
+      "+1σ": 0.78,
+      "mean": 0.7,
+      "-1σ": 0.55
     }
   },
   "autoEngage": {
+    "+2.7σ": 0.91,
     "+2σ": 0.846,
     "+1σ": 0.702,
     "mean": 0.55,
@@ -151,7 +180,7 @@
   "jamMult": 4,
   "practiceMult": 1.6,
   "defendedRate": 0.12,
-  "defendedMult": 1.35,
+  "defendedMult": 1.3,
   "video": {
     "highSuccessMult": 0.88,
     "timeMult": 1.1

@@ -109,6 +109,7 @@ import { OPEN, masthead, footer, loadAll, $, esc, f1, param, setParams, busy } f
 import { tierChips, robotChips, onPick, tierWord, hbars, fold, mount, robotVar, tip } from './lib/viz.js';
 import { partPic } from './lib/page-goals.js';
 import { buildOrder, coreSteps, stepName, shelfScore, shortName } from './lib/page-wpd.js';
+import { checkCard } from './lib/think.js';
 import { loadDrives } from './shared/drive.js';
 import { buildRows, scoringTable, SECTIONS, LEVELS, LEVEL_NAME, RULE } from './shared/wpd.js';
 
@@ -329,6 +330,7 @@ let was = null, kept = null;
 addEventListener('beforeprint', () => { was = document.documentElement.getAttribute('data-theme'); document.documentElement.setAttribute('data-theme', 'light'); kept = { ...full }; for (const l of SHELVES) full[l] = true; open = null; if (model) draw(); });
 addEventListener('afterprint', () => { if (was) document.documentElement.setAttribute('data-theme', was); else document.documentElement.removeAttribute('data-theme'); for (const l of SHELVES) full[l] = kept?.[l]; if (model) draw(); });
 go();
+checkCard('wpd.html', { game, lib }, () => ({ arch, tier }));
 </script>
 </body>
 </html>

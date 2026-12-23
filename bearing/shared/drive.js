@@ -3,6 +3,8 @@
 // free speed (battery sag, carpet). Acceleration is traction-limited, and gearing
 // taller than ~17 ft/s loses some of it, so the fastest gearing is not always quickest
 // over a short trip. Tank pays a short turn-to-face on every trip.
+import { driveTime } from './path.js';
+
 export const EFF = 0.8, TRACTION = { swerve: 12, tank: 11 }, TURN = { swerve: 0, tank: 0.4 };
 
 export async function loadDrives(base = '') {
@@ -30,19 +32,18 @@ export function tripTime(d, fps, type) {
   return t + TURN[type];
 }
 
-// the trips that matter for a cones cycle: grid <-> shelf and grid <-> staged cones
-function tripDists(game) {
-  const z = game.zones, dist = (a, b) => Math.hypot(z[a].x - z[b].x, z[a].y - z[b].y);
-  return [dist('grid', 'dbl_sub'), dist('grid', 'staged'), dist('grid', 'charge')];
-}
+// the trips that matter for a cones cycle: grid <-> shelf, grid <-> staged cones, grid <-> charge station, on their real
+// routes (shared/path.js), slowing for every corner
+const TRIPS = [['grid', 'dbl_sub'], ['grid', 'staged'], ['grid', 'charge']];
+const cfgSecs = (game, c) => TRIPS.reduce((s, [a, b]) => s + driveTime(game, a, b, EFF * c.fps, Math.min(TRACTION[c.type], TRACTION[c.type] * 17 / c.fps)) + TURN[c.type], 0);
+const secs = new WeakMap();
+const secsOf = (game, c) => { let m = secs.get(game.zones); if (!m) secs.set(game.zones, m = new Map()); const k = `${c.fps}|${c.type}`; if (!m.has(k)) m.set(k, cfgSecs(game, c)); return m.get(k); };
 
 export const reference = (cat) => configs(cat).find((c) => c.key === `${cat.reference.id}|${cat.reference.ratio}`);
 
 // drive-time multiplier vs the sim robot's drivetrain (planMatch opts.scale.drive)
 export function driveScale(game, cat, cfg) {
-  const ref = reference(cat), ds = tripDists(game);
-  const sum = (c) => ds.reduce((s, d) => s + tripTime(d, c.fps, c.type), 0);
-  return sum(cfg) / sum(ref);
+  return secsOf(game, cfg) / secsOf(game, reference(cat));
 }
 
 // the configurations that reach a drive-time multiplier, cheapest first

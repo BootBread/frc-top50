@@ -3,6 +3,7 @@
 import { esc } from './ui.js';
 import { tip } from './viz.js';
 import { shortZone } from '../shared/model.js';
+import { route, pathTime, along, blocked, stopsFor } from '../shared/path.js';
 
 export const ROW = { high: 'high row', mid: 'middle row', low: 'low row' };
 export const CONE = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-6 0h12M0-15l4.6 15h-9.2z" fill="var(--cone)" stroke="var(--cone-edge)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></g>`;
@@ -71,3 +72,32 @@ export function levelLines({ w, tiers, series, here, label }) {
   g += marks;
   return `<svg class="viz" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${g}</svg>`;
 }
+
+// ---- which of the 9 grid columns is quickest? Column 1 is at the top of the map, beside the barrier.
+// The average is the drive time every plan uses. Each column sits above or below it by what its own route costs, at the
+// speeds in data/history.json (estimates; top speed counts for 80% of the number on paper, as in shared/drive.js).
+export const colNo = (i) => 9 - i;                             // 0..8 in the game file runs up the map, people read down it
+export function levelSpeed(H, tier) {
+  const rows = (id) => H.categories.flatMap((c) => c.actions).find((a) => a.id === id)?.rows ?? [], at = (id) => { const t = rows(id).find((r) => r.game.startsWith('2023') || r.game.startsWith('2022–23'))?.tiers ?? {}; return (t[tier] ?? t['+2σ'])?.typ; }; // nobody timed the very best: they use the Elite numbers
+  return { v: 0.8 * at('free_speed'), a: at('accel') };
+}
+export function columnTimes(game, from, avg, { v, a }) {
+  const t = stopsFor(game, 'grid').map((_, i) => pathTime(route(game, from, 'grid', { column: i }), v, a)), mean = t.reduce((s, x) => s + x, 0) / t.length;
+  const list = t.map((x, i) => ({ i, no: colNo(i), t: avg + x - mean })).sort((p, q) => p.no - q.no), order = [...list].sort((p, q) => p.t - q.t);
+  return { list, order, avg, fast: order[0], slow: order.at(-1), ties: order.filter((c) => c.t.toFixed(1) === order[0].t.toFixed(1)) }; // the same tenth of a second is a tie
+}
+// what a straight line to this column would hit: the reason the route bends
+export function inTheWay(game, from, column) {
+  const a = stopsFor(game, from)[0], b = stopsFor(game, 'grid')[column], hit = new Set(), B = blocked(game);
+  for (let k = 0; k <= 400; k++) { const q = along([a, b], k / 400); for (const r of B) if (q.x > r.x0 + .05 && q.x < r.x1 - .05 && q.y > r.y0 + .05 && q.y < r.y1 - .05) hit.add(r.id); }
+  return game.field.obstacles.filter((o) => hit.has(o.id));
+}
+// drive out and back for a whole match, one cone per column: the quickest columns against the slowest
+export function columnGap(C, trips) { const n = Math.min(9, trips), s = (l) => l.reduce((x, c) => x + c.t, 0); return 2 * (s(C.order.slice(-n)) - s(C.order.slice(0, n))); }
+// numbers and tap areas over the grid on the field map (same scale as fieldMap: 10 px border)
+export function gridTaps(game, w, on) {
+  const F = game.field, p = 10, k = (w - 2 * p) / F.length, d = game.field.obstacles.find((o) => o.id === 'grid').boxes[0][2], fs = Math.min(14, Math.max(9.5, 1.5 * k));
+  return stopsFor(game, 'grid').map((c, i) => { const y = p + (F.width - c.y) * k, h = 1.84 * k, me = i === on; return `<g data-col="${i}" style="cursor:pointer"><rect x="${p}" y="${y - h / 2 + .5}" width="${d * k}" height="${h - 1}" rx="2" fill="${me ? 'var(--accent)' : 'transparent'}" stroke="var(--hl-rule)" stroke-width=".7"/><text x="${p + d * k / 2}" y="${y + fs * .36}" text-anchor="middle" style="font:650 ${fs}px var(--sans);fill:${me ? 'var(--on-accent)' : 'var(--hl-ink)'}">${colNo(i)}</text></g>`; }).join('');
+}
+// nine buttons in a row, bars from zero so the difference looks as small as it is
+export const colStrip = (C, on) => `<div class="cols9" role="group" aria-label="The nine columns, number 1 beside the barrier">${C.list.map((c) => { const best = C.ties.includes(c), last = c === C.slow, hid = on == null; return `<button type="button" data-col="${c.i}" aria-pressed="${c.i === on}" aria-label="Column ${c.no}${hid ? '' : `, ${c.t.toFixed(1)} seconds${best ? ', fastest' : last ? ', slowest' : ''}`}"><span class="c9-v">${hid ? '?' : c.t.toFixed(1)}</span><span class="c9-b"><i class="${hid ? 'hid' : best ? 'best' : last ? 'last' : ''}" style="height:${hid ? 100 : (100 * c.t / C.slow.t).toFixed(1)}%"></i></span><b>${c.no}</b></button>`; }).join('')}</div>`;

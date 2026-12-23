@@ -1,6 +1,6 @@
 // The slow sums behind the What if and Alliances pages. They run in background workers so the page never freezes;
 // where workers aren't allowed the same jobs run here, one at a time. No page code in this file: it also loads inside a worker.
-import { planMatch, monteCarlo, archById, actionById, actionCost, listCycles, MATCHES, TRIES } from '../shared/model.js';
+import { planMatch, monteCarlo, archById, actionById, actionCost, listCycles, missPts, MATCHES, TRIES } from '../shared/model.js';
 import { SWEEP, atWall, wallSpeed, teleCycle, timeSplit, breakEven } from '../shared/analysis.js';
 import { alignFor, travelFor } from '../shared/stats.js';
 import { mcMean } from '../shared/targets.js';
@@ -31,7 +31,7 @@ const JOBS = {
   // where the seconds of an average match go, and the points gained when one part takes 20% less time (same draws as the Goals page)
   time: (G, { arch, tier }) => {
     const { game } = G, lib = { ...G.lib }, n = 120, keys = Object.keys(game.timeClasses), k = 1 - SAVE, cut = (list) => ({ scale: Object.fromEntries(list.map((x) => [x, k])) });
-    const base = mcMean(game, lib, arch, tier, { n }), calm = { ...lib, runStats: { ...lib.runStats, [tier]: (lib.runStats[tier] || []).map((r) => ({ ...r, idle: r.idle * k })) } };
+    const base = mcMean(game, lib, arch, tier, { n }), calm = { ...lib, idle: { ...lib.idle, [tier]: lib.idle[tier] * k }, runStats: { ...lib.runStats, [tier]: (lib.runStats[tier] || []).map((r) => ({ ...r, idle: r.idle == null ? null : r.idle * k })) } };
     const run = (o, l = lib) => Math.max(0, mcMean(game, l, arch, tier, { n, ...o }) - base);
     return { split: timeSplit(game, lib, planMatch(game, lib, arch, tier)), base, gain: { drive: run(cut(['drive'])), pick: run(cut(keys.filter((x) => x.startsWith('intake')))), place: run(cut(keys.filter((x) => x.startsWith('place')))), charge: run(cut(['balance'])), wait: run({}, calm) } };
   },
@@ -54,7 +54,7 @@ export function limitAt(game, lib, row, arch, tier, p) {
     return (k * done(p) - base) * p / done(p);
   }
   if (row.id === 'staged') return row.limit * p / (alignFor(lib, 'intake_floor', tier, arch)?.success ?? 1);
-  if (row.id === 'engage') { const { ok, fail } = A.balance_end.points, best = listCycles(game, lib, tier, arch).find((c) => c.kind === 'cycle'); return row.limit + (ok - fail) * (p - actionCost(lib, A.balance_end, 'grid', tier, arch).p) / best.pps; }
+  if (row.id === 'engage') { const ok = A.balance_end.points.ok, fail = missPts(A.balance_end), best = listCycles(game, lib, tier, arch).find((c) => c.kind === 'cycle'); return row.limit + (ok - fail) * (p - actionCost(lib, A.balance_end, 'grid', tier, arch).p) / best.pps; }
   return row.limit;
 }
 

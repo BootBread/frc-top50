@@ -13,7 +13,7 @@
   .p-board small { display: block; font-size: 13px; line-height: 1.3; }
   .p-board b { display: block; font: 600 32px/1.1 var(--sans); letter-spacing: -.02em; }
   .p-board .pts { background: var(--tint); border-color: var(--accent); }
-  .p-now { grid-area: now; min-height: 50px; display: flex; align-items: center; gap: 10px; font-size: 15.5px; line-height: 1.35; }
+  .p-now { grid-area: now; min-height: 64px; display: flex; align-items: center; gap: 10px; font-size: 15.5px; line-height: 1.35; }
   .phase { flex: none; font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
   .phase.auto { background: var(--auto); box-shadow: inset 0 0 0 1.5px var(--copper-rule); }
   .phase.end { background: var(--grey); box-shadow: inset 0 0 0 1.5px var(--copper-rule); }
@@ -66,15 +66,18 @@
 <div id="pick"></div>
 <div class="answer" id="answer" aria-live="polite">Working it out…</div>
 <div id="out"></div>
+<div id="folds"></div>
 </main>
 <script type="module">
-import { OPEN, masthead, footer, loadAll, $, esc, f1, param, setParams } from './lib/ui.js';
+import { OPEN, masthead, footer, loadAll, receipt, $, esc, f1, param, setParams } from './lib/ui.js';
 import { tierChips, robotChips, onPick, tierWord, tierVar, robotVar, robotPic, term, stack, nodeGrid, lines, histo, card, fold, mount } from './lib/viz.js';
 import { planMatch, monteCarlo, archById, listCycles, MATCHES } from './shared/model.js';
 import { rng } from './shared/rng.js';
 import { timelineSheet, cycleText, cycleCount } from './lib/sheets.js';
 import { timeSplit } from './shared/analysis.js';
 import { tracks, stateAt, strip, axisRow, matchField, fieldGeo, cargo, pointSources, stepName, addOf, coneSvg } from './lib/page-match.js';
+import { coach } from './lib/page-coach.js';
+import { checkCard } from './lib/think.js';
 masthead('timeline.html'); footer();
 const { game, lib } = await loadAll();
 const known = (list, v, fb) => (list.some((x) => x.id === v) ? v : fb);
@@ -111,7 +114,7 @@ function playerHtml(color) {
   const left = P.left >= 14 ? `<em class="left" style="left:${(P.end / LEN * 100).toFixed(1)}%">${Math.round(P.left)} s left</em>` : '';
   return `<div class="player" id="player"><div class="p-board"><div class="pts"><small>Points</small><b id="pPts"></b></div><div><small>Time left</small><b id="pClock"></b></div><div><small>Cones</small><b id="pCones"></b></div></div>
     <div class="p-field"><div id="pField"></div><button type="button" class="bigplay" id="bigplay" tabindex="-1" aria-hidden="true">${PLAY}</button></div>
-    <div class="p-now"><span class="phase" id="pPhase"></span><span id="pNow"></span></div><div class="p-grid" id="pGrid"></div>
+    <div class="p-now"><span class="phase" id="pPhase"></span><span id="pNow"></span><span id="pRule" hidden>${receipt('side', 'p. 60')}</span></div><div class="p-grid" id="pGrid"></div>
     <div class="p-strip">${bands()}<div class="rail">${strip(game, P, { color, buttons: true }).replace(/<\/div>$/, `${left}</div>`)}<div class="veil" id="veil"></div><div class="head" id="head"></div></div>
       <input type="range" class="scrub" id="scrub" min="0" max="${LEN}" step="1" aria-label="Time in the match">${axisRow(game)}</div>
     <div class="p-ctl"><button type="button" class="go" id="go"></button><button type="button" class="trip" data-hop="-1">◀ Trip back</button><button type="button" class="trip" data-hop="1">Next trip ▶</button><span class="spd" role="group" aria-label="Speed">Speed ${[[1, '1×'], [5, '5×'], [10, '10×'], [25, '25×']].map(([v, n]) => `<button type="button" data-speed="${v}" aria-pressed="${v === speed}">${n}</button>`).join('')}</span></div></div>`;
@@ -125,6 +128,7 @@ function paint() {
   const ph = done ? ['', 'Final'] : T < AUTO ? ['auto', 'Auto'] : T >= endT0() ? ['end', 'Endgame'] : ['', 'Driving'], pe = $('#pPhase'); pe.className = `phase ${ph[0]}`; pe.textContent = ph[1];
   const trip = done ? null : P.steps[seg.step], trips = cycleCount(P).total, k = trip?.cones?.length && trip.seq[0].startsWith('pickup') ? P.steps.slice(0, seg.step + 1).filter((x) => x.seq[0].startsWith('pickup')).length : 0;
   const now = done ? whyDone() : `${k ? `Trip ${k} of ${trips}: ` : ''}${k ? seg.say[0].toLowerCase() + seg.say.slice(1) : seg.say}.`; if ($('#pNow').textContent !== now) $('#pNow').textContent = now;
+  $('#pRule').hidden = done || seg.kind !== 'wait' || seg.from === seg.to; // held at the center line: show the rule
   const x = `${T / LEN * 100}%`; $('#veil').style.left = x; $('#head').style.left = x;
   const sc = $('#scrub'); if (document.activeElement !== sc || playing) sc.value = Math.round(T); sc.setAttribute('aria-valuetext', `${Math.round(T)} seconds in, ${Math.round(s.score)} points, ${s1(n, 'cone')}. ${now}`);
   const [bx, by] = geo.at(seg.from, seg.to, s.u), bot = $('#bot'); bot.setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
@@ -182,17 +186,20 @@ function render() {
   $('#out').innerHTML = card('Watch the match', playerHtml(color), { say: 'This is a plan, not a recording. The computer picks the best next trip every time.', cls: 'try' }).replace('<section', '<section id="match"')
     + fold(`This match as a spreadsheet: every trip, its seconds and its points`, `<div class="scroll"><table class="sheet" id="steps">${bare(timelineSheet(p, `${LEVEL[tier]}_${esc(A.name)}_Match`))}</table></div>
       <p>Played at average pace: ${f1(p.total)} pts. ${cones} cones (${p.filled.high} high, ${p.filled.mid} mid, ${p.filled.low} hybrid), ${p.links} link${p.links === 1 ? '' : 's'}, ${p.mobility ? 'mobility, ' : ''}${esc((p.steps.at(-1)?.label ?? 'no endgame').toLowerCase())}.</p>`, { id: 'sheet' })
-    + `<div class="duo">${card(`Where the ${total} points come from`, `<div id="src">${stack({ unit: 'pts', fmt: (v) => Math.round(v), parts: [{ name: 'Cones', v: sh.cones, color: 'var(--cone)' }, { name: 'Links', v: sh.links, color: 'var(--accent)', tip: `Links, three cones side by side: ${sh.links} points` }, { name: 'Balancing', v: sh.balance, color: 'var(--copper-rule)' }, { name: hasBal ? 'Leaving in auto' : 'Leaving and parking', v: sh.other, color: 'var(--faint)' }] })}</div><h4 class="p-sub">And where the ${LEN} seconds go</h4>${stack({ unit: 's', fmt: (v) => Math.round(v), parts: [{ name: 'Driving', v: sec.drive, color: 'var(--accent)' }, { name: 'Grabbing', v: sec.pick, color: 'var(--cone)' }, { name: 'Placing', v: sec.place, color: 'var(--accent-ink)' }, { name: hasBal ? 'Balancing' : 'Parking', v: sec.charge, color: 'var(--copper-rule)' }, { name: 'Waiting or left over', v: sec.wait, color: 'var(--grey)' }] })}`, { say: hasBal ? `Balancing on the ${term('charge station')} earns ${sh.balance}. A ${term('link')} is a three-in-a-row bonus.` : `It never balances on the ${term('charge station')}. A ${term('link')} is a three-in-a-row bonus.` })}
+    + card('Beat the planner', '<div id="coach"></div>', { say: `You call every trip for the ${esc(A.name)}. Average times, no luck. Most points wins.`, cls: 'try' })
+    + `<div class="duo">${card(`Where the ${total} points come from`, `<div id="src">${stack({ unit: 'pts', fmt: (v) => Math.round(v), parts: [{ name: 'Cones', v: sh.cones, color: 'var(--cone)' }, { name: 'Links', v: sh.links, color: 'var(--accent)', tip: `Links, three cones side by side: ${sh.links} points` }, { name: 'Balancing', v: sh.balance, color: 'var(--copper-rule)' }, { name: hasBal ? 'Leaving in auto' : 'Leaving and parking', v: sh.other, color: 'var(--faint)' }] })}</div><h4 class="p-sub">And where the ${LEN} seconds go</h4>${stack({ unit: 's', fmt: (v) => Math.round(v), parts: [{ name: 'Driving', v: sec.drive, color: 'var(--accent)' }, { name: 'Grabbing', v: sec.pick, color: 'var(--cone)' }, { name: 'Placing', v: sec.place, color: 'var(--accent-ink)' }, { name: hasBal ? 'Balancing' : 'Parking', v: sec.charge, color: 'var(--copper-rule)' }, { name: 'Waiting or left over', v: sec.wait, color: 'var(--grey)' }] })}`, { say: hasBal ? `Balancing on the ${term('charge station')} earns ${sh.balance} ${receipt('engage-end', 'p. 47')}. A ${term('link')} is a three-in-a-row bonus ${receipt('link', 'p. 47')}.` : `It never balances on the ${term('charge station')}. A ${term('link')} is a three-in-a-row bonus ${receipt('link', 'p. 47')}.` })}
       ${card(`Play it ${MATCHES} times and the score bounces around`, '<div id="hist"></div>', { say: `8 out of 10 land between ${q(s, 0.1)} and ${q(s, 0.9)} points. The ${term('median', 'middle one')} scores ${q(s, 0.5)}.` })}</div>`
-    + card(conesOf(best.p) > conesOf(low.p) ? `Better teams fit in more cones: ${conesOf(best.p)} instead of ${conesOf(low.p)}` : 'The same robot at four team levels', `<div class="keyline"><span>${coneSvg(16)}a cone scores</span><span><i style="background:repeating-linear-gradient(-55deg,var(--copper-rule) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--copper-rule)"></i>balance or park</span></div>${tiers.map((x) => row({ on: x.t.id === tier, name: tierWord(x.t), sub: count(x.p), pic: `<i class="swatch" style="background:${tierVar(game, x.t.id)}"></i>`, p: x.p, color: tierVar(game, x.t.id) })).join('')}${axis}<div id="climb" style="margin-top:22px"></div>`, { say: `The same robot, ${esc(A.name)}. Better teams move faster and miss less.` })
+    + card(conesOf(best.p) > conesOf(low.p) ? `Better teams fit in more cones: ${conesOf(best.p)} instead of ${conesOf(low.p)}` : 'The same robot at every team level', `<div class="keyline"><span>${coneSvg(16)}a cone scores</span><span><i style="background:repeating-linear-gradient(-55deg,var(--copper-rule) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--copper-rule)"></i>balance or park</span></div>${tiers.map((x) => row({ on: x.t.id === tier, name: tierWord(x.t), sub: count(x.p), pic: `<i class="swatch" style="background:${tierVar(game, x.t.id)}"></i>`, p: x.p, color: tierVar(game, x.t.id) })).join('')}${axis}<div id="climb" style="margin-top:22px"></div>`, { say: `The same robot, ${esc(A.name)}. Better teams move faster and miss less.` })
     + card('All six robots on one clock', `${six.map(({ a, p: pp }) => row({ on: a.id === arch, name: a.name, sub: count(pp), pic: robotPic(a, { size: 48, color: robotVar(game, a.id) }), p: pp, color: robotVar(game, a.id), watch: a.id })).join('')}${axis}`, { say: 'Best plan first. Tap a robot to watch its match.' })
     + `<p class="so"><b>So what?</b>${soWhat}</p>`
-    + fold('Same robot at four paces: full spreadsheets', '<div id="compBox"></div>', { id: 'paces' }) + fold('All six robots: full spreadsheets', '<div id="sixBox"></div>', { id: 'sixfold' })
-    + fold('How the plan is made', `<ul><li>At every decision the planner runs the cycle with the most points per second that still has room to score.</li><li>It leaves for the charge station when the time left drops to what the endgame needs.</li><li>The robot on the field map moves between the plan's real stops at the plan's times. The curves between them are drawn, not recorded.</li><li>The plan is one match at average pace. It is usually higher than the median, because slow matches lose more than fast ones gain.</li><li>A cone counts for a little less than its full points, because some tries miss. That is why one can add 4 instead of 5.</li><li>Every node takes a cone: 9 high, 9 mid, 9 hybrid. Every 3 side by side in a row is a link.</li>${p.filled.high >= 9 && p.filled.mid >= 9 ? '<li>This plan fills every high and mid cone node. Past this speed, more cones only go to the hybrid row: the capacity wall.</li>' : ''}<li>${mcText(s)} pts.</li></ul>`);
+    + fold('Same robot at every level: full spreadsheets', '<div id="compBox"></div>', { id: 'paces' }) + fold('All six robots: full spreadsheets', '<div id="sixBox"></div>', { id: 'sixfold' })
+    + fold('How the plan is made', `<ul><li>At every decision the planner runs the cycle with the most points per second that still has room to score.</li><li>It leaves for the charge station when the time left drops to what the endgame needs.</li><li>The robot on the field map moves between the plan's real stops at the plan's times. The curves between them are drawn, not recorded.</li><li>The plan is one match at average pace. It is usually higher than the median: slow matches lose more than fast ones gain, and in some sampled matches the auto fails or the robot breaks down.</li><li>A cone counts for a little less than its full points, because some tries miss. That is why one can add 4 instead of 5.</li><li>Every node takes a cone: 9 high, 9 mid, 9 hybrid. Every 3 side by side in a row is a link.</li>${p.filled.high >= 9 && p.filled.mid >= 9 ? '<li>This plan fills every high and mid cone node. Past this speed, more cones only go to the hybrid row: the capacity wall.</li>' : ''}<li>${mcText(s)} pts.</li></ul>`);
 
+  $('#folds').replaceChildren(...[...$('#out').children].filter((x) => x.matches('details.fold') && x.id !== 'sheet')); // the long sheets go last, under the questions
+  coach({ el: $('#coach'), game, lib, arch, tier, plan: p });
   mount('#pField', (w) => { geo = fieldGeo(game, w); botHas = -1; queueMicrotask(paint); return matchField(game, tr, { w, color }); });
   mount('#hist', (w) => histo({ w, scores: s, color, marks: [{ x: p.total, label: `this plan: ${total}` }] }));
-  mount('#climb', (w) => lines({ w, h: Math.min(300, Math.max(230, w * .34)), x0: 0, x1: LEN, xTicks: [0, 15, 30, 60, 90, 120, 150].filter((x) => w > 520 || x !== 15), xLabel: 'seconds into the match', yLabel: 'points so far', marks: [{ x: AUTO, label: 'people start driving' }], label: 'Points building up over the match at four team levels',
+  mount('#climb', (w) => lines({ w, h: Math.min(300, Math.max(230, w * .34)), x0: 0, x1: LEN, xTicks: [0, 15, 30, 60, 90, 120, 150].filter((x) => w > 520 || x !== 15), xLabel: 'seconds into the match', yLabel: 'points so far', marks: [{ x: AUTO, label: 'people start driving' }], label: 'Points building up over the match at every team level',
     series: tiers.map((x) => ({ name: tierWord(x.t), color: tierVar(game, x.t.id), bold: x.t.id === tier, pts: [{ x: 0, y: 0, tip: 'Start: 0 points' }, ...x.p.steps.map((st, i) => ({ x: st.t0 + st.dt, y: st.total, tip: `${tierWord(x.t)}, ${Math.round(st.t0 + st.dt)} s: ${Math.round(st.total)} points. ${stepName(x.p, i)}` }))] })) }));
 
   // the long sheets are built when somebody opens them
@@ -204,6 +211,7 @@ function render() {
   lazy('#sixfold', () => { $('#sixBox').innerHTML = `<p>${LEVEL[tier]} (${tier}) timings for every robot, best first. Peach rows are autonomous.</p><div class="sheets">` + six.map(({ a, p: pp }, i) => `<div>${timelineSheet(pp, `${String.fromCharCode(65 + i)}) ${esc(a.name)} <span class="sub">· ${a.dof} DOF · ${cycleText(pp)} · ${+pp.total.toFixed(1)} pts</span>`, mcText(mc(a.id, tier)))}</div>`).join('') + '</div>'; });
 }
 render();
+checkCard('timeline.html', { game, lib }, () => ({ arch, tier }));
 </script>
 </body>
 </html>

@@ -41,7 +41,7 @@ if (note) note.innerHTML = `<b>Real robot</b> ${T.team} ${esc(T.name)}. Season n
 const ord = (p) => { const n = Math.round(p), d = n % 10; return n + (n % 100 > 10 && n % 100 < 14 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); };
 const fmt = (x) => (Math.round(x * 10) / 10).toFixed(1), r1 = (x) => +x.toFixed(1), word = (id) => tierWord(game.tiers.find((t) => t.id === id)), color = (id) => tierVar(game, id);
 const S = T.seasons.map((s) => ({ ...s, z: sigma(s.normXp) })), last = S.at(-1), E = T.events2026, A = T.actions2025;
-const zOf = { '+2σ': 2, '+1σ': 1, mean: 0, '-1σ': -1 }, levels = game.tiers.map((t) => ({ id: t.id, z: zOf[t.id], word: tierWord(t), label: t.label })), LV = [...levels].sort((a, b) => a.z - b.z); // worst first, the order of the tiers in this file
+const zOf = { '+2σ': 2, '+1σ': 1, mean: 0, '-1σ': -1 }, levels = game.tiers.filter((t) => t.id in zOf).map((t) => ({ id: t.id, z: zOf[t.id], word: tierWord(t), label: t.label })), LV = [...levels].sort((a, b) => a.z - b.z); // worst first, the order of the tiers in this file
 const xp = `<button type="button" class="term" data-tip="xP: match13's guess at how many points one robot adds to its alliance's score. It is worked out from alliance scores, not measured robot by robot.">expected points</button>`;
 $('#lead').textContent = `Team ${T.team}, ${T.name}, next to every FRC team. Gold diamond = us.`;
 
@@ -55,7 +55,7 @@ const rows = A.rows.map((r) => { const mid = r.v ? (r.v[0] + r.v[1]) / 2 : null;
 const placed = rows.filter((r) => r.gap != null).sort((a, b) => b.gap - a.gap), behind = placed.filter((r) => r.next != null), strong = LV.findIndex((l) => l.z === 1);
 const NAME = { 'Coral station pickup': 'Pick up at the station', 'At the reef: line up, raise, place L4, leave': 'Score at the reef', 'Full L4 cycle, reef to reef': 'One whole trip', 'Climb (deep cage)': 'Climb' }, short = (r) => NAME[r.action] ?? r.action;
 const CARE = { 'Coral station pickup': 'Drill: the human player lets go as the robot arrives, not after.', 'At the reef: line up, raise, place L4, leave': 'Drill: raise the lift as you drive in. (Our time also counts driving away.)', 'Full L4 cycle, reef to reef': 'Near station, first 35 s of one match. Another trip took about 20 s.' };
-const asRow = (t) => ({ tiers: Object.fromEntries(LV.map((l, i) => [l.id, { typ: t[i] }])) }), TW = game.tiers.map((t) => ({ id: t.id, word: tierWord(t) }));
+const asRow = (t) => ({ tiers: Object.fromEntries(LV.map((l, i) => [l.id, { typ: t[i] }])) }), TW = game.tiers.filter((t) => t.id in zOf).map((t) => ({ id: t.id, word: tierWord(t) }));
 const key = `<ul class="key">${TW.map((t) => `<li><i class="dot" style="background:${color(t.id)}"></i>${t.word}</li>`).join('')}<li><i class="us" style="background:var(--us)"></i>Us</li></ul>`;
 
 // ----- 2026 against the 2026 levels (same source, same season)

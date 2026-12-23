@@ -1,6 +1,6 @@
 // Pictures for the start page (index.html): the game on one field, 100 teams as dots, and a tiny live preview per step.
 // Everything is read from the game file or worked out by the same engine the other pages use.
-import { esc } from './ui.js';
+import { esc, receipt } from './ui.js';
 import { robotPic, robotVar, tierVar, tierWord, fieldMap } from './viz.js';
 import { CONE } from './page-cycles.js';
 
@@ -10,22 +10,23 @@ export const pinDot = (n) => `<span class="pin">${n}</span>`;
 export function gameField(game, w) {
   const k = (w - 20) / game.field.length, X = (x) => 10 + x * k, Y = (y) => 10 + (game.field.width - y) * k, Z = game.zones, small = w < 520, out = game.community.maxX, r = small ? 10 : 13;
   const leave = `<path d="M${X(out - 5)} ${Y(1.9)}H${X(out + 4.4)}" stroke="var(--ink)" stroke-width="2.5" fill="none"/><path d="M${X(out + 4.4) + 7} ${Y(1.9)}l-9-5v10z" fill="var(--ink)"/>`;
-  return fieldMap(game, { w, labels: ['grid', 'staged', 'dbl_sub', 'sgl_sub', 'lz_floor'], trips: [{ from: 'dbl_sub', to: 'grid', color: 'var(--accent)', dash: '2 9', wide: 4, bow: -30, label: 'One trip: grab a cone, drive back, score it' }],
+  return fieldMap(game, { w, labels: ['grid', 'staged', 'dbl_sub', 'sgl_sub', 'lz_floor'], trips: [{ from: 'dbl_sub', to: 'grid', color: 'var(--accent)', dash: '2 9', wide: 4, label: 'One trip: grab a cone, drive back, score it' }],
     extra: pin(X(2.25), Y(14.6), 1, r) + pin(X(Z.charge.x), Y(Z.charge.y - 1.6), 2, r) + leave + pin(X(out - 5), Y(1.9), 3, r) });
 }
 // 150 seconds to scale: the robot drives itself, then people drive
-export const clock = (game) => { const { auto, length } = game.match; return `<div class="clock" role="img" aria-label="A match is ${length} seconds: ${auto} on its own, then ${length - auto} with drivers"><i style="flex:${auto}"></i><i style="flex:${length - auto}">${length - auto} seconds: people drive</i></div><p class="clocknote"><b>${auto} seconds: the robot drives itself</b></p>`; };
+export const clock = (game) => { const { auto, length } = game.match; return `<div class="clock" role="img" aria-label="A match is ${length} seconds: ${auto} on its own, then ${length - auto} with drivers"><i style="flex:${auto}"></i><i style="flex:${length - auto}">${length - auto} seconds: people drive</i></div><p class="clocknote"><b>${auto} seconds: the robot drives itself</b> ${receipt('auto', 'p. 44')}</p>`; };
 
 // ---------- 100 teams, spread the way a bell curve says ----------
 const cdf = (z) => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
 const inv = (p) => { let a = -4, b = 4; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (cdf(m) < p) a = m; else b = m; } return (a + b) / 2; };
 export const pctOf = (t) => parseFloat(t.level.match(/([\d.]+)\w* pct/)?.[1] ?? '50');
 export function teamDots(game, tier, w) {
-  const step = .25, m = { l: 8, r: 8, t: 46, b: 30 }, lo = -2.75, hi = 2.75, k = (w - m.l - m.r) / (hi - lo), d = Math.min(k * step, 24), bins = {}, sel = game.tiers.find((t) => t.id === tier), beat = Math.round(pctOf(sel));
+  const step = .25, m = { l: 8, r: 8, t: 46, b: 30 }, lo = -2.75, hi = 3.1, k = (w - m.l - m.r) / (hi - lo), d = Math.min(k * step, 24), bins = {}, sel = game.tiers.find((t) => t.id === tier), beat = Math.round(pctOf(sel));
   const dots = Array.from({ length: 100 }, (_, i) => { const z = inv((i + .5) / 100), b = Math.floor(z / step + 1e-9); return { i, b, n: (bins[b] = (bins[b] ?? 0) + 1) - 1 }; }), tall = Math.max(...Object.values(bins)), h = m.t + tall * d + m.b, X = (z) => m.l + (z - lo) * k;
   let g = `<line x1="${m.l}" x2="${w - m.r}" y1="${h - m.b + 1}" y2="${h - m.b + 1}" class="bl"/>`;
   for (const o of dots) g += `<circle cx="${(X(o.b * step) + k * step / 2).toFixed(1)}" cy="${(h - m.b - d / 2 - o.n * d).toFixed(1)}" r="${(d / 2 - 1).toFixed(1)}" ${o.i < beat ? `fill="var(--accent)"` : `fill="var(--bg)" stroke="var(--line-strong)" stroke-width="1.5"`}/>`;
-  for (const t of game.tiers) { const x = X(inv(pctOf(t) / 100)), on = t === sel; g += `<line x1="${x}" x2="${x}" y1="${on ? 24 : h - m.b}" y2="${h - m.b + 7}" stroke="var(--ink)" stroke-width="${on ? 2.5 : 1.5}"/><text x="${x}" y="${h - 8}" text-anchor="middle" class="ax${on ? ' ink' : ''}">${esc(tierWord(t))}</text>`; if (on) { const e = x + 175 > w; g += `<text x="${x + (e ? -8 : 8)}" y="32" text-anchor="${e ? 'end' : 'start'}" class="ax ink halo" style="font-size:15px">beats ${beat} of 100 teams</text>`; } }
+  const used = []; // names that would run into each other are left out; the picked level always shows
+  for (const t of [sel, ...game.tiers.filter((x) => x !== sel)]) { const x = X(inv(pctOf(t) / 100)), on = t === sel, half = tierWord(t).length * 3.5 + 4, cx = Math.min(x, w - half), free = used.every(([a, b]) => cx + half < a || cx - half > b); if (free) used.push([cx - half, cx + half]); g += `<line x1="${x}" x2="${x}" y1="${on ? 24 : h - m.b}" y2="${h - m.b + 7}" stroke="var(--ink)" stroke-width="${on ? 2.5 : 1.5}"/>${free ? `<text x="${cx}" y="${h - 8}" text-anchor="middle" class="ax${on ? ' ink' : ''}">${esc(tierWord(t))}</text>` : ''}`; if (on) { const e = x + 175 > w; g += `<text x="${x + (e ? -8 : 8)}" y="32" text-anchor="${e ? 'end' : 'start'}" class="ax ink halo" style="font-size:15px">beats ${beat} of 100 teams</text>`; } }
   return `<svg class="viz" width="${w}" height="${h.toFixed(0)}" viewBox="0 0 ${w} ${h.toFixed(0)}" role="img" aria-label="100 teams as dots, weakest on the left. ${esc(tierWord(sel))} beats ${beat} of them.">${g}</svg>`;
 }
 

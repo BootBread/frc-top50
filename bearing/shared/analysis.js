@@ -5,11 +5,13 @@
 // odds. Every function takes the game + timing library and returns plain
 // numbers, so the pages and node tests read the same results.
 
-import { alignFor, travelFor, quantile } from './stats.js';
-import { planMatch, monteCarlo, actionCost, actionById, archById, listCycles, TRIES } from './model.js';
+import { alignFor, travelFor, successFor, quantile } from './stats.js';
+import { planMatch, monteCarlo, actionCost, actionById, archById, listCycles, missPts, TRIES } from './model.js';
 import { rng } from './rng.js';
 
 // ---------- mechanisms -> actions ----------
+// These are the short rules for the six robots and the risk grid. The robot builder (shared/build.js) works from sizes and reach
+// instead, and must give the six exactly these action lists (tests/build.test.mjs checks it).
 // The rules the pages print. An action is possible when the robot has every
 // mechanism the action needs:
 //   every action           a drivetrain (Swerve or Tank drive)
@@ -223,7 +225,7 @@ export function breakEven(game, lib, tier, archId) {
     const b = actionCost(lib, A.balance_end, 'grid', tier, archId);
     const pk = can.has('park') ? actionCost(lib, A.park, 'grid', tier, archId) : { time: 0 };
     const parkPts = can.has('park') ? A.park.points.ok : 0;
-    const { ok, fail } = A.balance_end.points;
+    const { ok } = A.balance_end.points, fail = missPts(A.balance_end);
     const gain = fail + (ok - fail) * b.p - parkPts;
     const extra = b.time - pk.time;
     const maxTime = gain / best.pps + pk.time; // whole balance (drive + engage) seconds
@@ -290,8 +292,8 @@ export function histogram(scores, width = 5) {
 // docked). Each robot's engage is drawn on its own from its tier's success
 // rate (a simplification: on the real field one level station engages all).
 // A failed engage scores the game file's docked points only for the share
-// `dockedShare` of failures (1 = always docked, as the game file says; the
-// research notes put real docked-not-level near a quarter of failed attempts);
+// `dockedShare` of failures (from the game file: about a quarter, our estimate from the
+// research notes; the same share the match planner uses);
 // the rest roll off or never get on, 0 charge station points.
 // Sustainability needs 6 links, or 5 when both alliances earn the co-op bonus
 // (game.ranking). Every row links, so an alliance can make 9 (3 per row).
@@ -302,21 +304,22 @@ export function maxLinks(game) {
   return game.actions.filter((a) => a.type === 'score' && rows.includes(a.node) && a.capacity).reduce((k, a) => k + Math.floor(a.capacity / game.links.size), 0);
 }
 
-export function rpOdds(game, lib, robots, { n = 10000, seed = 7, dockedShare = 1 } = {}) {
+export function rpOdds(game, lib, robots, { n = 10000, seed = 7, dockedShare = null } = {}) {
   const A = actionById(game);
+  dockedShare ??= A.balance_end.dockedShare ?? 1;
   const bots = robots.map((r) => {
     const arch = archById(game, r.arch);
     const al = alignFor(lib, 'balance', r.tier, r.arch);
-    return { ...r, name: arch.name, p: r.p ?? al?.success ?? 0, n: al?.attempts ?? 0, auto: !r.noAuto && arch.can.includes('balance_auto'), end: arch.can.includes('balance_end') };
+    return { ...r, name: arch.name, p: r.p ?? successFor(lib, A.balance_end, r.tier, r.arch), pAuto: r.p ?? successFor(lib, A.balance_auto, r.tier, r.arch), n: al?.attempts ?? 0, auto: !r.noAuto && arch.can.includes('balance_auto'), end: arch.can.includes('balance_end') };
   });
-  const autoBot = bots.filter((b) => b.auto).sort((x, y) => y.p - x.p)[0] || null;
+  const autoBot = bots.filter((b) => b.auto).sort((x, y) => y.pAuto - x.pAuto)[0] || null;
   const R = rng(seed);
   const totals = [];
   let hit = 0;
   for (let i = 0; i < n; i++) {
     let pts = 0;
     const one = (p, pts) => (R.next() < p ? pts.ok : R.next() < dockedShare ? pts.fail : 0);
-    if (autoBot) pts += one(autoBot.p, A.balance_auto.points);
+    if (autoBot) pts += one(autoBot.pAuto, A.balance_auto.points);
     for (const b of bots) if (b.end) pts += one(b.p, A.balance_end.points);
     totals.push(pts);
     if (pts >= ACTIVATION) hit++;
@@ -354,7 +357,7 @@ export { quantile };
 export const SERIES = ['var(--robot-0)', 'var(--robot-1)', 'var(--robot-2)', 'var(--robot-3)', 'var(--robot-4)', 'var(--robot-5)', '#8f5bd6', '#5f6670']; // light and dark steps live in lib/style.css
 export const archColor = (game, id) => SERIES[Math.max(0, game.archetypes.findIndex((a) => a.id === id)) % SERIES.length] || SERIES.at(-1);
 // tiers are ordinal: one cerulean ramp, strongest = best tier. CSS vars so dark mode can flip it.
-const TIER_RAMP = ['var(--tier-0)', 'var(--tier-1)', 'var(--tier-2)', 'var(--tier-3)'];
+const TIER_RAMP = ['var(--tier-0)', 'var(--tier-1)', 'var(--tier-2)', 'var(--tier-3)', 'var(--tier-4)'];
 export const tierColor = (game, id) => {
   const i = game.tiers.findIndex((t) => t.id === id), n = game.tiers.length;
   return TIER_RAMP[n <= 1 ? 0 : Math.round((i / (n - 1)) * (TIER_RAMP.length - 1))];

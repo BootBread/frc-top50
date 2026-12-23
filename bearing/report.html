@@ -55,6 +55,11 @@
     .first3 .who { display: flex; grid-column: 2 / -1; gap: 10px; font-size: 9.5px; color: var(--muted); margin-top: 5px; } .first3 .who span { flex: 1; border-bottom: 1px solid #777; }
     #risk .hbars { gap: 3px; margin-top: 5px; } #risk .hb { grid-template-columns: 34% 1fr 48px; gap: 7px; padding: 0; } #risk .hb-n, #risk .hb-v { font-size: 11px; } #risk .hb-n small { font-size: 9px; } #risk .hb-t { height: 13px; }
     .ally { grid-template-columns: 5fr 7fr; gap: 4px 18px; } .trio { font-size: 10px; } .trio div { font-size: 10px; } .trio .robot { max-width: 74px; } .bonus h4 { font-size: 12.5px; } .bonus p { font-size: 10px; } .bonus + .bonus { margin-top: 6px; } .ten { margin: 3px 0 1px; flex-wrap: nowrap; gap: 3px; } .ten span { flex: 0 1 32px; }
+    /* a filled-in case has to share the page: everything else gives up some height */
+    #case .say, #case .cs-claim { display: none; } #case .cs-out ul { columns: 2; column-gap: 20px; font-size: 10.5px; line-height: 1.3; } #case .cs-out li { break-inside: avoid; } #case .cs-out p { font-size: 10.5px; line-height: 1.3; }
+    .plan:has(#case:not(.blank)) { gap: 6px; } .plan:has(#case:not(.blank)) > .card { padding: 5px 10px 6px; } .plan:has(#case:not(.blank)) #histo svg { max-height: 84px; } .plan:has(#case:not(.blank)) #bot .robot { max-width: 104px; } .plan:has(#case:not(.blank)) .score b { font-size: 28px; } .plan:has(#case:not(.blank)) #bot li { padding: 1px 0; }
+    .plan:has(#case:not(.blank)) .trio .robot { max-width: 46px; } .plan:has(#case:not(.blank)) .ten span { flex-basis: 25px; } .plan:has(#case:not(.blank)) .first3 { gap: 4px; } .plan:has(#case:not(.blank)) .first3 .who { margin-top: 3px; }
+    .plan:has(#case:not(.blank)) .say, .plan:has(#case:not(.blank)) #first .so { display: none; } .plan:has(#case:not(.blank)) .hit b { font-size: 20px; } .plan:has(#case:not(.blank)) .hit { padding: 3px 7px 4px; } .plan:has(#case:not(.blank)) .bonus + .bonus { margin-top: 2px; } .plan:has(#case:not(.blank)) #histo svg { max-height: 72px; }
     /* with the tables: page two on */
     html.all #folds { display: block !important; break-before: page; } html.all details.fold { border: 0; margin: 0; } html.all details.fold > summary { padding: 0; font-size: 12px; margin: 6px 0 0; } html.all details.fold > summary::before { content: none; } html.all details.fold > div { padding: 0; } html.all .rep h4 { font-size: 11px; margin: 5px 0 2px; break-after: avoid; }
     html.all .rep table.sheet { font-size: 9px; margin: 1px 0 3px; } html.all .rep table.sheet th, html.all .rep table.sheet td { padding: 1px 4px; } html.all .rep table.sheet .sub { font-size: .92em; } html.all .rep ul, html.all .rep p { font-size: 9.5px; margin: 1px 0; } html.all .rep .rule { font-size: 8.5px; } html.all .scroll { max-height: none; overflow: visible; } html.all .scroll table.sheet tr:first-child > th { position: static; }
@@ -76,16 +81,21 @@
   <section class="card c12" id="hit"></section>
   <section class="card c6" id="first"></section>
   <section class="card c6" id="risk"></section>
+  <section class="card c12 noprint" id="surecard" hidden></section>
   <section class="card c12 try" id="bonus"></section>
+  <section class="card c12 try blank" id="case"></section>
 </div>
 <div id="folds"></div>
 </main>
 <script type="module">
-import { OPEN, masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
+import { OPEN, masthead, footer, loadAll, receipt, $, esc, f1, f2, pct, param, setParams, busy } from './lib/ui.js';
 import { chips, tierChips, robotChips, onPick, tierWord, robotPic, robotVar, histo, hbars, tenths, term, fold, mount } from './lib/viz.js';
 import { partName, partPic, goalPace, firstGoal, rankParts } from './lib/page-goals.js';
 import { buildOrder, stepName } from './lib/page-wpd.js';
 import { planSentence, linkOdds, ten, outOfTen, MECH, FAILS } from './lib/page-report.js';
+import { checkCard } from './lib/think.js';
+import { loadSure, sureHtml } from './lib/page-sure.js';
+import { caseCard } from './lib/page-case.js';
 import { sensitivity, reliability } from './shared/targets.js';
 import { planMatch, monteCarlo, archById, MATCHES } from './shared/model.js';
 import { alignFor, badge } from './shared/stats.js';
@@ -93,9 +103,9 @@ import { rng } from './shared/rng.js';
 import { breakEven, rpOdds, riskGrid, runsUsed, DRIVES, LEVELS, ACTIVATION, q } from './shared/analysis.js';
 
 masthead('report.html'); footer();
-const { game, lib, data } = await loadAll();
+const loaded = await loadAll(), { game, lib, data } = loaded, sure = await loadSure(loaded);
 const tiers = game.tiers, tierOf = (id) => tiers.find((t) => t.id === id), tierTxt = (id) => `${tierOf(id).label} (${tierOf(id).desc})`, inList = (list, id, fb) => (list.some((x) => x.id === id) ? id : fb);
-const midTier = tiers[Math.floor(tiers.length / 2)].id, R0 = Math.round, inTen = (p) => R0(p * 10), low1 = (s) => s[0].toLowerCase() + s.slice(1), pause = () => new Promise((ok) => setTimeout(ok, 30)); // long enough for the page to paint between cards
+const midTier = (tiers.find((t) => t.id === 'mean') ?? tiers[Math.floor(tiers.length / 2)]).id, R0 = Math.round, inTen = (p) => R0(p * 10), low1 = (s) => s[0].toLowerCase() + s.slice(1), pause = () => new Promise((ok) => setTimeout(ok, 30)); // long enough for the page to paint between cards
 let arch = inList(game.archetypes, param('arch', OPEN.arch), game.archetypes[0].id), tier = inList(tiers, param('tier', OPEN.tier), tiers[0].id), mates = inList(tiers, param('partners', ''), midTier), rec = null, round = 0;
 const PART_OF = { drive: 'drive', pickup_dbl: 'intake_shelf', pickup_sgl: 'intake_chute', pickup_floor: 'intake_tipped', pickup_staged: 'intake_floor', score_high: 'place_high', score_mid: 'place_mid', score_low: 'place_low', balance_end: 'balance', balance_auto: 'balance' };
 
@@ -123,13 +133,13 @@ function render() {
   const cones = ours.p.filled.high + ours.p.filled.mid + ours.p.filled.low, end = ours.p.steps.at(-1), balances = end?.seq?.includes('balance_end');
   $('#plan').hidden = false;
   $('#bot').innerHTML = `<h3>${esc(A.name)}</h3>${robotPic(A, { size: 260, color })}<div><p><b>${A.dof}</b> ${term('dof', `moving part${A.dof === 1 ? '' : 's'}`)}</p><ul>${A.mechanisms.map((m) => `<li>${esc(MECH[m] ?? m)}</li>`).join('')}</ul></div>`;
-  $('#score').innerHTML = `<h3>What it should score</h3><div class="score"><b>${ours.med}</b><span>points in a ${term('median', 'middle match')}</span></div><div id="histo"></div><p class="so">8 of 10 matches land between <b>${ours.p10}</b> and <b>${ours.p90}</b> points. The plan: ${cones} cones${balances ? ', then balance' : ', then park'}.</p>`;
+  $('#score').innerHTML = `<h3>What it should score</h3><div class="score"><b>${ours.med}</b><span>points in a ${term('median', 'middle match')}</span></div><div id="histo"></div><p class="so">8 of 10 matches land between <b>${ours.p10}</b> and <b>${ours.p90}</b> points. The plan: ${cones} cones${balances ? ', then balance' : ', then park'}. ${balances ? receipt('engage-end', 'manual p. 47') : receipt('park', 'manual p. 47')}</p>`;
   mount('#histo', (w) => histo({ w, h: 190, scores: ours.s, color, marks: [{ x: ours.med, label: `middle: ${ours.med}` }], label: `Scores of ${MC_N} matches. Middle ${ours.med} points, most between ${ours.p10} and ${ours.p90}.` }));
   // the answer, the robot and its score are ready: show them now, and fill in the slower cards one at a time
   for (const id of LATER) { const c = $(`#${id}`); if (!c.innerHTML) c.innerHTML = '<p class="sub">Working it out…</p>'; c.classList.add('wait'); }
   printable(false); $('#folds').classList.add('wait'); slow({ my, A, T, color, all, best, ours });
 }
-const LATER = ['hit', 'first', 'risk', 'bonus'], done = (id) => $(`#${id}`).classList.remove('wait'), printable = (on) => { $('#print').disabled = $('#printall').disabled = !on; };
+const LATER = ['hit', 'first', 'risk', 'bonus', 'case'], done = (id) => $(`#${id}`).classList.remove('wait'), printable = (on) => { $('#print').disabled = $('#printall').disabled = !on; };
 async function slow({ my, A, T, color, all, best, ours }) {
   await pause(); if (my !== round) return;
 
@@ -148,7 +158,21 @@ async function slow({ my, A, T, color, all, best, ours }) {
   const risk = memo(partCache, `risk|${arch}|${tier}`, () => riskGrid(game, lib, A, tier)), hurt = risk.map((r) => ({ ...r, lost: r.before - r.after })).sort((x, y) => y.lost - x.lost), worst = [...hurt].filter((r) => R0(r.lost) >= 1 && !DRIVES.includes(r.mech)).sort((x, y) => y.fail + y.cons - (x.fail + x.cons) || y.lost - x.lost)[0];
   $('#risk').innerHTML = `<h3>What if it breaks?</h3><p class="say">Points we lose without each part.</p>${hbars({ unit: 'pts', fmt: (v) => (v < 0.05 ? '0' : `−${R0(v) || '<1'}`), max: hurt[0].before || 1, label: 'Points lost if a part breaks', rows: hurt.map((r) => ({ name: MECH[r.mech] ?? r.mech, note: DRIVES.includes(r.mech) ? `${FAILS[r.fail]} (a guess)` : FAILS[r.fail], v: r.lost, color: 'var(--bad)', tip: `Without the ${MECH[r.mech] ?? r.mech}, an average match drops from ${R0(r.before)} to ${R0(r.after)} points` })) })}<p class="so">${worst ? `<b>Drivetrain first, then the ${esc(MECH[worst.mech] ?? worst.mech)}.</b> Losing it costs ${R0(worst.lost)} of ${R0(worst.before)} points. Bring a spare.` : 'Keep the drivetrain running. Nothing else sinks this robot.'}</p>`;
   done('risk'); await pause(); if (my !== round) return;
-  drawBonus(); done('bonus'); drawFolds({ all, best, ours, risk }); done('folds'); printable(true);
+  drawBonus(); done('bonus');
+  // the argument: facts this page just worked out, for the student to choose from
+  const w = sure.worlds?.tiers?.[tier], next = all.find((r) => r !== ours && r.med <= ours.med) ?? all.find((r) => r !== ours), d = ours.med - next.med, end = ours.p.steps.at(-1), pct100 = w ? R0(w.robots[arch].best * 100) : null, real = sure.real?.tiers?.[tier], one = (A.hold ?? 1) === 1;
+  const facts = [
+    { id: 'score', t: `It scores ${ours.med} points in a middle match, ${d > 0 ? `${d} more than` : d < 0 ? `${-d} fewer than` : 'the same as'} the ${next.a.name}.` },
+    { id: 'range', t: `8 of 10 matches land between ${ours.p10} and ${ours.p90} points.` },
+    ...(pct100 != null ? [{ id: 'sure', t: `With our times wrong on purpose, it was still the best robot in ${pct100} of 100 tries.` }] : []),
+    { id: 'parts', t: `It has ${A.dof} moving part${A.dof === 1 ? '' : 's'}. The ${best === ours ? all[1].a.name : best.a.name} has ${(best === ours ? all[1] : best).a.dof}.` },
+    ...(worst ? [{ id: 'break', t: `If the ${MECH[worst.mech] ?? worst.mech} breaks, we lose ${R0(worst.lost)} of our ${R0(worst.before)} points.` }] : []),
+    ...(real && one ? [{ id: 'real', t: `Real ${tierWord(T)} teams averaged ${R0(real.real.points)} points in 2023. BEARing’s one-cone robots average ${R0(real.here.points)}.` }] : !one ? [{ id: 'real', t: 'No real 2023 robot carried two cones, so nobody has tested this score.' }] : []),
+  ];
+  const f = w?.flip, hint = f?.slower && f.robot === arch && f.slower < 2 ? `Hint: at ${R0((f.slower - 1) * 100)}% slower grabbing and placing, the ${archById(game, f.next).name} catches up.` : 'What would a prototype have to show you?';
+  caseCard({ el: $('#case'), robot: A.name, level: tierWord(T), key: `${arch}|${tier}`, facts, hint }); done('case');
+  $('#surecard').innerHTML = sureHtml(sure.worlds, game, tier); $('#surecard').hidden = !w;
+  drawFolds({ all, best, ours, risk }); done('folds'); printable(true);
 }
 
 // ---------- ranking points: us and two partners ----------
@@ -158,7 +182,7 @@ const ally = () => memo(allyCache, `${arch}|${tier}|${mates}`, () => { const r =
 function drawBonus(again) {
   const A = archById(game, arch), { rp25, links } = ally(), bot = (a, t, name, cls = '') => `<div class="${cls}">${robotPic(a, { size: 110, color: robotVar(game, a.id) })}<b>${name}</b>${tierWord(tierOf(t))}</div>`;
   const u = new URL(location.href); if (mates === midTier) u.searchParams.delete('partners'); else u.searchParams.set('partners', mates); history.replaceState(null, '', u);
-  const html = { trio: `${bot(A, tier, 'Us', 'us')}${bot(partner, mates, 'Partner')}${bot(partner, mates, 'Partner')}`, odds: `<div class="bonus"><h4>Balance point: ${low1(outOfTen(rp25.activation))}</h4>${ten(rp25.activation, 'balance')}<p>Needs ${ACTIVATION} points on the ${term('charge station')}.</p></div><div class="bonus"><h4>Links point: ${low1(outOfTen(links.p))}</h4>${ten(links.p, 'link')}<p>Needs ${rp25.linksNeeded} ${term('link', 'links')}. This alliance averages ${f1(links.links)}.</p></div>` };
+  const html = { trio: `${bot(A, tier, 'Us', 'us')}${bot(partner, mates, 'Partner')}${bot(partner, mates, 'Partner')}`, odds: `<div class="bonus"><h4>Balance point: ${low1(outOfTen(rp25.activation))}</h4>${ten(rp25.activation, 'balance')}<p>Needs ${ACTIVATION} points on the ${term('charge station')}. ${receipt('activation', 'manual p. 48')}</p></div><div class="bonus"><h4>Links point: ${low1(outOfTen(links.p))}</h4>${ten(links.p, 'link')}<p>Needs ${rp25.linksNeeded} ${term('link', 'links')}. This alliance averages ${f1(links.links)}. ${receipt('sustain', 'manual p. 47')}</p></div>` };
   if (again && $('#trio')) { $('#trio').innerHTML = html.trio; $('#odds').innerHTML = html.odds; $('#rpfold').innerHTML = rpTable(); return; } // keep the chips, and the keyboard, where they are
   $('#bonus').innerHTML = `<h3>Can we earn the bonus points?</h3><p class="say">${term('ranking point', 'Ranking points')} decide our rank at the event.</p><div class="ally"><div><div class="trio" id="trio">${html.trio}</div>${chips('partners', 'How good are our partners?', tiers.map((t) => ({ v: t.id, label: tierWord(t) })), mates)}</div><div id="odds" aria-live="polite">${html.odds}</div></div>`;
 }
@@ -204,6 +228,7 @@ if (param('print', '') === 'all') document.documentElement.classList.add('all');
 
 function go() { busy(render, 'Replaying matches…'); }
 go();
+checkCard('report.html', { game, lib, own: loaded.own }, () => ({ arch, tier }));
 </script>
 </body>
 </html>

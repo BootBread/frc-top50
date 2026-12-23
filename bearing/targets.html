@@ -88,6 +88,7 @@ import { OPEN, masthead, footer, loadAll, $, esc, f1, f2, pct, param, setParams,
 import { chips, tierChips, robotChips, onPick, tierWord, hbars, tenths, card, fold, lines, mount, meter, tip } from './lib/viz.js';
 import { timelineSheet } from './lib/sheets.js';
 import { PART, partName, partPic, rankParts } from './lib/page-goals.js';
+import { checkCard } from './lib/think.js';
 import { sensitivity, reliability, targets, mcMean } from './shared/targets.js';
 import { loadDrives, configs as driveConfigs, driveScale, reference as driveRef, label as driveLabel, EFF } from './shared/drive.js';
 
@@ -259,6 +260,7 @@ $('#swcard').addEventListener('click', (e) => {
 
 function go(fresh = false) { busy(() => render(fresh), 'Replaying matches…'); }
 go(true);
+checkCard('targets.html', { game, lib }, () => ({ arch, tier }));
 </script>
 </body>
 </html>

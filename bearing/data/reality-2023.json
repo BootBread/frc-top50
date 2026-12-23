@@ -1,0 +1,147 @@
+{
+ "game": "2023-cones",
+ "version": "cones-5",
+ "runs": "c169a8ccd02b",
+ "source": "match13, 2023 season",
+ "robots": [
+  "high_balance",
+  "high_shelf",
+  "high_no_balance",
+  "mid_balance",
+  "floor_low"
+ ],
+ "tiers": {
+  "+2.7σ": {
+   "here": {
+    "points": 72.1,
+    "low": 56.6,
+    "high": 86.9,
+    "pieces": 9.6,
+    "auto": 18.6,
+    "end": 8.6
+   },
+   "real": {
+    "points": 72.1,
+    "auto": 18.5,
+    "end": 7.9,
+    "pieces": [
+     10.2,
+     10.2
+    ],
+    "teams": 7
+   }
+  },
+  "+2σ": {
+   "here": {
+    "points": 60,
+    "low": 49.7,
+    "high": 71.5,
+    "pieces": 7.8,
+    "auto": 16.3,
+    "end": 8.1
+   },
+   "real": {
+    "points": 60.2,
+    "auto": 15.5,
+    "end": 8.1,
+    "pieces": [
+     8.2,
+     8.5
+    ],
+    "teams": 66
+   }
+  },
+  "+1σ": {
+   "here": {
+    "points": 44.7,
+    "low": 38.1,
+    "high": 53.3,
+    "pieces": 5.9,
+    "auto": 12.2,
+    "end": 7.7
+   },
+   "real": {
+    "points": 45,
+    "auto": 12.3,
+    "end": 8.3,
+    "pieces": [
+     5.8,
+     5.8
+    ],
+    "teams": 165
+   }
+  },
+  "mean": {
+   "here": {
+    "points": 25.1,
+    "low": 22.8,
+    "high": 28.7,
+    "pieces": 3.3,
+    "auto": 7.2,
+    "end": 6.5
+   },
+   "real": {
+    "points": 25.4,
+    "auto": 7.3,
+    "end": 6.8,
+    "pieces": [
+     3.2,
+     3.4
+    ],
+    "teams": 330
+   }
+  },
+  "-1σ": {
+   "here": {
+    "points": 14.5,
+    "low": 12.5,
+    "high": 16.3,
+    "pieces": 2.4,
+    "auto": 4,
+    "end": 5.7
+   },
+   "real": {
+    "points": 14.7,
+    "auto": 4.1,
+    "end": 4.5,
+    "pieces": [
+     1.8,
+     2.8
+    ],
+    "teams": 330
+   }
+  }
+ },
+ "pace": {
+  "here": {
+   "+2.7σ": 5.21,
+   "+2σ": 3.88,
+   "+1σ": 2.64,
+   "mean": 1.24,
+   "-1σ": 0.61
+  },
+  "tracked": {
+   "low": 1.83,
+   "typ": 2.78,
+   "high": 3.66,
+   "n": 280,
+   "year": 2019
+  }
+ },
+ "alliance": {
+  "here": [
+   49,
+   65,
+   83,
+   104,
+   122
+  ],
+  "real": [
+   53,
+   68,
+   95,
+   125,
+   143
+  ]
+ }
+}

@@ -1,5 +1,5 @@
 // Bearing page helpers: masthead + nav, data loading, formatting, URL state.
-import { parseRuns, buildLibrary, badge, runsFit } from '../shared/stats.js';
+import { parseRuns, buildLibrary, badge, runsFit, known } from '../shared/stats.js';
 
 // ---- theme: auto (follow the system) / light / dark, saved in localStorage ----
 const THEME_KEY = 'bearing.theme', THEMES = ['auto', 'light', 'dark'];
@@ -35,10 +35,12 @@ export const PATH = [
   ['report.html', 'Our plan', 'Put it all on one page', 'The short version to bring to the team meeting.'],
 ];
 export const MORE = [
+  ['practice.html', 'Mixed questions', 'Six at a time. Missed ones come back'],
   ['analysis.html', 'What if?', 'Go faster, miss less, play a match'],
   ['holes.html', 'Alliances', 'Three robots against three'],
   ['history.html', 'Past seasons', 'How fast real teams are'],
   ['team.html', 'Our team: 9408', 'Where we stand, and what to work on'],
+  ['rules.html', 'Rule receipts', 'The manual page behind every number'],
   ['timing.html', 'The data', 'Where the numbers come from; add your own runs'],
 ];
 // Where every page opens. Strong (+1σ): match13 has 9408 above it, and below Elite, in 2024, 2025 and 2026. The robot is the best one at that level.
@@ -48,7 +50,8 @@ export const RUNS_KEY = 'bearing.runs';
 
 export function masthead(current) {
   here = current;
-  const item = (href, name, step) => { const t = `${step ? `<span class="step">${step}</span>` : ''}${name}`; return href === current ? `<b aria-current="page">${t}</b>` : `<a href="${href}" data-keep>${t}</a>`; };
+  let done = {}; try { done = JSON.parse(localStorage.getItem('bearing.think'))?.done ?? {}; } catch { /* storage blocked */ } // steps whose questions are all answered (lib/think.js)
+  const item = (href, name, step) => { const t = `${step ? `<span class="step">${step}</span>` : ''}${name}`, c = `data-page="${href}"${done[href] ? ' class="done" title="You answered all of this step’s questions"' : ''}`; return href === current ? `<b aria-current="page" ${c}>${t}</b>` : `<a href="${href}" data-keep ${c}>${t}</a>`; };
   const nav = item('index.html', 'Start') + PATH.map(([href, name], i) => item(href, name, i + 1)).join('');
   const more = `<details class="more${MORE.some(([h]) => h === current) ? ' here' : ''}"><summary>More</summary><div>${MORE.map(([href, name, why]) => (href === current ? `<b aria-current="page">${name}<small>${why}</small></b>` : `<a href="${href}" data-keep>${name}<small>${why}</small></a>`)).join('')}</div></details>`;
   document.body.insertAdjacentHTML('afterbegin', `
@@ -112,10 +115,12 @@ export async function loadAll() {
   if (data && (refused = runsFit(data, game))) { own = null; data = null; } // saved runs from another game would give wrong answers quietly
   if (!data) data = parseRuns(await (await fetch('data/runs-2023.jsonl')).text());
   const lib = buildLibrary(data, game);
+  // jobs nobody has timed at a level: plans leave them out, so say so
+  const gaps = own ? game.tiers.map((t) => [t, [...new Set(game.actions.filter((a) => !known(lib, a, t.id)).map((a) => game.timeClasses[a.timeClass]?.label ?? a.timeClass))]]).filter(([, l]) => l.length) : [];
   const sims = [...data.runs.values()].filter((r) => r.source === 'sim3d').length;
   const note = document.getElementById('datanote');
   if (note) note.innerHTML = own
-    ? `Your runs: ${data.runs.size} runs, ${data.actions.length} action rows · ${game.name} · <a href="timing.html#import">change</a>`
+    ? `Your runs: ${data.runs.size} runs, ${data.actions.length} action rows · ${game.name} · <a href="timing.html#import">change</a>${gaps.length ? `<br><b>No times yet, so plans leave these out:</b> ${gaps.map(([t, l]) => `${esc(t.desc)}: ${l.length > 3 ? `${l.length} jobs` : esc(l.join(', '))}`).join('. ')}.` : ''}`
     : `<b>Practice data</b> Made-up runs based on real 2023 numbers. Good for comparing ideas, not a promise. <a href="timing.html">Where it comes from</a>${refused ? `<br><b>Your saved runs were not used:</b> ${esc(refused)}.` : ''}`;
   cache = { game, data, lib, own: !!own };
   return cache;
@@ -126,14 +131,8 @@ export async function loadWorlds({ game, own }) {
   if (own) return null;
   try { const w = await (await fetch('data/worlds-2023.json')).json(); return w.game === game.id && w.version === game.version ? w : null; } catch { return null; }
 }
-export function worldsHtml(w, game, tier) {
-  const t = w?.tiers?.[tier]; if (!t) return '<tr><td class="sub">No range data for these runs. Rerun tools/worlds.mjs after changing the runs.</td></tr>';
-  const rows = Object.entries(t.archetypes).filter(([id]) => game.archetypes.some((a) => a.id === id)).sort((a, b) => b[1].best - a[1].best);
-  return `<tr><th>Robot</th><th class="n">Low</th><th class="n">Middle</th><th class="n">High</th><th class="n">Best robot in</th></tr>` + rows.map(([id, v], i) =>
-    `<tr class="${i ? '' : 'mark'}"><td>${esc(game.archetypes.find((a) => a.id === id).name)}</td><td class="n">${Math.round(v.p10)}</td><td class="n">${Math.round(v.p50)}</td><td class="n">${Math.round(v.p90)}</td><td class="n"><b>${pct(v.best)}</b> of worlds</td></tr>`).join('');
-}
-export const worldsNote = (w) => (w ? `Nobody has played this game, so every action time could be well off. ${w.worlds} possible worlds: each one shifts every time and success rate by as much as past seasons say we could be wrong. Low and High are the 10th and 90th percentile of the average score.` : '');
-
+// a small tag that opens the manual receipt for a rule (data/rules-2023.json, rules.html)
+export const receipt = (id, label) => `<a class="rcpt" href="rules.html#${id}" data-keep title="See where the manual says this">${label}</a>`;
 export const $ = (sel) => document.querySelector(sel);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const f1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : '–');

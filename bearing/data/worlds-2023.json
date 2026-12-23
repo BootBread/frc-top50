@@ -1,0 +1,245 @@
+{
+ "game": "2023-cones",
+ "version": "cones-5",
+ "runs": "c169a8ccd02b",
+ "worlds": 200,
+ "matches": 24,
+ "note": "Made by tools/worlds.mjs. How far off each time could be is our judgement.",
+ "tiers": {
+  "+2.7σ": {
+   "effective": 174,
+   "robots": {
+    "high_balance": {
+     "p10": 77.4,
+     "p50": 83.7,
+     "p90": 91.2,
+     "best": 0.063
+    },
+    "high_hopper": {
+     "p10": 83.8,
+     "p50": 94.7,
+     "p90": 102.4,
+     "best": 0.937
+    },
+    "high_shelf": {
+     "p10": 70.6,
+     "p50": 75.5,
+     "p90": 78.5,
+     "best": 0
+    },
+    "high_no_balance": {
+     "p10": 68.4,
+     "p50": 75.1,
+     "p90": 80.5,
+     "best": 0
+    },
+    "mid_balance": {
+     "p10": 57.3,
+     "p50": 60.9,
+     "p90": 67,
+     "best": 0
+    },
+    "floor_low": {
+     "p10": 50,
+     "p50": 52.7,
+     "p90": 54.3,
+     "best": 0
+    }
+   },
+   "flip": {
+    "robot": "high_hopper",
+    "next": "high_balance",
+    "lead": 15.8,
+    "slower": 1.85
+   }
+  },
+  "+2σ": {
+   "effective": 176,
+   "robots": {
+    "high_balance": {
+     "p10": 68.8,
+     "p50": 73.4,
+     "p90": 78.8,
+     "best": 0.151
+    },
+    "high_hopper": {
+     "p10": 69.6,
+     "p50": 79.1,
+     "p90": 87.8,
+     "best": 0.849
+    },
+    "high_shelf": {
+     "p10": 61.5,
+     "p50": 66.7,
+     "p90": 72.6,
+     "best": 0
+    },
+    "high_no_balance": {
+     "p10": 61.5,
+     "p50": 65.5,
+     "p90": 71.8,
+     "best": 0
+    },
+    "mid_balance": {
+     "p10": 49.8,
+     "p50": 55.7,
+     "p90": 60.6,
+     "best": 0
+    },
+    "floor_low": {
+     "p10": 47,
+     "p50": 50.9,
+     "p90": 53.3,
+     "best": 0
+    }
+   },
+   "flip": {
+    "robot": "high_hopper",
+    "next": "high_balance",
+    "lead": 7.6,
+    "slower": 1.38
+   }
+  },
+  "+1σ": {
+   "effective": 177,
+   "robots": {
+    "high_balance": {
+     "p10": 49.1,
+     "p50": 53.7,
+     "p90": 58.8,
+     "best": 0.481
+    },
+    "high_hopper": {
+     "p10": 44.3,
+     "p50": 54.2,
+     "p90": 61.1,
+     "best": 0.506
+    },
+    "high_shelf": {
+     "p10": 42.1,
+     "p50": 47.3,
+     "p90": 52.3,
+     "best": 0.007
+    },
+    "high_no_balance": {
+     "p10": 44,
+     "p50": 49.4,
+     "p90": 53.3,
+     "best": 0.006
+    },
+    "mid_balance": {
+     "p10": 38,
+     "p50": 42,
+     "p90": 46.9,
+     "best": 0.008
+    },
+    "floor_low": {
+     "p10": 36.1,
+     "p50": 41.2,
+     "p90": 45.3,
+     "best": 0
+    }
+   },
+   "flip": {
+    "robot": "high_hopper",
+    "next": "high_balance",
+    "lead": 3.2,
+    "slower": 1.18
+   }
+  },
+  "mean": {
+   "effective": 178,
+   "robots": {
+    "high_balance": {
+     "p10": 26.6,
+     "p50": 32,
+     "p90": 37,
+     "best": 0.703
+    },
+    "high_hopper": {
+     "p10": 20.9,
+     "p50": 29.2,
+     "p90": 35.8,
+     "best": 0.167
+    },
+    "high_shelf": {
+     "p10": 22.2,
+     "p50": 25.9,
+     "p90": 29.8,
+     "best": 0
+    },
+    "high_no_balance": {
+     "p10": 22.6,
+     "p50": 29.3,
+     "p90": 33,
+     "best": 0.013
+    },
+    "mid_balance": {
+     "p10": 22.4,
+     "p50": 24.8,
+     "p90": 28,
+     "best": 0.02
+    },
+    "floor_low": {
+     "p10": 23.7,
+     "p50": 26.8,
+     "p90": 29,
+     "best": 0.109
+    }
+   },
+   "flip": {
+    "robot": "high_hopper",
+    "next": "high_balance",
+    "lead": 0.5,
+    "slower": 1.06
+   }
+  },
+  "-1σ": {
+   "effective": 177,
+   "robots": {
+    "high_balance": {
+     "p10": 14.5,
+     "p50": 17.3,
+     "p90": 19.8,
+     "best": 0.137
+    },
+    "high_hopper": {
+     "p10": 13.8,
+     "p50": 17.8,
+     "p90": 20.5,
+     "best": 0.387
+    },
+    "high_shelf": {
+     "p10": 12.6,
+     "p50": 15.8,
+     "p90": 18,
+     "best": 0.033
+    },
+    "high_no_balance": {
+     "p10": 12.3,
+     "p50": 14.1,
+     "p90": 16.5,
+     "best": 0
+    },
+    "mid_balance": {
+     "p10": 13.2,
+     "p50": 15.3,
+     "p90": 17.7,
+     "best": 0.055
+    },
+    "floor_low": {
+     "p10": 14.8,
+     "p50": 17.6,
+     "p90": 20.5,
+     "best": 0.413
+    }
+   },
+   "flip": {
+    "robot": "high_hopper",
+    "next": "floor_low",
+    "lead": 1,
+    "slower": 1.3
+   }
+  }
+ }
+}

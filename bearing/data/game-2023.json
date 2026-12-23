@@ -1,57 +1,239 @@
 {
  "id": "2023-cones",
- "version": "cones-3",
+ "version": "cones-5",
  "name": "2023 Charged Up (cones only)",
  "notes": "Follows the team's cones-only 2023 game manual: every node takes a cone (9 high, 9 mid, 9 low per alliance). Any 3 side-by-side scored nodes in a row make a link, in every row. A robot may carry at most 2 cones between the loading zone and the community (G403). Human players feed cones only in teleop (H504) and robots stay on their half in auto (G302). Tipped cones may be picked up off the floor and count on any node. Once all 27 nodes are full, a second cone in a node scores 3 (supercharged); counted in alliance matches only. Not modelled: fouls, pushing cones along the floor, and the 3 s after time when the grid is still counted. Field coordinates in feet from our alliance wall (x) and the scoring-table side (y).",
  "match": {
   "length": 150,
-  "auto": 15
+  "auto": 15,
+  "endgame": 30
  },
  "field": {
-  "length": 54.3,
-  "width": 26.3
+  "length": 54.271,
+  "width": 26.292,
+  "obstacles": [
+   {
+    "id": "grid",
+    "label": "Our grid",
+    "kind": "solid",
+    "boxes": [
+     [
+      0,
+      0,
+      4.688,
+      18.042
+     ]
+    ],
+    "rule": "5.5"
+   },
+   {
+    "id": "charge",
+    "label": "Our charge station",
+    "kind": "solid",
+    "boxes": [
+     [
+      9.734,
+      4.948,
+      16.078,
+      13.052
+     ]
+    ],
+    "rule": "5.4",
+    "note": "A robot can drive over it, but it tilts and has ramps, so planned trips go around. Trips that end on it use a ramp."
+   },
+   {
+    "id": "barrier",
+    "label": "Our barrier",
+    "kind": "solid",
+    "boxes": [
+     [
+      3.698,
+      18.022,
+      11.031,
+      18.062
+     ]
+    ],
+    "rule": "5.3"
+   },
+   {
+    "id": "their_grid",
+    "label": "Their grid",
+    "kind": "solid",
+    "boxes": [
+     [
+      49.583,
+      0,
+      54.271,
+      18.042
+     ]
+    ],
+    "rule": "5.5"
+   },
+   {
+    "id": "their_charge",
+    "label": "Their charge station",
+    "kind": "solid",
+    "boxes": [
+     [
+      38.193,
+      4.948,
+      44.537,
+      13.052
+     ]
+    ],
+    "rule": "G304"
+   },
+   {
+    "id": "their_barrier",
+    "label": "Their barrier",
+    "kind": "solid",
+    "boxes": [
+     [
+      43.24,
+      18.022,
+      50.573,
+      18.062
+     ]
+    ],
+    "rule": "5.3"
+   },
+   {
+    "id": "our_shelf",
+    "label": "Our double substation",
+    "kind": "solid",
+    "boxes": [
+     [
+      53.104,
+      18.042,
+      54.271,
+      26.292
+     ]
+    ],
+    "rule": "5.6.2"
+   },
+   {
+    "id": "their_loading",
+    "label": "Their loading zone",
+    "kind": "zone",
+    "boxes": [
+     [
+      0,
+      18.042,
+      22.021,
+      26.292
+     ]
+    ],
+    "rule": "G207",
+    "note": "Not illegal to enter, but any contact in there is our foul."
+   },
+   {
+    "id": "their_community",
+    "label": "Their community",
+    "kind": "zone",
+    "boxes": [
+     [
+      38.167,
+      0,
+      54.271,
+      13.052
+     ],
+     [
+      43.24,
+      0,
+      54.271,
+      18.042
+     ]
+    ],
+    "rule": "G207",
+    "note": "Not illegal to enter, but any contact in there is our foul."
+   }
+  ]
  },
  "community": {
-  "maxX": 16
+  "maxX": 16.104,
+  "boxes": [
+   [
+    0,
+    0,
+    16.104,
+    13.052
+   ],
+   [
+    0,
+    0,
+    11.031,
+    18.0
+   ]
+  ],
+  "rule": "5.2"
  },
  "zones": {
   "start": {
-   "x": 6.0,
+   "x": 6.104,
    "y": 9.0,
-   "label": "Starting spot (community)"
+   "label": "Starting spot (community)",
+   "columns": [
+    1.417,
+    3.489,
+    5.333,
+    7.177,
+    9.021,
+    10.865,
+    12.709,
+    14.553,
+    16.625
+   ]
   },
   "grid": {
-   "x": 4.5,
+   "x": 6.104,
    "y": 9.0,
-   "label": "Grid"
+   "label": "Grid",
+   "columns": [
+    1.417,
+    3.489,
+    5.333,
+    7.177,
+    9.021,
+    10.865,
+    12.709,
+    14.553,
+    16.625
+   ]
   },
   "charge": {
-   "x": 12.9,
+   "x": 12.906,
    "y": 9.0,
    "label": "Charge station"
   },
   "staged": {
-   "x": 23.4,
+   "x": 23.354,
    "y": 9.0,
    "label": "Staged cones (mid-field)"
   },
   "lz_floor": {
-   "x": 47.0,
+   "x": 46.0,
    "y": 21.0,
    "label": "Loading zone floor"
   },
   "dbl_sub": {
-   "x": 51.5,
-   "y": 22.5,
+   "x": 51.688,
+   "y": 22.2,
    "label": "Double substation"
   },
   "sgl_sub": {
    "x": 44.0,
-   "y": 24.5,
+   "y": 24.875,
    "label": "Single substation"
   }
  },
  "tiers": [
+  {
+   "id": "+2.7σ",
+   "label": "+2.7σ",
+   "desc": "powerhouse",
+   "like": "teams like 254",
+   "level": "Teams like 254, 1678 and 2056, 99.7th pct"
+  },
   {
    "id": "+2σ",
    "label": "+2σ",
@@ -129,7 +311,8 @@
    "points": {
     "ok": 12,
     "fail": 8
-   }
+   },
+   "dockedShare": 0.25
   },
   {
    "id": "pickup_staged",
@@ -224,7 +407,10 @@
    "points": {
     "ok": 10,
     "fail": 6
-   }
+   },
+   "dockedShare": 0.25,
+   "offPts": 2,
+   "dockedNote": "Our estimate: about 1 in 4 robots that miss the balance still end up docked. The rest are on the floor in the community and earn the 2 park points."
   },
   {
    "id": "park",
@@ -418,5 +604,32 @@
   "links": 6,
   "linksCoop": 5,
   "note": "Sustainability needs 6 links, or 5 when both alliances put 3 cones on their co-op grid."
- }
+ },
+ "setup": {
+  "preload": 1,
+  "staged": 4,
+  "cones": 98
+ },
+ "limits": {
+  "heightIn": 78,
+  "reachIn": 48,
+  "startPerimeterIn": 120,
+  "startHeightIn": 54,
+  "weightLb": 125
+ },
+ "nodes": {
+  "high": {
+   "topIn": 46,
+   "backIn": 39.75
+  },
+  "mid": {
+   "topIn": 34,
+   "backIn": 22.75
+  },
+  "low": {
+   "topIn": 0,
+   "backIn": 0
+  }
+ },
+ "shelfIn": 37.375
 }

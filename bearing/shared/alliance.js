@@ -8,7 +8,7 @@ import { planMatch, linkRow } from './model.js';
 import { rng } from './rng.js';
 
 // rough event mix: most robots are near the mean, a few are at the top
-export const TIER_MIX = { '+2σ': 0.06, '+1σ': 0.24, mean: 0.45, '-1σ': 0.25 };
+export const TIER_MIX = { '+2.7σ': 0.01, '+2σ': 0.06, '+1σ': 0.24, mean: 0.44, '-1σ': 0.25 };
 export const DEFENSE_SLOW = 1.3; // drive time × this for an alliance being defended
 
 const ROWS = ['high', 'mid', 'low'];
@@ -25,8 +25,9 @@ export function playAlliance(game, lib, robots, R, slowed) {
   const auto = game.match.auto;
   const cap = Object.fromEntries(game.actions.filter((a) => a.type === 'score' && a.capacity).map((a) => [a.node, a.capacity]));
   const canRow = (arch) => new Set(game.archetypes.find((a) => a.id === arch).can.filter((x) => x.startsWith('score_')).map((x) => game.actions.find((a) => a.id === x).node));
+  const P = (id) => game.actions.find((a) => a.id === id)?.points ?? 0, park = P('park').ok ?? P('park'); // point values come from the game file
   const events = [];
-  const out = { autoPts: 0, autoEngage: 0, mobility: 0, endEngages: 0, endPts: 0, pickups: { pickup_dbl: 0, pickup_sgl: 0, pickup_floor: 0, pickup_staged: 0 }, defense: 0, wasted: 0, supercharged: 0, noSupply: 0 };
+  const out = { docked: 0, autoPts: 0, autoEngage: 0, mobility: 0, endEngages: 0, endPts: 0, pickups: { pickup_dbl: 0, pickup_sgl: 0, pickup_floor: 0, pickup_staged: 0 }, defense: 0, wasted: 0, supercharged: 0, noSupply: 0 };
   const supply = game.supply ? { zones: new Set(game.supply.zones.flatMap((z) => game.actions.filter((a) => a.zone === z).map((a) => a.id))), cones: game.supply.cones } : null;
   let autoBal = 0;
   // split the shared staged cones: best robots first, two each
@@ -41,8 +42,8 @@ export function playAlliance(game, lib, robots, R, slowed) {
     for (const s of p.steps) {
       const t = s.t0 + s.dt;
       if (r.defend && s.phase === 'teleop') continue; // spent teleop defending
-      if (s.seq.includes('balance_auto')) { autoBal = Math.max(autoBal, s.pts - (s.seq.includes('mobility') ? 3 : 0)); continue; }
-      if (s.phase === 'endgame') { out.endPts += s.pts; if (s.seq[0] === 'balance_end' && s.pts >= 10) out.endEngages++; continue; }
+      if (s.seq.includes('balance_auto')) { autoBal = Math.max(autoBal, s.pts - (s.seq.includes('mobility') ? P('mobility') : 0)); continue; }
+      if (s.phase === 'endgame') { out.endPts += s.pts; if (s.seq[0] !== 'park' && s.pts !== park) out.docked += s.pts; if (s.seq[0] === 'balance_end' && s.pts >= P('balance_end').ok) out.endEngages++; continue; }
       // one event per cone placed (a two-cone robot can place 2 in one step)
       for (const c of s.cones || []) {
         if (c.pts <= 0) continue;
@@ -53,13 +54,13 @@ export function playAlliance(game, lib, robots, R, slowed) {
     }
     if (r.defend) out.defense = 1;
   });
-  if (autoBal) { out.autoEngage = autoBal >= 12 ? 1 : 0; }
+  if (autoBal) { out.autoEngage = autoBal >= P('balance_auto').ok ? 1 : 0; }
   events.sort((a, b) => a.t - b.t);
   const filled = { high: 0, mid: 0, low: 0 };
   let stagedLeft = game.actions.find((a) => a.id === 'pickup_staged')?.capacity ?? 4;
   let subLeft = supply ? supply.cones : Infinity;
-  let pts = autoBal + out.mobility * 3;
-  out.autoPts = autoBal + out.mobility * 3;
+  let pts = autoBal + out.mobility * P('mobility');
+  out.autoPts = autoBal + out.mobility * P('mobility');
   for (const e of events) {
     if (e.staged) { if (stagedLeft <= 0) { out.wasted++; continue; } stagedLeft--; }
     if (e.sub) { if (subLeft <= 0) { out.noSupply++; continue; } subLeft--; } // the substations ran dry
@@ -80,7 +81,7 @@ export function playAlliance(game, lib, robots, R, slowed) {
   const links = L ? ROWS.filter((n) => linkRow(game, n)).reduce((k, n) => k + Math.floor(filled[n] / L.size), 0) : 0;
   pts += links * (L?.points ?? 0) + out.endPts;
   return { ...out, score: pts, high: filled.high, mid: filled.mid, low: filled.low, links, cones: filled.high + filled.mid + filled.low,
-    charge: autoBal + out.endPts, best: Math.max(...robots.map((r) => tierRank(game, r.tier))), worst: Math.min(...robots.map((r) => tierRank(game, r.tier))) };
+    charge: autoBal + out.docked, best: Math.max(...robots.map((r) => tierRank(game, r.tier))), worst: Math.min(...robots.map((r) => tierRank(game, r.tier))) };
 }
 const tierRank = (game, t) => game.tiers.length - 1 - game.tiers.findIndex((x) => x.id === t);
 

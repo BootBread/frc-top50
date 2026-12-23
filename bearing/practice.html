@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEARing: Mixed questions</title>
+<link rel="stylesheet" href="lib/style.css">
+<style>
+  .mine { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 46%), 1fr)); gap: 10px; margin: 14px 0 0; }
+  .mine a { border: 1px solid var(--line-strong); border-radius: 12px; padding: 11px 14px; color: var(--ink); font-weight: 650; font-size: 15px; } .mine a:hover { border-color: var(--accent); text-decoration: none; }
+  .mine span { display: flex; gap: 5px; margin-top: 7px; } .mine i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--line-strong); } .mine i.ok { background: var(--ok); border-color: var(--ok); } .mine i.no { border-color: var(--bad); border-width: 3px; }
+</style>
+</head>
+<body>
+<main>
+<h2 class="ask">Can you use it?</h2>
+<p class="lead">Six questions from all the steps, mixed up. The numbers change every round, and the ones you missed come back first.</p>
+<section class="card try check"><div class="ck" id="box"></div></section>
+<section class="card"><h3>Where you stand</h3><p class="say">Green: right last time. Red ring: missed last time. Empty: not tried yet.</p><div class="mine" id="mine"></div><p class="hint" style="margin:14px 0 0">Saved in this browser only. Nobody else sees it. <button type="button" id="wipe">Start over</button></p></section>
+</main>
+<script type="module">
+import { OPEN, masthead, footer, loadAll, loadWorlds, $, esc, param } from './lib/ui.js';
+import { quiz, mixed, memory, remember, idsFor, context, STEP } from './lib/think.js';
+masthead('practice.html'); footer();
+const data = await loadAll(), worlds = await loadWorlds(data), { game } = data, ok = (list, v, fb) => (list.some((x) => x.id === v) ? v : fb);
+const tier = ok(game.tiers, param('tier', OPEN.tier), OPEN.tier), arch = ok(game.archetypes, param('arch', OPEN.arch), OPEN.arch), ctx = context({ ...data, tier, arch, worlds }), box = $('#box');
+function board() { const q = memory().q ?? {}; $('#mine').innerHTML = Object.entries(STEP).map(([p, s]) => `<a href="${p}" data-keep>${s.n} ${esc(s.name)}<span role="img" aria-label="${idsFor(p).filter((i) => q[i]?.run).length} of 3 right last time">${idsFor(p).map((i) => `<i class="${q[i] ? (q[i].run ? 'ok' : 'no') : ''}"></i>`).join('')}</span></a>`).join(''); }
+function play() {
+  quiz(box, mixed(), () => ctx, { topics: true, onEnd(r) {
+    const k = r.filter((x) => x.right).length, sure = r.filter((x) => x.sure), hit = sure.filter((x) => x.right).length, miss = [...new Set(r.filter((x) => !x.right).map((x) => x.page))];
+    box.onclick = (e) => { if (e.target.closest('[data-again]')) { play(); box.querySelector('.ck-q')?.focus({ preventScroll: true }); } };
+    box.innerHTML = `<div class="ck-end" tabindex="-1"><p><b>${k} of ${r.length} right.</b> ${sure.length ? `When you were sure, you were right ${hit} of ${sure.length}.${hit < sure.length ? ' Being sure and being right are different things. Check the numbers before you argue for a design.' : ''}` : 'You called every one a guess. Next time, work the numbers until you are sure.'}</p>${miss.length ? `<p>Worth another look: ${miss.map((p) => `<a href="${p}" data-keep>${esc(STEP[p].name)}</a>`).join(', ')}.</p>` : ''}<button type="button" class="bigbtn main" data-again>Another six</button></div>`;
+    board();
+  } });
+}
+box.addEventListener('click', () => queueMicrotask(board));
+$('#wipe').onclick = () => { if (confirm('Clear your answers in this browser?')) { remember({ q: {}, done: {} }); document.querySelectorAll('nav.top .done').forEach((e) => e.classList.remove('done')); board(); play(); } };
+board(); play();
+</script>
+</body>
+</html>

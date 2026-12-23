@@ -50,15 +50,18 @@
 <body>
 <main>
 <h2 class="ask">What robot should we build?</h2>
-<p class="lead">BEARing plays this game thousands of times and shows which robot scores the most.</p>
+<p class="lead" id="lead">BEARing plays this game thousands of times and shows which robot scores the most.</p>
 <div id="pick"></div>
-<div class="hero" aria-live="polite">
+<section class="card try call" id="call" hidden></section>
+<div class="hero after" aria-live="polite">
   <div class="stage" id="stage"></div>
   <div><div class="answer" id="answer">Working it out…</div><div id="tiles"></div></div>
 </div>
+<section class="card after" id="mine" hidden></section>
+<div class="duo after" id="sureduo" style="margin:22px 0"><section class="card" id="sure" hidden></section><section class="card" id="real" hidden></section></div>
 
-<h3 class="sec">Six steps to our plan</h3>
-<ol class="path" id="path"></ol>
+<h3 class="sec after">Six steps to our plan</h3>
+<ol class="path after" id="path"></ol>
 
 <section class="card" id="game" style="margin-top:44px"></section>
 <div class="duo">
@@ -67,19 +70,22 @@
 </div>
 <h3 class="sec">More to explore</h3>
 <nav class="more-row" id="more" aria-label="More pages"></nav>
-<div id="folds" style="margin-top:26px"></div>
+<div id="folds" class="after" style="margin-top:26px"></div>
 </main>
 <script type="module">
-import { OPEN, masthead, footer, loadAll, $, esc, f1, param, setParams, PATH, MORE } from './lib/ui.js';
+import { OPEN, masthead, footer, loadAll, receipt, $, esc, f1, param, setParams, PATH, MORE } from './lib/ui.js';
 import * as V from './lib/viz.js';
 import { listCycles, planMatch, monteCarlo, archById, MATCHES } from './shared/model.js';
 import { mcMean, measured, MECHS } from './shared/targets.js';
 import { NOISE } from './shared/wpd.js';
 import { rng } from './shared/rng.js';
 import { tripName, endless, ROW } from './lib/page-cycles.js';
+import { memory, remember } from './lib/think.js';
+import { loadSure, sureHtml, realHtml } from './lib/page-sure.js';
+import { PLAIN } from './lib/page-robots.js';
 import { gameField, pinDot, clock, teamDots, pctOf, miniBars, miniMatch, miniRobots, miniSpeeds, miniPlan } from './lib/page-start.js';
 masthead('index.html'); footer();
-const { game, data, lib } = await loadAll();
+const data0 = await loadAll(), { game, data, lib } = data0;
 let tier = param('tier', OPEN.tier); if (!game.tiers.some((t) => t.id === tier)) tier = game.tiers[0].id;
 const T = (id) => game.tiers.find((t) => t.id === id), word = (id) => V.tierWord(T(id)), A = Object.fromEntries(game.actions.map((a) => [a.id, a]));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, pause = () => new Promise((r) => setTimeout(r, 0));
@@ -94,7 +100,7 @@ let own = !!param('arch', ''); // a robot the student already picked on another 
 
 const names = (l) => (l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
 function draw() {
-  const all = level(tier), win = all[0], tied = all.filter((x) => Math.round(x.med) === Math.round(win.med)), pts = Math.round(win.med), next = all[tied.length], simple = [...tied].sort((x, y) => x.a.dof - y.a.dof)[0];
+  const all = level(tier), win = all[0], tied = all.filter((x) => Math.round(win.med) - Math.round(x.med) <= 1), pts = Math.round(win.med), next = all[tied.length], simple = [...tied].sort((x, y) => x.a.dof - y.a.dof)[0];
   const lv = `${/^[AEIOU]/.test(word(tier)) ? 'An' : 'A'} ${word(tier).toLowerCase()} team`;
   $('#answer').innerHTML = tied.length > 1 ? `For ${lv[0].toLowerCase()}${lv.slice(1)} it is a tie. ${names(tied.map((x) => `<span class="ans">${esc(x.a.name)}</span>`))} ${tied.length > 2 ? 'all' : 'both'} score about ${pts} points.${tied.filter((x) => x.a.dof === simple.a.dof).length === 1 ? ` The ${esc(simple.a.name)} has the fewest moving parts.` : ''}`
     : `${lv} should build the <span class="ans">${esc(win.a.name)}</span>. It scores about ${pts} points in a ${V.term('median', 'typical match')}.`;
@@ -104,8 +110,42 @@ function draw() {
   $('#tiles').innerHTML = V.tiles(tied.length > 1 ? [...tied.map((x) => ({ k: esc(x.a.name), v: Math.round(x.med), unit: 'points', tone: 'star', note: `${q(x, .1)} to ${q(x, .9)} in most matches` })), ...second]
     : [{ k: 'Typical match', v: pts, unit: 'points', tone: 'star', note: 'half score more' }, { k: 'Bad match', v: q(win, .1), unit: 'points', note: '1 in 10 is worse' }, { k: 'Great match', v: q(win, .9), unit: 'points', tone: 'good', note: '1 in 10 is better' }, ...second]);
   if (!own) setParams({ arch: win.a.id }); // the menu and the Next button carry the winner along
-  drawPath(win); V.mount('#dots', (w) => teamDots(game, tier, w)); drawLevelList();
+  drawPath(win); V.mount('#dots', (w) => teamDots(game, tier, w)); drawLevelList(); drawMine(); drawSure();
 }
+
+// ---- your call first: look at the game, pick a robot and a reason, then see how it did
+const WHY = [['high', 'It reaches the high row'], ['two', 'It carries more'], ['floor', 'It picks up from the floor'], ['balance', 'It balances'], ['simple', 'It is simple to build']];
+let calling = !memory().guess && !param('arch', ''), guess = null, why = null;
+function drawCall() {
+  const main = document.querySelector('main'); main.classList.toggle('calling', calling); $('#call').hidden = !calling;
+  $('#lead').textContent = calling ? 'Look at the game first. Then make your call, and see how it does.' : 'BEARing plays this game thousands of times and shows which robot scores the most.';
+  if (calling) { $('#call').before($('#game')); $('#pick').hidden = true; } else { $('#path').after($('#game')); $('#pick').hidden = false; return; }
+  $('#call').innerHTML = `<h3>Which one would you build?</h3><p class="say">Pick before you see the scores.</p>${V.chips('guess', '', game.archetypes.map((a) => ({ v: a.id, label: a.name, sub: PLAIN[a.id] ?? '', pic: V.robotPic(a, { size: 84, color: V.robotVar(game, a.id) }) })), guess).replace('<legend></legend>', '<legend class="skip">Your robot</legend>')}<div id="whybox"${guess ? '' : ' hidden'}>${V.chips('why', 'What is the best thing about it?', WHY.map(([v, label]) => ({ v, label })), why)}</div><div class="acts"><button type="button" class="bigbtn main" id="show" disabled>See how it does</button><button type="button" class="linkbtn" id="skip">Skip, just show me</button></div>`;
+}
+V.onPick('guess', (v) => { guess = v; $('#whybox').hidden = false; $('#show').disabled = !why; }); V.onPick('why', (v) => { why = v; $('#show').disabled = !guess; });
+$('#call').addEventListener('click', (e) => { const id = e.target.id; if (id !== 'show' && id !== 'skip') return; remember({ guess: id === 'show' ? { arch: guess, why } : { skip: true } }); calling = false; drawCall(); draw(); document.querySelector('h2.ask').scrollIntoView({ block: 'start' }); if (id === 'show') { $('#mine').tabIndex = -1; $('#mine').focus({ preventScroll: true }); } });
+// how the pick did, and whether the reason holds up: two robots that differ in that one thing
+function drawMine() {
+  const g = memory().guess, box = $('#mine'), ok = g?.arch && archById(game, g.arch); box.hidden = !ok; if (!ok) return;
+  const all = level(tier), at = all.findIndex((x) => x.a.id === g.arch), me = all[at], win = all[0], M = (x) => Math.round(x.med), can = (id) => all.filter((x) => x.a.can.includes(id)), cannot = (id) => all.filter((x) => !x.a.can.includes(id)), by = (id) => all.find((x) => x.a.id === id), n = (x) => esc(x.a.name), rank = all.filter((x) => M(x) > M(me)).length + 1, place = ['', 'the best of the six', 'second of six', 'third of six', 'fourth of six', 'fifth of six', 'last of six'][rank];
+  const test = {
+    high: () => { const a = can('score_high')[0], b = cannot('score_high')[0]; return `Does reaching high pay? The best robot that can scores ${M(a)}. The best that can’t scores ${M(b)}.`; },
+    two: () => { const a = all.find((x) => (x.a.hold ?? 1) > 1), b = all.find((x) => (x.a.hold ?? 1) === 1); return `Does carrying two pay? At this level the two-cone robot scores ${M(a)}. The best one-cone robot scores ${M(b)}.`; },
+    floor: () => { const a = can('pickup_floor')[0], b = cannot('pickup_floor')[0]; return `Does a floor intake pay? The best robot with one scores ${M(a)}. The best without scores ${M(b)}.`; },
+    balance: () => { const a = by('high_balance'), b = by('high_no_balance'); return `Does balancing pay? The ${n(a)} scores ${M(a)}. The same robot without it scores ${M(b)}.`; },
+    simple: () => { const s = [...all].sort((x, y) => x.a.dof - y.a.dof || y.med - x.med)[0]; return `Is simple enough? The ${n(s)} has ${plural(s.a.dof, 'moving part')} and scores ${M(s)}. The ${n(win)} has ${s === win ? 'the same' : win.a.dof} and scores ${M(win)}.`; },
+  }[g.why]?.();
+  const claim = { high: 'reaches the high row', two: 'carries more', floor: 'picks up from the floor', balance: 'balances', simple: 'is simple to build' }[g.why], true1 = { high: me.a.can.includes('score_high'), two: (me.a.hold ?? 1) > 1, floor: me.a.can.some((x) => x === 'pickup_floor' || x === 'pickup_staged'), balance: me.a.can.includes('balance_end'), simple: me.a.dof <= 3 }[g.why];
+  box.innerHTML = `<h3>Your call: ${n(me)}, ${place}</h3><p class="say">You picked it because it ${claim}.${true1 ? '' : ` Check that: this one ${{ high: 'stops at the lower rows', two: 'holds one cone', floor: 'can’t pick up off the floor', balance: 'only parks', simple: `has ${plural(me.a.dof, 'moving part')}` }[g.why]}.`}</p>${V.hbars({ unit: 'pts', fmt: (v) => Math.round(v), label: 'Points in a typical match', rows: all.map((x) => ({ name: x.a.name, note: x === me ? 'your call' : '', mine: x === me, v: x.med, best: x === win, color: V.robotVar(game, x.a.id), pic: V.robotPic(x.a, { size: 40, color: V.robotVar(game, x.a.id) }) })) })}<p class="so"><b>${test?.split('? ')[0]}?</b> ${test?.split('? ').slice(1).join('? ')}</p><button type="button" class="linkbtn" id="again">Make a new call</button>`;
+}
+$('#mine').addEventListener('click', (e) => { if (e.target.id !== 'again') return; remember({ guess: undefined }); calling = true; guess = why = null; drawCall(); $('#call').scrollIntoView({ block: 'center' }); });
+// ---- how sure: what if our times are wrong, and do the scores look like real teams
+let sure = null;
+async function drawSure() {
+  sure ??= await loadSure(own2()); const a = sureHtml(sure.worlds, game, tier), b = realHtml(sure.real, game, tier);
+  $('#sureduo').hidden = !a && !b; $('#sure').hidden = !a; $('#sure').innerHTML = a; $('#real').hidden = !b; $('#real').innerHTML = b;
+}
+const own2 = () => ({ game, own: data0.own });
 
 // the six steps, each with something real from its page
 let run = 0;
@@ -139,21 +179,21 @@ function drawGame() {
   const { high, mid, low } = Object.fromEntries(game.actions.filter((a) => a.type === 'score').map((a) => [a.node, a])), L = game.links, plus = high.points.auto - high.points.teleop, same = [high, mid, low].every((a) => a.points.auto - a.points.teleop === plus);
   $('#game').innerHTML = `<h3>The game in one picture</h3><p class="say">Fetch cones on the right. Score them on the left. You get ${game.match.length} seconds.</p>
     <div class="game"><div id="field"></div><ul class="worth">
-      <li>${pinDot(1)}<span>Score a cone<small>high, middle or low row${same ? `; +${plus} in auto` : ''}</small></span><span class="p">${high.points.teleop} · ${mid.points.teleop} · ${low.points.teleop}<small> pts</small></span></li>
-      <li>${pinDot(2)}<span>${V.term('charge station', 'Balance')}<small>in auto, or at the end</small></span><span class="p">${A.balance_auto.points.ok} · ${A.balance_end.points.ok}<small> pts</small></span></li>
-      <li>${pinDot(3)}<span>Leave our zone<small>in ${V.term('auto')}</small></span><span class="p">${A.mobility.points}<small> pts</small></span></li></ul></div>
-    <div class="gridbox"><div>${V.nodeGrid({ high: L.size }, { points: { high: high.points.teleop, mid: mid.points.teleop, low: low.points.teleop } })}</div><p><b>${L.size === 3 ? 'Three' : L.size} side by side is a ${V.term('link')}: +${L.points} points.</b> One cone per spot.</p></div>
+      <li>${pinDot(1)}<span>Score a cone<small>high, middle or low row${same ? `; +${plus} in auto` : ''} ${receipt('high', 'manual p. 47')}</small></span><span class="p">${high.points.teleop} · ${mid.points.teleop} · ${low.points.teleop}<small> pts</small></span></li>
+      <li>${pinDot(2)}<span>${V.term('charge station', 'Balance')}<small>in auto, or at the end ${receipt('engage-end', 'p. 47')}</small></span><span class="p">${A.balance_auto.points.ok} · ${A.balance_end.points.ok}<small> pts</small></span></li>
+      <li>${pinDot(3)}<span>Leave our zone<small>in ${V.term('auto')} ${receipt('mobility', 'p. 47')}</small></span><span class="p">${A.mobility.points}<small> pts</small></span></li></ul></div>
+    <div class="gridbox"><div>${V.nodeGrid({ high: L.size }, { points: { high: high.points.teleop, mid: mid.points.teleop, low: low.points.teleop } })}</div><p><b>${L.size === 3 ? 'Three' : L.size} side by side is a ${V.term('link')}: +${L.points} points.</b> One cone per spot. ${receipt('link', 'p. 47')}</p></div>
     ${clock(game)}`;
   V.mount('#field', (w) => gameField(game, w));
 }
 
-// ---- the four levels
+// ---- the team levels
 $('#levels').innerHTML = `<h3>How good is good?</h3><p class="say">Each dot is 1 team out of 100. Tap a level.</p><div id="lvpick"></div><div id="dots"></div><p id="lvsay" class="so" style="margin:10px 0 0"></p>`;
 function drawLevelList() {
   $('#lvpick').innerHTML = V.chips('lv', '', game.tiers.map((t) => ({ v: t.id, label: V.tierWord(t) })), tier).replace('<legend></legend>', '<legend class="skip">Team level</legend>');
   $('#lvsay').innerHTML = `<b>${word(tier)}:</b> ${esc(T(tier).level.replace(/,.*/, '').toLowerCase())}.`;
 }
-V.onPick('lv', (v) => { tier = v; own = false; setParams({ tier }); const c = document.querySelector(`input[name=tier][value="${CSS.escape(v)}"]`); if (c) c.checked = true; draw(); document.querySelector(`input[name=lv][value="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); });
+V.onPick('lv', (v) => { tier = v; own = false; setParams({ tier }); const c = document.querySelector(`input[name=tier][value="${CSS.escape(v)}"]`); if (c) c.checked = true; if (calling) { V.mount('#dots', (w) => teamDots(game, tier, w)); drawLevelList(); } else draw(); document.querySelector(`input[name=lv][value="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); });
 
 // ---- words you will hear
 const HEAR = [['cycle', 'Cycle'], ['points per second', 'Points per second'], ['median', 'Median'], ['archetype', 'Archetype'], ['dof', 'DOF'], ['ranking point', 'RP'], ['link', 'Link'], ['auto', 'Auto'], ['teleop', 'Teleop'], ['endgame', 'Endgame'], ['wpd', 'WPD']];
@@ -184,10 +224,10 @@ function drawFolds() {
       + step(5, 'Plan a full match for each archetype at each tier', a('timeline.html', 'Match'), `${plans} plans (${game.archetypes.length} archetypes × ${game.tiers.length} tiers)`)
       + step(6, 'Compare archetypes, sweep competency, score spread, ranking points', `${a('archetypes.html', 'Robots')}, ${a('analysis.html', 'What if?')}`, 'Ready')
       + step(7, 'Print the report for the day-2 meeting', a('report.html', 'Our plan'), 'Ready') + `</table></div>`)
-    + V.fold('The four levels, exactly', `<p>Every number comes in four tiers, named by how far a driver sits from the typical one: <b>+2σ</b> (97.7th percentile, about the top 85 teams), <b>+1σ</b> (84th, a playoff pick), <b>Mean</b> (50th, typical) and <b>−1σ</b> (16th, struggling). These are true bell-curve bands. A sim run is tagged with the tier its driver was playing at.</p>`)
+    + V.fold('The five levels, exactly', `<p>Every number comes in five tiers, named by how far a driver sits from the typical one: <b>+2.7σ</b> (99.7th percentile, where 1323, 2056, 1678, 1690, 2910, 254 and 4414 usually land), <b>+2σ</b> (97.7th percentile, about the top 85 teams), <b>+1σ</b> (84th, a playoff pick), <b>Mean</b> (50th, typical) and <b>−1σ</b> (16th, struggling). These are true bell-curve bands. A sim run is tagged with the tier its driver was playing at.</p>`)
     + V.fold('All the words', `<dl class="all">${Object.entries(V.WORDS).map(([k, v]) => `<dt><b>${esc(/^(dof|wpd)$/.test(k) ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1))}</b></dt><dd style="margin:0 0 8px">${esc(v)}</dd>`).join('')}</dl>`);
 }
-drawGame(); await pause(); draw(); await pause(); drawFolds();
+drawGame(); drawCall(); await pause(); if (!calling) draw(); else { V.mount('#dots', (w) => teamDots(game, tier, w)); drawLevelList(); } await pause(); drawFolds();
 </script>
 </body>
 </html>
